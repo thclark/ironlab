@@ -396,11 +396,11 @@ fn resolve<'a>(figure: &'a Figure, axes: &Axes, artist: &Artist) -> Result<Artis
         Artist::Series(series) => {
             let points = points(figure, series.x, series.y, series.z)?;
             let sizes = series
-                .size_data
+                .size_pt
                 .map(|data| values_of_len(figure, data, points.len(), "size"))
                 .transpose()?;
             let colours = series
-                .colour_data
+                .colour
                 .map(|data| series_colours(figure, series, data, points.len()))
                 .transpose()?;
             ArtistData::Series {
@@ -445,7 +445,7 @@ fn resolve<'a>(figure: &'a Figure, axes: &Axes, artist: &Artist) -> Result<Artis
                 .transpose()
             };
             ArtistData::Surface {
-                colours: per_node(surface.c, "colour")?,
+                colours: per_node(surface.colour, "colour")?,
                 face_alpha: per_node(surface.face_alpha, "face alpha")?,
                 edge_alpha: per_node(surface.edge_alpha, "edge alpha")?,
                 grid,
@@ -498,10 +498,7 @@ fn resolve<'a>(figure: &'a Figure, axes: &Axes, artist: &Artist) -> Result<Artis
                     BarWidth::Pitch(_) | BarWidth::Constant(_) => None,
                     BarWidth::Data(id) => Some(per_bar(id, "width")?),
                 },
-                colours: bar
-                    .colour_data
-                    .map(|id| per_bar(id, "colour"))
-                    .transpose()?,
+                colours: bar.colour.map(|id| per_bar(id, "colour")).transpose()?,
                 bin_edges: bar
                     .binning
                     .as_ref()
@@ -637,8 +634,12 @@ fn stairs_geometry<'a>(figure: &'a Figure, stairs: &Stairs) -> Result<StairsGeom
             }
             (edges_values.to_vec(), values, "edges")
         }
-        StairsData::Samples { x, values, step } => {
-            let samples = f64_values(figure, x, "x")?;
+        StairsData::Samples {
+            positions,
+            values,
+            step,
+        } => {
+            let samples = f64_values(figure, positions, "positions")?;
             let values = values_of_len(figure, values, samples.len(), "values")?;
             let n = samples.len();
             let edges = match (step, samples.first(), samples.last()) {
@@ -664,7 +665,7 @@ fn stairs_geometry<'a>(figure: &'a Figure, stairs: &Stairs) -> Result<StairsGeom
     }
     let positions = match stairs.data {
         StairsData::Edges { edges, .. } => f64_values(figure, edges, "edges")?,
-        StairsData::Samples { x, .. } => f64_values(figure, x, "x")?,
+        StairsData::Samples { positions, .. } => f64_values(figure, positions, "positions")?,
     };
     let finite = positions.iter().all(|v| v.is_finite());
     let increasing = positions.windows(2).all(|pair| pair[0] < pair[1]);

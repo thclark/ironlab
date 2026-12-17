@@ -29,7 +29,7 @@ fn gallery_like() -> ironlab_ir::Figure {
     });
     fx.scatter(lines, &x, &x, None, |s, fx| {
         s.label = text("Scatter");
-        s.colour_data = Some(fx.vector(&linspace(-1.0, 1.0, 25)));
+        s.colour = Some(fx.vector(&linspace(-1.0, 1.0, 25)));
         s.line.colour = ColourSpec::Colourmapped;
         s.marker.face = ColourSpec::Auto;
     });

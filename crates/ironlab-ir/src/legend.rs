@@ -164,10 +164,10 @@ impl LegendItem {
 
     /// Returns an item, not on a row of its own, that shows the colour scale with this
     /// node identifier, whose bar runs along [`DEFAULT_BAR_ROWS`] entry rows.
-    pub fn colour_scale(scale: NodeId) -> Self {
+    pub fn colour_scale(colour_scale: NodeId) -> Self {
         Self {
             content: LegendItemContent::ColourScale {
-                scale,
+                colour_scale,
                 rows: DEFAULT_BAR_ROWS,
             },
             full_row: false,
@@ -202,7 +202,7 @@ impl From<NodeId> for LegendItem {
 /// In JSON the content is an object whose `type` names the variant, such as
 /// `{"type": "artist", "value": 12}`,
 /// `{"type": "custom", "value": {"label": {...}, "sample": {...}}}` or
-/// `{"type": "colour_scale", "value": {"scale": 4, "rows": 5}}`.
+/// `{"type": "colour_scale", "value": {"colour_scale": 4, "rows": 5}}`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(tag = "type", content = "value", rename_all = "snake_case")]
 pub enum LegendItemContent {
@@ -232,7 +232,7 @@ pub enum LegendItemContent {
     /// Clicking the item does nothing, because a scale is not an artist.
     ColourScale {
         /// The node identifier of the colour scale.
-        scale: NodeId,
+        colour_scale: NodeId,
         /// The number of entry rows along which a standing bar runs: at least 1. It is
         /// ignored by a categorical scale, which lists one entry per category, and by an
         /// item on a row of its own, whose bar lies across the legend; it is validated

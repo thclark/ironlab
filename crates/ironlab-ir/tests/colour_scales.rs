@@ -451,7 +451,7 @@ fn every_mapped_artist(
                 shape: MarkerShape::Circle,
                 ..MarkerStyle::default()
             },
-            colour_data: Some(points),
+            colour: Some(points),
             colour_scale,
             ..Series::default()
         }),
@@ -580,7 +580,7 @@ fn an_artist_drawn_in_fixed_colours_needs_no_scale() {
         }
         // A series drawn in fixed colours has no colour data.
         Artist::Series(s) => {
-            s.colour_data = None;
+            s.colour = None;
             s.line.colour = fixed;
         }
         _ => {}
@@ -838,7 +838,7 @@ fn a_series_coloured_by_a_fractional_class_through_a_strict_indexed_scale_is_val
         array: NdArray::vector(vec![0.0, 0.5, 2.0]),
     });
     match fig.artist_mut(ids[3]).unwrap() {
-        Artist::Series(s) => s.colour_data = Some(colours),
+        Artist::Series(s) => s.colour = Some(colours),
         other => panic!("unexpected artist {other:?}"),
     }
     let report = fig.validate();
@@ -1060,7 +1060,7 @@ fn index_mapped_validation_checks_the_data_values_not_derived_ones() {
             array: NdArray::vector(vec![0.0, 1.0, 1.0]),
         });
         match fig.artist_mut(ids[3]).unwrap() {
-            Artist::Series(s) => s.colour_data = Some(classes),
+            Artist::Series(s) => s.colour = Some(classes),
             other => panic!("unexpected artist {other:?}"),
         }
         assert_eq!(fig.validate().errors, vec![], "{kind:?}");
@@ -1408,7 +1408,7 @@ fn colourmapped_is_available_exactly_when_the_artist_names_a_scale_and_has_value
     // A series without colour data has no values to map, even when it names a scale.
     let (fig, ids) = every_mapped_artist(Some(NodeId(400)), true, |artist| {
         if let Artist::Series(s) = artist {
-            s.colour_data = None;
+            s.colour = None;
         }
     });
     assert!(!colourmapped_available(&fig, ids[3], "line.colour"));

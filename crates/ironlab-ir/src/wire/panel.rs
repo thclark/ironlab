@@ -56,7 +56,7 @@ proto_file! {
     /// A colourbar held by a panel, which shows a colour scale along the panel's cells.
     message PanelColourbar {
         /// The node identifier of the colour scale that the bar shows; it must be present.
-        optional uint64 scale = 1;
+        optional uint64 colour_scale = 1;
         /// The direction in which the bar runs.
         enum ColourbarOrientation orientation = 2;
         /// The length of the bar and its keys as a fraction of the span of the plot boxes

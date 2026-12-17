@@ -228,7 +228,7 @@ fn a_default_bar_series_is_a_plain_bar_chart_in_the_colour_order() {
     assert_eq!(bar.width, BarWidth::Pitch(0.55));
     assert_eq!(bar.offset, BarOffset::Widths(0.0));
     assert_eq!(bar.face, ColourSpec::Auto);
-    assert_eq!(bar.colour_data, None);
+    assert_eq!(bar.colour, None);
     assert_eq!(bar.colour_scale, None);
     assert_eq!(
         bar.edge,
@@ -355,7 +355,7 @@ fn a_default_bar_series_is_written_in_the_documented_json_form() {
             "width": { "type": "pitch", "value": 0.55 },
             "offset": { "type": "widths", "value": 0.0 },
             "face": { "type": "auto" },
-            "colour_data": null,
+            "colour": null,
             "colour_scale": null,
             "edge": { "colour": { "type": "rgba", "colour": "#000000" }, "width_pt": 0.5, "dash": "solid" },
             "margin": 0.05
@@ -382,7 +382,7 @@ fn the_variants_of_a_bar_series_are_written_in_the_documented_json_form() {
             width: BarWidth::Constant(0.5),
             offset: BarOffset::Absolute(-0.25),
             face: ColourSpec::Colourmapped,
-            colour_data: Some(NodeId(14)),
+            colour: Some(NodeId(14)),
             colour_scale: Some(NodeId(20)),
             edge: LineStyle {
                 colour: ColourSpec::Colourmapped,
@@ -411,7 +411,7 @@ fn the_variants_of_a_bar_series_are_written_in_the_documented_json_form() {
         json!({ "type": "absolute", "value": -0.25 })
     );
     assert_eq!(first["face"], json!({ "type": "colourmapped" }));
-    assert_eq!(first["colour_data"], json!(14));
+    assert_eq!(first["colour"], json!(14));
     assert_eq!(first["colour_scale"], json!(20));
     assert_eq!(first["edge"]["colour"], json!({ "type": "colourmapped" }));
     assert_eq!(first["face_opacity"], json!(0.0));
@@ -596,7 +596,7 @@ fn stairs_are_written_in_the_documented_json_form() {
             id: NodeId(4),
             orientation: Orientation::Horizontal,
             data: StairsData::Samples {
-                x: NodeId(12),
+                positions: NodeId(12),
                 values: NodeId(11),
                 step: StepAt::Mid,
             },
@@ -623,7 +623,7 @@ fn stairs_are_written_in_the_documented_json_form() {
     let filled = &artists[1];
     assert_eq!(
         filled["data"],
-        json!({ "type": "samples", "x": 12, "values": 11, "step": "mid" })
+        json!({ "type": "samples", "positions": 12, "values": 11, "step": "mid" })
     );
     assert_eq!(filled["base"], json!(0.0));
     assert_eq!(filled["fill"], json!({ "type": "auto" }));
@@ -904,7 +904,7 @@ fn zero_bases_offsets_margins_and_every_variant_survive_a_protobuf_round_trip() 
                 width: BarWidth::Data(NodeId(0)),
                 offset: BarOffset::Absolute(0.0),
                 face: ColourSpec::Colourmapped,
-                colour_data: Some(NodeId(0)),
+                colour: Some(NodeId(0)),
                 colour_scale: Some(NodeId(0)),
                 face_opacity: 0.0,
                 edge_opacity: 0.0,
@@ -932,7 +932,7 @@ fn zero_bases_offsets_margins_and_every_variant_survive_a_protobuf_round_trip() 
             Artist::Stairs(Stairs {
                 id: NodeId(5),
                 data: StairsData::Samples {
-                    x: NodeId(0),
+                    positions: NodeId(0),
                     values: NodeId(11),
                     step: StepAt::Pre,
                 },
@@ -1076,7 +1076,7 @@ fn every_binning_record_survives_a_protobuf_and_a_json_round_trip_on_bars_stairs
 fn give_colour_data(fig: &mut Figure, values: &[f64]) -> NodeId {
     let data = push_vector(fig, NodeId(60), values);
     let bar = bar_mut(fig);
-    bar.colour_data = Some(data);
+    bar.colour = Some(data);
     bar.colour_scale = Some(SCALE);
     data
 }
@@ -1706,7 +1706,7 @@ fn bar_arrays_that_do_not_hold_one_entry_per_bar_are_shape_mismatches() {
         ("colour data as a matrix", |fig| {
             let data = push_array(fig, NodeId(60), vec![3, 1], vec![1.0, 2.0, 3.0]);
             let bar = bar_mut(fig);
-            bar.colour_data = Some(data);
+            bar.colour = Some(data);
             bar.colour_scale = Some(SCALE);
             bar.face = ColourSpec::Colourmapped;
         }),
@@ -1754,7 +1754,7 @@ fn bar_arrays_of_bytes_are_element_type_mismatches() {
         }),
         ("colour data", |fig, bytes| {
             let bar = bar_mut(fig);
-            bar.colour_data = Some(bytes);
+            bar.colour = Some(bytes);
             bar.colour_scale = Some(SCALE);
             bar.face = ColourSpec::Colourmapped;
         }),
@@ -1909,7 +1909,7 @@ fn coloured(
 ) -> (ValidationReport, NodeId) {
     let fx = fixture(false, move |b, id| {
         let points = b.vector(&[1.0, 2.0, 3.0]);
-        let colour_data = data.then(|| b.vector(&[0.0, 0.5, 1.0]));
+        let colour = data.then(|| b.vector(&[0.0, 0.5, 1.0]));
         let colour_scale = named.then_some(SCALE);
         if as_bars {
             Artist::Bar(Bar {
@@ -1921,7 +1921,7 @@ fn coloured(
                     colour: edge,
                     ..Bar::default().edge
                 },
-                colour_data,
+                colour,
                 colour_scale,
                 ..Bar::default()
             })
@@ -1940,7 +1940,7 @@ fn coloured(
                     edge,
                     ..MarkerStyle::default()
                 },
-                colour_data,
+                colour,
                 colour_scale,
                 ..Series::default()
             })
@@ -2312,7 +2312,11 @@ fn the_ordinary_forms_of_stairs_raise_no_issue() {
                     unreachable!("the fixture is on edges");
                 };
                 let x = push_vector(fig, NodeId(50), &[1.0, 2.0, 4.0]);
-                stairs_mut(fig).data = StairsData::Samples { x, values, step };
+                stairs_mut(fig).data = StairsData::Samples {
+                    positions: x,
+                    values,
+                    step,
+                };
                 drop_unused(fig);
             }),
         ));
@@ -2348,7 +2352,7 @@ fn stairs_whose_edges_or_samples_do_not_match_the_values_are_shape_mismatches() 
     };
     let x = push_vector(&mut fx.fig, NodeId(50), &[1.0, 2.0]);
     stairs_mut(&mut fx.fig).data = StairsData::Samples {
-        x,
+        positions: x,
         values,
         step: StepAt::Post,
     };
@@ -2395,7 +2399,7 @@ fn stairs_samples_that_are_not_finite_and_strictly_monotonic_are_an_error() {
         };
         let x = push_vector(&mut fx.fig, NodeId(50), samples);
         stairs_mut(&mut fx.fig).data = StairsData::Samples {
-            x,
+            positions: x,
             values,
             step: StepAt::Mid,
         };
@@ -2974,7 +2978,7 @@ fn empty_bars_stairs_and_cells_are_a_warning_that_the_artist_draws_nothing() {
         Artist::Stairs(Stairs {
             id,
             data: StairsData::Samples {
-                x: b.vector(&[]),
+                positions: b.vector(&[]),
                 values: b.vector(&[]),
                 step: StepAt::Post,
             },

@@ -138,7 +138,7 @@ fn many_kinds() -> (Figure, Kinds) {
         &[0.6, -0.6, 0.0],
         None,
         |s, fx| {
-            s.size_data = Some(fx.vector(&SIZE_DATA));
+            s.size_pt = Some(fx.vector(&SIZE_DATA));
             s.marker.edge = ColourSpec::Rgba {
                 colour: Colour::BLACK,
             };
@@ -146,7 +146,7 @@ fn many_kinds() -> (Figure, Kinds) {
     );
     let scale = fx.axes_scale(field_axes);
     fx.ax(field_axes).colourbar = Some(InsideColourbar {
-        scale,
+        colour_scale: scale,
         ..InsideColourbar::default()
     });
 

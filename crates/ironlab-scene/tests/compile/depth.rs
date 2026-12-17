@@ -1471,7 +1471,7 @@ fn a_scatter_coloured_by_data_gives_each_remaining_marker_the_depth_of_its_own_p
     let mut fx = Fx::new();
     let ax = fx.axes3d(0, 0, View3d::default());
     let scatter = fx.scatter(ax, &x, &y, Some(&z), |s, fx| {
-        s.colour_data = Some(fx.vector(&values));
+        s.colour = Some(fx.vector(&values));
         s.line.colour = ColourSpec::Colourmapped;
     });
     manual_unit_limits(&mut fx, ax);

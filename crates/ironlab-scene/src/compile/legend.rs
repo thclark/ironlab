@@ -481,9 +481,10 @@ fn inside_entries<'a>(
                 LegendItemContent::Custom { label, sample } => {
                     vec![Chosen::Entry(Entry::custom(label, sample, item.full_row))]
                 }
-                LegendItemContent::ColourScale { scale, rows } => {
-                    scale_item(scales, *scale, item.full_row, *rows)
-                }
+                LegendItemContent::ColourScale {
+                    colour_scale: scale,
+                    rows,
+                } => scale_item(scales, *scale, item.full_row, *rows),
             })
             .collect(),
     }
@@ -694,9 +695,10 @@ fn explicit_panel_entry<'a>(
         LegendItemContent::Custom { label, sample } => {
             vec![Chosen::Entry(Entry::custom(label, sample, item.full_row))]
         }
-        LegendItemContent::ColourScale { scale, rows } => {
-            scale_item(scales, *scale, item.full_row, *rows)
-        }
+        LegendItemContent::ColourScale {
+            colour_scale: scale,
+            rows,
+        } => scale_item(scales, *scale, item.full_row, *rows),
     }
 }
 
@@ -1547,7 +1549,7 @@ fn sample(
             let fade = |colour: Option<Rgba>, opacity: f64| {
                 colour.map(|c| c.with_alpha_factor(style::unit_opacity(opacity) as f32))
             };
-            let mapped = b.colour_data.is_some();
+            let mapped = b.colour.is_some();
             let single = |spec: ColourSpec| match spec {
                 ColourSpec::Colourmapped if mapped => None,
                 other => match style::resolve(other, Paint::Fixed(colour)) {

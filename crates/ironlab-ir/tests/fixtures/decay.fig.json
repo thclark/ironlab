@@ -84,8 +84,8 @@
             "face": { "type": "none" },
             "edge": { "type": "auto" }
           },
-          "size_data": null,
-          "colour_data": null,
+          "size_pt": null,
+          "colour": null,
           "colour_scale": null,
           "x_coords": "data",
           "y_coords": "data",

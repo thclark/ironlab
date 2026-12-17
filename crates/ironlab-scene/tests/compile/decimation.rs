@@ -346,7 +346,7 @@ fn a_decimated_colour_mapped_scatter_keeps_its_colours_aligned_with_its_points()
     let mut fx = Fx::new();
     let ax = fx.axes2d(0, 0);
     let id = fx.scatter(ax, &x, &y, None, |s, fx| {
-        s.colour_data = Some(fx.vector(&c));
+        s.colour = Some(fx.vector(&c));
         s.line.colour = ColourSpec::Colourmapped;
         // A scatter's markers are hollow by default, with the colour on the edge; the face is asked
         // for so that both parts carry the point's colour.

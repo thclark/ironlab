@@ -271,7 +271,7 @@ impl Fx {
         });
         let unscaled = matches!(
             self.ax(axes).artists.last(),
-            Some(Artist::Series(s)) if s.colour_data.is_some() && s.colour_scale.is_none()
+            Some(Artist::Series(s)) if s.colour.is_some() && s.colour_scale.is_none()
         );
         if unscaled {
             let scale = self.axes_scale(axes);
@@ -447,7 +447,7 @@ impl Fx {
         edit: impl FnOnce(&mut Stairs),
     ) -> NodeId {
         let data = StairsData::Samples {
-            x: self.vector(x),
+            positions: self.vector(x),
             values: self.vector(values),
             step,
         };

@@ -118,7 +118,10 @@ fn item_recognises_a_scale_of_every_kind() {
     assert_eq!(
         contents,
         [continuous, discrete, indexed, categorical]
-            .map(|scale| LegendItemContent::ColourScale { scale, rows: 5 })
+            .map(|scale| LegendItemContent::ColourScale {
+                colour_scale: scale,
+                rows: 5
+            })
             .to_vec()
     );
     assert!(fig.validate().is_valid(), "{:?}", fig.validate());

@@ -272,7 +272,7 @@ pub(super) fn draw_bars(draw: &mut Draw, bar: &Bar, data: &BarsData, primary: Pa
     };
     let series = series_colour(primary);
     let scale = bar
-        .colour_data
+        .colour
         .and(bar.colour_scale)
         .and_then(|id| draw.scales.get(id));
     let width = style::width_or(bar.edge.width_pt, 0.5);

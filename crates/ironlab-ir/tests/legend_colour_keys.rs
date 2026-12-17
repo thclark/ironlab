@@ -23,7 +23,7 @@
 //!     /// identifier.
 //!     pub fn colour_scale(scale: NodeId) -> Self;           // new
 //! }
-//! // JSON: {"type": "colour_scale", "value": {"scale": <scale id>, "rows": 5}}, as the other
+//! // JSON: {"type": "colour_scale", "value": {"colour_scale": <scale id>, "rows": 5}}, as the other
 //! // variants are tagged.
 //! // `From<NodeId> for LegendItem` still makes an artist item.
 //!
@@ -155,7 +155,10 @@ fn a_scale_item_is_an_ordinary_item_and_a_bare_identifier_still_names_an_artist(
     assert_eq!(
         LegendItem::colour_scale(scale),
         LegendItem {
-            content: LegendItemContent::ColourScale { scale, rows: 5 },
+            content: LegendItemContent::ColourScale {
+                colour_scale: scale,
+                rows: 5
+            },
             full_row: false,
         }
     );
@@ -176,7 +179,7 @@ fn the_json_form_of_a_scale_item_is_tagged_as_the_other_items_are() {
                 {
                     "content": {
                         "type": "colour_scale",
-                        "value": { "scale": k.status.0, "rows": 5 }
+                        "value": { "colour_scale": k.status.0, "rows": 5 }
                     },
                     "full_row": false
                 }
@@ -240,7 +243,10 @@ fn the_kitchen_sink_figure_holds_a_scale_item_and_round_trips() {
         })
         .flatten()
         .filter_map(|item| match item.content {
-            LegendItemContent::ColourScale { scale, .. } => Some(scale),
+            LegendItemContent::ColourScale {
+                colour_scale: scale,
+                ..
+            } => Some(scale),
             _ => None,
         })
         .collect();

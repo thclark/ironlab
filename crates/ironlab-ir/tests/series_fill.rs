@@ -349,7 +349,7 @@ fn a_colourmapped_fill_is_an_error_even_on_a_series_with_colour_data() {
                 colour: ColourSpec::Colourmapped,
                 ..LineStyle::default()
             },
-            colour_data: Some(colours),
+            colour: Some(colours),
             colour_scale: Some(scale),
             base: Some(0.0),
             fill: ColourSpec::Colourmapped,
@@ -551,7 +551,7 @@ fn a_colourmapped_fill_is_offered_as_unavailable() {
             id,
             x,
             y,
-            colour_data: Some(colours),
+            colour: Some(colours),
             colour_scale: Some(scale),
             base: Some(0.0),
             fill: ColourSpec::Auto,

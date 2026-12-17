@@ -41,7 +41,7 @@ proto_file! {
     /// A colourbar drawn inside the plot area of an axes, along one of its edges.
     message InsideColourbar {
         /// The node identifier of the colour scale that the bar shows; it must be present.
-        optional uint64 scale = 1;
+        optional uint64 colour_scale = 1;
         /// The edge of the plot area along which the bar lies.
         enum InsideColourbarSide side = 2;
         /// The length of the bar and its keys as a fraction of the edge; absent means 0.8.

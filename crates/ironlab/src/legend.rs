@@ -139,10 +139,10 @@ impl PanelMut<'_> {
     pub fn colourbar(&mut self, scale: NodeId) -> PanelColourbarMut<'_> {
         let panel = self.panel();
         match &mut panel.content {
-            PanelContent::Colourbar(colourbar) => colourbar.scale = scale,
+            PanelContent::Colourbar(colourbar) => colourbar.colour_scale = scale,
             PanelContent::Legend(_) => {
                 panel.content = PanelContent::Colourbar(PanelColourbar {
-                    scale,
+                    colour_scale: scale,
                     ..PanelColourbar::default()
                 });
             }

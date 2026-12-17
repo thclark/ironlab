@@ -440,7 +440,7 @@ fn a_titled_panel_is_named_by_its_title_and_its_cell() {
     let legend = || PanelContent::Legend(PanelLegend::default());
     let colourbar = || {
         PanelContent::Colourbar(PanelColourbar {
-            scale: SCALE,
+            colour_scale: SCALE,
             ..PanelColourbar::default()
         })
     };
@@ -507,7 +507,7 @@ fn the_layout_of_panels_and_colourbars_is_edited_in_the_inspector() {
         (
             bar,
             PanelContent::Colourbar(PanelColourbar {
-                scale: SCALE,
+                colour_scale: SCALE,
                 ..PanelColourbar::default()
             }),
         ),
@@ -522,7 +522,7 @@ fn the_layout_of_panels_and_colourbars_is_edited_in_the_inspector() {
         });
     }
     figure.axes_mut(FLAT).expect("the 2D axes").colourbar = Some(InsideColourbar {
-        scale: SCALE,
+        colour_scale: SCALE,
         ..InsideColourbar::default()
     });
     let mut state = FigureState::new(figure);
@@ -1732,7 +1732,7 @@ fn a_colourmapped_colour_is_listed_everywhere_and_available_only_where_it_colour
 fn a_series_lists_its_colour_and_size_data_and_its_scale_as_references() {
     let state = FigureState::new(figure_with_every_artist());
     let groups = groups_of(&state, NodeId(4));
-    for name in ["colour_data", "size_data"] {
+    for name in ["colour", "size_pt"] {
         let editor = &row(&groups, name, "").editor;
         assert_eq!(
             *editor,

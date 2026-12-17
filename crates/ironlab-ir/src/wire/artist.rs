@@ -54,10 +54,10 @@ proto_file! {
         message MarkerStyle marker = 8;
         /// The data identifier of the diameter of each marker in points, one per point;
         /// absent when every marker takes the marker size.
-        optional uint64 size_data = 9;
+        optional uint64 size_pt = 9;
         /// The data identifier of the values that colour the series, one per point or
         /// one per segment; absent for a series of fixed colours.
-        optional uint64 colour_data = 10;
+        optional uint64 colour = 10;
         /// The node identifier of the colour scale through which the colour data is
         /// mapped; absent when the series names none.
         optional uint64 colour_scale = 11;
@@ -213,7 +213,7 @@ proto_file! {
         /// The style of the arrow shafts and heads.
         message LineStyle line = 11;
         /// The length of each arrow head as a fraction of its arrow's length.
-        optional double head_size = 12;
+        optional double head_fraction = 12;
     }
 
     /// How quiver vector lengths are scaled into arrow lengths.
@@ -253,11 +253,11 @@ proto_file! {
         /// The grid on which the surface is sampled.
         message Grid grid = 4;
         /// The data identifier of the field, of shape `[ny, nx]`: the height of every node
-        /// in a three-dimensional axes, and the colour data unless `c` is given.
+        /// in a three-dimensional axes, and the colour data unless `colour` is given.
         optional uint64 z = 5;
         /// The data identifier of the colour data of every node; absent when the
         /// surface is coloured by its field.
-        optional uint64 c = 6;
+        optional uint64 colour = 6;
         /// The colour of the faces.
         message ColourSpec face = 7;
         /// The colour of the face edges.
@@ -422,7 +422,7 @@ proto_file! {
         optional double face_opacity = 14;
         /// The data identifier of the values that colour the bars, one per bar; absent
         /// for bars of fixed colours.
-        optional uint64 colour_data = 15;
+        optional uint64 colour = 15;
         /// The node identifier of the colour scale through which the colour data is
         /// mapped; absent when the bars name none.
         optional uint64 colour_scale = 16;
@@ -699,7 +699,7 @@ proto_file! {
     /// Each value holds at a sample.
     message StairsDataSamples {
         /// The data identifier of the positions of the samples, one per value.
-        optional uint64 x = 1;
+        optional uint64 positions = 1;
         /// The data identifier of the value at each sample.
         optional uint64 values = 2;
         /// Where each step occurs relative to its samples; unspecified means at the later

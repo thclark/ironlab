@@ -293,11 +293,7 @@ fn a_setter_deletes_its_own_copies_but_never_an_array_made_with_fig_data() {
         .id();
     // The array replaced first is still there to be reused, by identifier.
     let reuser = ax.scatter(x, x).size_data(reused).id();
-    let size = |id| {
-        series(&fig, id)
-            .size_data
-            .expect("the series has size data")
-    };
+    let size = |id| series(&fig, id).size_pt.expect("the series has size data");
     assert_eq!(size(reuser), reused);
     let last = size(replaced);
     assert_eq!(values(&fig, last), [5.0, 6.0, 7.0]);

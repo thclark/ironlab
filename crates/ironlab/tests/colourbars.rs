@@ -126,7 +126,7 @@ fn a_spanning_panel_shows_a_shared_scale_as_one_bar() {
     assert_eq!(
         panel_colourbar(&fig, bar),
         PanelColourbar {
-            scale: shared,
+            colour_scale: shared,
             orientation: ColourbarOrientation::Horizontal,
             ..PanelColourbar::default()
         }
@@ -176,7 +176,7 @@ fn colourbar_and_legend_replace_content_of_the_other_kind_and_keep_their_own() {
     assert_eq!(
         panel_colourbar(&fig, id),
         PanelColourbar {
-            scale: first,
+            colour_scale: first,
             orientation: ColourbarOrientation::Horizontal,
             ..PanelColourbar::default()
         }
@@ -186,7 +186,7 @@ fn colourbar_and_legend_replace_content_of_the_other_kind_and_keep_their_own() {
     assert_eq!(
         panel_colourbar(&fig, id),
         PanelColourbar {
-            scale: second,
+            colour_scale: second,
             orientation: ColourbarOrientation::Horizontal,
             ..PanelColourbar::default()
         },
@@ -229,7 +229,7 @@ fn ax_colourbar_shows_a_scale_along_an_edge_of_the_plot_area() {
     assert_eq!(
         inside_colourbar(&fig, id),
         Some(InsideColourbar {
-            scale: s,
+            colour_scale: s,
             side: InsideColourbarSide::East,
             length: 0.8,
             ..InsideColourbar::default()
@@ -253,7 +253,7 @@ fn the_length_of_an_inside_colourbar_is_set_and_kept_when_the_bar_moves() {
     assert_eq!(
         inside_colourbar(&fig, id),
         Some(InsideColourbar {
-            scale: second,
+            colour_scale: second,
             side: InsideColourbarSide::West,
             length: 0.5,
             ..InsideColourbar::default()
@@ -321,7 +321,7 @@ fn the_handles_of_a_reloaded_figure_change_its_colourbars_in_place() {
         assert_eq!(
             panel_colourbar(&reloaded, bar),
             PanelColourbar {
-                scale: second,
+                colour_scale: second,
                 orientation: ColourbarOrientation::Horizontal,
                 ..PanelColourbar::default()
             },
@@ -330,7 +330,7 @@ fn the_handles_of_a_reloaded_figure_change_its_colourbars_in_place() {
         assert_eq!(
             inside_colourbar(&reloaded, ax),
             Some(InsideColourbar {
-                scale: second,
+                colour_scale: second,
                 side: InsideColourbarSide::North,
                 length: 0.25,
                 ..InsideColourbar::default()

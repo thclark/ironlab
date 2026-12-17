@@ -92,7 +92,7 @@ proto_file! {
     /// A colour scale of the figure, shown as its categories or as a bar.
     message LegendItemContentColourScale {
         /// The node identifier of the colour scale; it must be present.
-        optional uint64 scale = 1;
+        optional uint64 colour_scale = 1;
         /// The number of entry rows along which a vertical bar runs; absent means 5.
         optional uint32 rows = 2;
     }

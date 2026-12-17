@@ -514,7 +514,7 @@ pub(super) fn resolve(spec: ColourSpec, auto: Paint) -> Paint {
 /// value belongs to a point and those markers are drawn in the colour the series would have had.
 fn takes_order_for_markers(figure: &Figure, series: &Series) -> bool {
     let length = |id| figure.data_array(id).map(|data| data.array.len());
-    let per_segment = series.colour_data.is_some_and(
+    let per_segment = series.colour.is_some_and(
         |colours| matches!((length(colours), length(series.x)), (Some(v), Some(n)) if v + 1 == n),
     );
     per_segment
@@ -527,7 +527,7 @@ fn takes_order_for_markers(figure: &Figure, series: &Series) -> bool {
 /// automatic one would be.
 fn takes_order_for_bars(bar: &Bar) -> bool {
     [bar.face, bar.edge.colour].iter().any(|&spec| {
-        spec == ColourSpec::Auto || (spec == ColourSpec::Colourmapped && bar.colour_data.is_none())
+        spec == ColourSpec::Auto || (spec == ColourSpec::Colourmapped && bar.colour.is_none())
     })
 }
 

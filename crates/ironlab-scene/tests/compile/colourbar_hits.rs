@@ -118,7 +118,7 @@ fn colourbar_panel(
         title: None,
         title_align: ironlab_ir::TitleAlign::Left,
         content: PanelContent::Colourbar(PanelColourbar {
-            scale,
+            colour_scale: scale,
             orientation,
             ..PanelColourbar::default()
         }),
@@ -446,7 +446,7 @@ fn every_bar_of_one_scale_publishes_the_same_limits_and_edges() {
         |_| {},
     );
     fx.ax(ax).colourbar = Some(InsideColourbar {
-        scale,
+        colour_scale: scale,
         side: InsideColourbarSide::East,
         length: 0.8,
         ..InsideColourbar::default()

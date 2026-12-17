@@ -373,7 +373,7 @@ fn polar_axes_are_covered() {
         }),
         ("polar scatter coloured by data", |_, axes, artist| {
             polar_view(axes).is_some()
-                && matches!(artist, Artist::Series(s) if !s.draws_line() && s.draws_markers() && s.colour_data.is_some())
+                && matches!(artist, Artist::Series(s) if !s.draws_line() && s.draws_markers() && s.colour.is_some())
         }),
         ("bars in polar axes", |_, axes, artist| {
             polar_view(axes).is_some() && matches!(artist, Artist::Bar(_))

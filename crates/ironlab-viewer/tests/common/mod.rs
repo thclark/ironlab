@@ -370,8 +370,8 @@ pub fn figure_with_every_artist() -> Figure {
                 colour: ColourSpec::Colourmapped,
                 ..markers().line
             },
-            size_data: Some(u),
-            colour_data: Some(v),
+            size_pt: Some(u),
+            colour: Some(v),
             colour_scale: Some(NodeId(12)),
             ..markers()
         }),
@@ -401,7 +401,7 @@ pub fn figure_with_every_artist() -> Figure {
             id: NodeId(7),
             grid: Grid::Rectilinear { x: gx, y: gx },
             z: field,
-            c: Some(field),
+            colour: Some(field),
             colour_scale: Some(NodeId(12)),
             ..Surface::default()
         }),
@@ -464,7 +464,7 @@ pub fn figure_with_every_artist() -> Figure {
             positions: x,
             values: y,
             face: ColourSpec::Colourmapped,
-            colour_data: Some(v),
+            colour: Some(v),
             colour_scale: Some(NodeId(12)),
             binning: Some(Binning {
                 bins: Bins::Edges(vec![0.5, 1.5, 2.5, 3.5]),
@@ -480,7 +480,7 @@ pub fn figure_with_every_artist() -> Figure {
         Artist::Stairs(Stairs {
             id: NodeId(16),
             data: StairsData::Samples {
-                x,
+                positions: x,
                 values: y,
                 step: StepAt::Mid,
             },

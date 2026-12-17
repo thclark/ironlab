@@ -651,10 +651,10 @@ pub fn read_only_reason(kind: NodeKind, path: &PropertyPath) -> Option<&'static 
         NodeKind::Panel if segments == ["content"] => Some(PANEL_CONTENT_REASON),
         // Which colour scale a colourbar shows relates it to another node of the figure, as
         // the scale of an artist does.
-        NodeKind::Panel if segments == ["content", "colourbar", "scale"] => {
+        NodeKind::Panel if segments == ["content", "colourbar", "colour_scale"] => {
             Some(COLOURBAR_SCALE_REASON)
         }
-        NodeKind::Axes if segments == ["colourbar", "scale"] => Some(COLOURBAR_SCALE_REASON),
+        NodeKind::Axes if segments == ["colourbar", "colour_scale"] => Some(COLOURBAR_SCALE_REASON),
         NodeKind::DataArray => Some(DATA_ARRAY_REASON),
         // Which colour scale an artist names relates the artist to another node of the
         // figure, which is structure as the panel of a legend is.
@@ -956,7 +956,7 @@ fn number_editor(path: &PropertyPath, value: &Value, integer: bool) -> Editor {
     let speed = match last {
         _ if integer => 1.0,
         "azimuth_deg" | "elevation_deg" => 0.5,
-        "r" | "g" | "b" | "a" | "zoom" | "pan_x" | "pan_y" | "head_size" | "opacity"
+        "r" | "g" | "b" | "a" | "zoom" | "pan_x" | "pan_y" | "head_fraction" | "opacity"
         | "face_opacity" | "edge_opacity" | "line_opacity" | "fill_opacity" => 0.01,
         _ => 0.01 * magnitude.max(1.0),
     };

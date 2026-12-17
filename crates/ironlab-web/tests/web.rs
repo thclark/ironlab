@@ -886,7 +886,7 @@ fn figure_with_colourbar() -> Figure {
             title: None,
             title_align: ironlab_ir::TitleAlign::Left,
             content: PanelContent::Colourbar(PanelColourbar {
-                scale: NodeId(10),
+                colour_scale: NodeId(10),
                 orientation: ColourbarOrientation::Vertical,
                 ..PanelColourbar::default()
             }),

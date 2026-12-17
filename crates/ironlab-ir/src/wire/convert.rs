@@ -517,12 +517,13 @@ fn encode_legend_item(item: &LegendItem) -> w::LegendItem {
                 sample: Some(encode_legend_sample(*sample)),
             })
         }
-        LegendItemContent::ColourScale { scale, rows } => {
-            w::LegendItemContentKind::ColourScale(w::LegendItemContentColourScale {
-                scale: Some(scale.0),
-                rows: Some(*rows),
-            })
-        }
+        LegendItemContent::ColourScale {
+            colour_scale: scale,
+            rows,
+        } => w::LegendItemContentKind::ColourScale(w::LegendItemContentColourScale {
+            colour_scale: Some(scale.0),
+            rows: Some(*rows),
+        }),
     };
     w::LegendItem {
         content: Some(w::LegendItemContent { kind: Some(kind) }),
@@ -585,7 +586,7 @@ impl Encode for Axes {
 
 fn encode_inside_colourbar(colourbar: InsideColourbar) -> w::InsideColourbar {
     w::InsideColourbar {
-        scale: Some(colourbar.scale.0),
+        colour_scale: Some(colourbar.colour_scale.0),
         side: colourbar.side.to_wire(),
         length: Some(colourbar.length),
         title_placement: colourbar.title_placement.to_wire(),
@@ -594,7 +595,7 @@ fn encode_inside_colourbar(colourbar: InsideColourbar) -> w::InsideColourbar {
 
 fn encode_panel_colourbar(colourbar: PanelColourbar) -> w::PanelColourbar {
     w::PanelColourbar {
-        scale: Some(colourbar.scale.0),
+        colour_scale: Some(colourbar.colour_scale.0),
         orientation: colourbar.orientation.to_wire(),
         length: colourbar.length,
         title_placement: colourbar.title_placement.to_wire(),
@@ -713,8 +714,8 @@ impl Encode for Series {
             z: self.z.map(|id| id.0),
             line: Some(encode_line_style(self.line)),
             marker: Some(encode_marker_style(self.marker)),
-            size_data: self.size_data.map(|id| id.0),
-            colour_data: self.colour_data.map(|id| id.0),
+            size_pt: self.size_pt.map(|id| id.0),
+            colour: self.colour.map(|id| id.0),
             colour_scale: self.colour_scale.map(|id| id.0),
             x_coords: self.x_coords.to_wire(),
             y_coords: self.y_coords.to_wire(),
@@ -763,7 +764,7 @@ impl Encode for Quiver {
             w: self.w.map(|id| id.0),
             scale: Some(encode_quiver_scale(self.scale)),
             line: Some(encode_line_style(self.line)),
-            head_size: Some(self.head_size),
+            head_fraction: Some(self.head_fraction),
         }
     }
 }
@@ -778,7 +779,7 @@ impl Encode for Surface {
             visible: Some(self.visible),
             grid: Some(encode_grid(self.grid)),
             z: Some(self.z.0),
-            c: self.c.map(|id| id.0),
+            colour: self.colour.map(|id| id.0),
             face: Some(encode_colour_spec(self.face)),
             edge: Some(encode_colour_spec(self.edge)),
             edge_width_pt: Some(self.edge_width_pt),
@@ -838,7 +839,7 @@ impl Encode for Bar {
             width: Some(encode_bar_width(self.width)),
             offset: Some(encode_bar_offset(self.offset)),
             face: Some(encode_colour_spec(self.face)),
-            colour_data: self.colour_data.map(|id| id.0),
+            colour: self.colour.map(|id| id.0),
             colour_scale: self.colour_scale.map(|id| id.0),
             edge: Some(encode_line_style(self.edge)),
             face_opacity: Some(self.face_opacity),
@@ -961,13 +962,15 @@ fn encode_stairs_data(data: StairsData) -> w::StairsData {
             edges: Some(edges.0),
             values: Some(values.0),
         }),
-        StairsData::Samples { x, values, step } => {
-            w::StairsDataKind::Samples(w::StairsDataSamples {
-                x: Some(x.0),
-                values: Some(values.0),
-                step: step.to_wire(),
-            })
-        }
+        StairsData::Samples {
+            positions: x,
+            values,
+            step,
+        } => w::StairsDataKind::Samples(w::StairsDataSamples {
+            positions: Some(x.0),
+            values: Some(values.0),
+            step: step.to_wire(),
+        }),
     };
     w::StairsData { kind: Some(kind) }
 }
@@ -1474,7 +1477,7 @@ fn decode_panel_content(wire: Option<w::PanelContent>, at: &str) -> Result<Panel
 /// Decodes the colourbar content of a panel, which must name its scale.
 fn decode_panel_colourbar(wire: w::PanelColourbar, at: &str) -> Result<PanelColourbar> {
     Ok(PanelColourbar {
-        scale: reference(wire.scale, at, "scale")?,
+        colour_scale: reference(wire.colour_scale, at, "colour_scale")?,
         orientation: decode_enum(
             wire.orientation,
             Some(ColourbarOrientation::default()),
@@ -1495,7 +1498,7 @@ fn decode_panel_colourbar(wire: w::PanelColourbar, at: &str) -> Result<PanelColo
 fn decode_inside_colourbar(wire: w::InsideColourbar, at: &str) -> Result<InsideColourbar> {
     let default = InsideColourbar::default();
     Ok(InsideColourbar {
-        scale: reference(wire.scale, at, "scale")?,
+        colour_scale: reference(wire.colour_scale, at, "colour_scale")?,
         side: decode_enum(wire.side, Some(default.side), at, "side")?,
         length: wire.length.unwrap_or(default.length),
         title_placement: decode_enum(
@@ -1555,10 +1558,10 @@ fn decode_legend_item(wire: w::LegendItem, at: &str) -> Result<LegendItem> {
                 }
             }
             w::LegendItemContentKind::ColourScale(scale) => LegendItemContent::ColourScale {
-                scale: NodeId(required(
-                    scale.scale,
+                colour_scale: NodeId(required(
+                    scale.colour_scale,
                     &join(at, "content.colour_scale"),
-                    "scale",
+                    "colour_scale",
                 )?),
                 rows: scale.rows.unwrap_or(DEFAULT_BAR_ROWS),
             },
@@ -1896,8 +1899,8 @@ impl Decode for Series {
             z: wire.z.map(NodeId),
             line: decode_line_style(wire.line, default.line, &join(at, "line"))?,
             marker: decode_marker_style(wire.marker, default.marker, &join(at, "marker"))?,
-            size_data: wire.size_data.map(NodeId),
-            colour_data: wire.colour_data.map(NodeId),
+            size_pt: wire.size_pt.map(NodeId),
+            colour: wire.colour.map(NodeId),
             colour_scale: wire.colour_scale.map(NodeId),
             x_coords: decode_enum(wire.x_coords, Some(default.x_coords), at, "x_coords")?,
             y_coords: decode_enum(wire.y_coords, Some(default.y_coords), at, "y_coords")?,
@@ -2014,7 +2017,7 @@ impl Decode for Quiver {
             w: wire.w.map(NodeId),
             scale,
             line: decode_line_style(wire.line, default.line, &join(at, "line"))?,
-            head_size: wire.head_size.unwrap_or(default.head_size),
+            head_fraction: wire.head_fraction.unwrap_or(default.head_fraction),
         })
     }
 }
@@ -2030,7 +2033,7 @@ impl Decode for Surface {
             visible: wire.visible.unwrap_or(default.visible),
             grid: decode_grid(wire.grid, &join(at, "grid"))?,
             z: reference(wire.z, at, "z")?,
-            c: wire.c.map(NodeId),
+            colour: wire.colour.map(NodeId),
             face: decode_colour_spec(wire.face, default.face),
             edge: decode_colour_spec(wire.edge, default.edge),
             edge_width_pt: wire.edge_width_pt.unwrap_or(default.edge_width_pt),
@@ -2151,7 +2154,7 @@ impl Decode for Bar {
             width: decode_bar_width(wire.width, default.width, &join(at, "width"))?,
             offset: decode_bar_offset(wire.offset, default.offset, &join(at, "offset"))?,
             face: decode_colour_spec(wire.face, default.face),
-            colour_data: wire.colour_data.map(NodeId),
+            colour: wire.colour.map(NodeId),
             colour_scale: wire.colour_scale.map(NodeId),
             edge: decode_line_style(wire.edge, default.edge, &join(at, "edge"))?,
             face_opacity: wire.face_opacity.unwrap_or(default.face_opacity),
@@ -2327,7 +2330,7 @@ fn decode_stairs_data(wire: Option<w::StairsData>, at: &str) -> Result<StairsDat
         w::StairsDataKind::Samples(samples) => {
             let at = join(at, "samples");
             StairsData::Samples {
-                x: reference(samples.x, &at, "x")?,
+                positions: reference(samples.positions, &at, "positions")?,
                 values: reference(samples.values, &at, "values")?,
                 step: decode_enum(samples.step, Some(StepAt::default()), &at, "step")?,
             }

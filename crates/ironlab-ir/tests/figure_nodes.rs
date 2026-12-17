@@ -549,7 +549,7 @@ fn every_kind_of_data_reference_is_checked_for_its_kind() {
                 shape: MarkerShape::Circle,
                 ..MarkerStyle::default()
             },
-            colour_data: Some(axes),
+            colour: Some(axes),
             ..Series::default()
         }),
     );
@@ -690,7 +690,7 @@ fn an_unreferenced_data_array_is_a_warning_until_an_artist_refers_to_it() {
         id: NodeId(701),
         x: line.x,
         y: line.y,
-        colour_data: Some(spare),
+        colour: Some(spare),
         colour_scale: Some(NodeId(702)),
         ..Series::default()
     }));

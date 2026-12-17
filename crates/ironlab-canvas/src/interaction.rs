@@ -1051,7 +1051,7 @@ impl FigureState {
             x: data(x, coords[0])?,
             y: data(y, coords[1])?,
             z: z.and_then(value),
-            colour: series.colour_data.and_then(value),
+            colour: series.colour.and_then(value),
         })
     }
 

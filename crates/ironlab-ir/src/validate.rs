@@ -525,7 +525,7 @@ impl Check for Panel {
                 validator.check_panel_has_entries(self.id, &legend.entries);
             }
             PanelContent::Colourbar(colourbar) => {
-                validator.check_colour_scale_reference(self.id, Some(colourbar.scale), None);
+                validator.check_colour_scale_reference(self.id, Some(colourbar.colour_scale), None);
                 if let Some(length) = colourbar.length.filter(|&l| !is_fraction(l)) {
                     validator.error(
                         Some(self.id),
@@ -844,8 +844,12 @@ impl<'a> Validator<'a> {
             // Two items of one scale show it twice, whatever rows each asks for.
             let same = |earlier: &crate::LegendItem| match (&earlier.content, &item.content) {
                 (
-                    LegendItemContent::ColourScale { scale: a, .. },
-                    LegendItemContent::ColourScale { scale: b, .. },
+                    LegendItemContent::ColourScale {
+                        colour_scale: a, ..
+                    },
+                    LegendItemContent::ColourScale {
+                        colour_scale: b, ..
+                    },
                 ) => a == b,
                 (a, b) => a == b,
             };
@@ -860,7 +864,10 @@ impl<'a> Validator<'a> {
             }
             let artist = match &item.content {
                 LegendItemContent::Artist(artist) => artist,
-                LegendItemContent::ColourScale { scale, rows } => {
+                LegendItemContent::ColourScale {
+                    colour_scale: scale,
+                    rows,
+                } => {
                     // A scale is a node of the figure, so any legend may list any scale;
                     // a scale draws its own labels, so its item is never unnamed.
                     self.check_colour_scale_reference(legend, Some(*scale), None);
@@ -954,7 +961,7 @@ impl<'a> Validator<'a> {
         }
 
         if let Some(colourbar) = axes.colourbar {
-            self.check_colour_scale_reference(axes.id, Some(colourbar.scale), None);
+            self.check_colour_scale_reference(axes.id, Some(colourbar.colour_scale), None);
             if !is_fraction(colourbar.length) {
                 self.error(
                     Some(axes.id),
@@ -1414,7 +1421,7 @@ impl<'a> Validator<'a> {
         if let BarWidth::Data(widths) = bar.width {
             arrays.push(("widths", widths));
         }
-        if let Some(colours) = bar.colour_data {
+        if let Some(colours) = bar.colour {
             arrays.push(("colour data", colours));
         }
         if !self.check_vectors(node, &arrays) {
@@ -1495,7 +1502,7 @@ impl<'a> Validator<'a> {
         let data = self.arrays;
         let (what, positions, extra) = match stairs.data {
             StairsData::Edges { edges, .. } => ("edges", edges, 1),
-            StairsData::Samples { x, .. } => ("samples", x, 0),
+            StairsData::Samples { positions, .. } => ("samples", positions, 0),
         };
         let values = stairs.data.values();
         if !self.check_vectors(node, &[(what, positions), ("values", values)]) {
@@ -2556,9 +2563,9 @@ impl Usage for Series {
     fn usage(&self) -> ArtistUsage<'_> {
         let positions = point_positions(self.x, self.y, self.z);
         let mut references = ids(&positions);
-        references.extend(self.size_data);
-        references.extend(self.colour_data);
-        let colours = self.colour_data.map(|data| SeriesColours {
+        references.extend(self.size_pt);
+        references.extend(self.colour);
+        let colours = self.colour.map(|data| SeriesColours {
             data,
             draws_line: self.draws_line(),
             mapped_markers: self.draws_markers()
@@ -2566,7 +2573,7 @@ impl Usage for Series {
         });
         let shape = Shape::Points {
             what: "the coordinate and size arrays",
-            arrays: vec![Some(self.x), Some(self.y), self.z, self.size_data],
+            arrays: vec![Some(self.x), Some(self.y), self.z, self.size_pt],
             points: "the coordinate arrays",
             x: self.x,
             colours,
@@ -2655,14 +2662,14 @@ impl Usage for Surface {
         let mut positions = grid_positions(self.grid);
         positions.push((Dimension::Z, self.z));
         let mut references = ids(&positions);
-        references.extend(self.c);
+        references.extend(self.colour);
         references.extend(self.face_alpha);
         references.extend(self.edge_alpha);
         let shape = Shape::Grid {
             grid: self.grid,
             field: self.z,
             like_field: vec![
-                ("the colour data", self.c),
+                ("the colour data", self.colour),
                 ("the face alpha", self.face_alpha),
                 ("the edge alpha", self.edge_alpha),
             ],
@@ -2720,7 +2727,7 @@ impl Usage for Bar {
         if let BarWidth::Data(widths) = self.width {
             references.push(widths);
         }
-        references.extend(self.colour_data);
+        references.extend(self.colour);
         references.extend(self.binning.as_ref().map(|binning| binning.edges));
         let mut problems = Vec::new();
         let width = match self.width {

@@ -129,13 +129,13 @@ fn bars() -> Bars {
         title: None,
         title_align: TitleAlign::Left,
         content: PanelContent::Colourbar(PanelColourbar {
-            scale,
+            colour_scale: scale,
             orientation: ColourbarOrientation::Vertical,
             ..PanelColourbar::default()
         }),
     });
     b.axes(axes[1]).colourbar = Some(InsideColourbar {
-        scale,
+        colour_scale: scale,
         side: InsideColourbarSide::South,
         length: 0.8,
         title_placement: ColourbarTitlePlacement::Along,
@@ -217,7 +217,7 @@ fn colourbars_round_trip_through_json_and_protobuf() {
         title: None,
         title_align: TitleAlign::Left,
         content: PanelContent::Colourbar(PanelColourbar {
-            scale: fig.colour_scales[0].id,
+            colour_scale: fig.colour_scales[0].id,
             orientation: ColourbarOrientation::Horizontal,
             ..PanelColourbar::default()
         }),
@@ -283,7 +283,7 @@ fn the_json_form_of_a_colourbar_follows_the_tagged_form_of_panel_content() {
         json!({
             "type": "colourbar",
             "value": {
-                "scale": s.scale.0,
+                "colour_scale": s.scale.0,
                 "orientation": "vertical",
                 "length": null,
                 "title_placement": "along"
@@ -292,7 +292,7 @@ fn the_json_form_of_a_colourbar_follows_the_tagged_form_of_panel_content() {
     );
     assert_eq!(
         value["axes"][1]["colourbar"],
-        json!({ "scale": s.scale.0, "side": "south", "length": 0.8, "title_placement": "along" })
+        json!({ "colour_scale": s.scale.0, "side": "south", "length": 0.8, "title_placement": "along" })
     );
     assert!(
         value["axes"][0]["colourbar"].is_null(),
@@ -388,7 +388,7 @@ fn a_colourbar_naming_no_node_is_unknown_colour_scale_against_its_holder() {
     let missing = NodeId(4_242);
 
     let mut fig = s.fig.clone();
-    panel_colourbar_mut(&mut fig, s.panel).scale = missing;
+    panel_colourbar_mut(&mut fig, s.panel).colour_scale = missing;
     let report = fig.validate();
     assert!(
         has(&report.errors, IssueKind::UnknownColourScale, s.panel),
@@ -396,7 +396,7 @@ fn a_colourbar_naming_no_node_is_unknown_colour_scale_against_its_holder() {
     );
 
     let mut fig = s.fig.clone();
-    inside_colourbar_mut(&mut fig, s.axes[1]).scale = missing;
+    inside_colourbar_mut(&mut fig, s.axes[1]).colour_scale = missing;
     let report = fig.validate();
     assert!(
         has(&report.errors, IssueKind::UnknownColourScale, s.axes[1]),
@@ -417,7 +417,7 @@ fn a_colourbar_naming_a_node_of_another_kind_is_wrong_node_kind() {
         ("an artist", s.image),
     ] {
         let mut fig = s.fig.clone();
-        panel_colourbar_mut(&mut fig, s.panel).scale = target;
+        panel_colourbar_mut(&mut fig, s.panel).colour_scale = target;
         let report = fig.validate();
         assert!(
             has(&report.errors, IssueKind::WrongNodeKind, s.panel),
@@ -429,7 +429,7 @@ fn a_colourbar_naming_a_node_of_another_kind_is_wrong_node_kind() {
         );
 
         let mut fig = s.fig.clone();
-        inside_colourbar_mut(&mut fig, s.axes[1]).scale = target;
+        inside_colourbar_mut(&mut fig, s.axes[1]).colour_scale = target;
         let report = fig.validate();
         assert!(
             has(&report.errors, IssueKind::WrongNodeKind, s.axes[1]),
@@ -445,8 +445,8 @@ fn a_colourbar_naming_a_node_of_another_kind_is_wrong_node_kind() {
 fn an_edit_pointing_a_colourbar_at_an_axes_is_refused() {
     let s = bars();
     for (node, at) in [
-        (s.panel, "content.colourbar.scale"),
-        (s.axes[1], "colourbar.scale"),
+        (s.panel, "content.colourbar.colour_scale"),
+        (s.axes[1], "colourbar.colour_scale"),
     ] {
         let mut edited = s.fig.clone();
         let result = edited.apply(&tx([set(node, at, Value::NodeId(s.axes[0]))]));
@@ -624,7 +624,7 @@ fn a_colourbar_panel_alone_in_a_fitted_column_is_valid() {
         title: None,
         title_align: TitleAlign::Left,
         content: PanelContent::Colourbar(PanelColourbar {
-            scale,
+            colour_scale: scale,
             orientation: ColourbarOrientation::Horizontal,
             ..PanelColourbar::default()
         }),
@@ -670,7 +670,7 @@ fn a_panel_s_content_is_switched_between_a_legend_and_a_colourbar_by_one_set() {
             NodeId(5_000),
             "content",
             Value::PanelContent(PanelContent::Colourbar(PanelColourbar {
-                scale: s.scale,
+                colour_scale: s.scale,
                 orientation: ColourbarOrientation::Horizontal,
                 ..PanelColourbar::default()
             })),
@@ -704,7 +704,7 @@ fn property(kind: NodeKind, at: &str) -> Property {
 // are, and an inside colourbar's scale, side and length below the axes, with their types.
 #[test]
 fn the_registry_lists_the_properties_of_colourbars() {
-    let scale = property(NodeKind::Panel, "content.colourbar.scale");
+    let scale = property(NodeKind::Panel, "content.colourbar.colour_scale");
     assert_eq!(scale.value_type, ValueType::NodeId);
     assert!(!scale.optional, "a colourbar always names a scale");
     assert_eq!(
@@ -716,7 +716,7 @@ fn the_registry_lists_the_properties_of_colourbars() {
     assert_eq!(colourbar.value_type, ValueType::InsideColourbar);
     assert!(colourbar.optional, "an axes shows no bar unless asked");
     assert_eq!(
-        property(NodeKind::Axes, "colourbar.scale").value_type,
+        property(NodeKind::Axes, "colourbar.colour_scale").value_type,
         ValueType::NodeId
     );
     assert_eq!(
@@ -760,7 +760,7 @@ fn the_orientation_side_and_length_are_set_by_path_and_undone() {
     assert_eq!(
         edited.get(s.axes[1], &path("colourbar")).unwrap(),
         Value::InsideColourbar(InsideColourbar {
-            scale: s.scale,
+            colour_scale: s.scale,
             side: InsideColourbarSide::East,
             length: 0.5,
             title_placement: ColourbarTitlePlacement::Along,
@@ -781,7 +781,7 @@ fn an_inside_colourbar_is_added_by_setting_it_and_its_fields_are_absent_until_th
     ));
     assert_eq!(s.fig.get(bare, &path("colourbar")).unwrap(), Value::Unset);
     let added = InsideColourbar {
-        scale: s.scale,
+        colour_scale: s.scale,
         side: InsideColourbarSide::West,
         length: 0.6,
         title_placement: ColourbarTitlePlacement::Above,
@@ -848,7 +848,7 @@ fn the_content_of_a_panel_offers_a_legend_and_a_colourbar() {
     );
 
     let current = Value::PanelContent(PanelContent::Colourbar(PanelColourbar {
-        scale: NodeId(77),
+        colour_scale: NodeId(77),
         orientation: ColourbarOrientation::Horizontal,
         length: Some(0.5),
         title_placement: ColourbarTitlePlacement::Above,

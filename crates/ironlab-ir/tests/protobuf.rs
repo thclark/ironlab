@@ -1005,8 +1005,8 @@ fn each_wire_field_decodes_into_the_domain_field_that_it_names() {
                             wire_no_colour(),
                             wire_colourmapped(),
                         ),
-                        size_data: None,
-                        colour_data: None,
+                        size_pt: None,
+                        colour: None,
                         colour_scale: None,
                         x_coords: wire::Coords::AxesFraction as i32,
                         y_coords: wire::Coords::Data as i32,
@@ -1029,8 +1029,8 @@ fn each_wire_field_decodes_into_the_domain_field_that_it_names() {
                             wire_auto_colour(),
                             wire_no_colour(),
                         ),
-                        size_data: Some(C),
-                        colour_data: Some(D),
+                        size_pt: Some(C),
+                        colour: Some(D),
                         colour_scale: Some(INDEXED),
                         x_coords: wire::Coords::Data as i32,
                         y_coords: wire::Coords::AxesFraction as i32,
@@ -1053,8 +1053,8 @@ fn each_wire_field_decodes_into_the_domain_field_that_it_names() {
                             wire_rgba(0.0625, 0.1875, 0.3125, 0.4375),
                             wire_auto_colour(),
                         ),
-                        size_data: None,
-                        colour_data: None,
+                        size_pt: None,
+                        colour: None,
                         colour_scale: None,
                         x_coords: wire::Coords::AxesFraction as i32,
                         y_coords: wire::Coords::AxesFraction as i32,
@@ -1119,7 +1119,7 @@ fn each_wire_field_decodes_into_the_domain_field_that_it_names() {
                             wire::QuiverScaleFactor { value: Some(0.25) },
                         )),
                         line: wire_line_style(wire_colourmapped(), 2.25, wire::DashStyle::None),
-                        head_size: Some(0.125),
+                        head_fraction: Some(0.125),
                     })),
                     wire_artist(wire::ArtistKind::Quiver(wire::Quiver {
                         id: Some(36),
@@ -1135,7 +1135,7 @@ fn each_wire_field_decodes_into_the_domain_field_that_it_names() {
                             wire::QuiverScaleOff {},
                         )),
                         line: wire_line_style(wire_auto_colour(), 0.5, wire::DashStyle::Solid),
-                        head_size: Some(0.375),
+                        head_fraction: Some(0.375),
                     })),
                     wire_artist(wire::ArtistKind::Quiver(wire::Quiver {
                         id: Some(37),
@@ -1151,7 +1151,7 @@ fn each_wire_field_decodes_into_the_domain_field_that_it_names() {
                             wire::QuiverScaleAuto {},
                         )),
                         line: wire_line_style(wire_auto_colour(), 0.5, wire::DashStyle::Solid),
-                        head_size: Some(0.625),
+                        head_fraction: Some(0.625),
                     })),
                     wire_artist(wire::ArtistKind::Surface(wire::Surface {
                         id: Some(38),
@@ -1159,7 +1159,7 @@ fn each_wire_field_decodes_into_the_domain_field_that_it_names() {
                         visible: Some(false),
                         grid: wire_rectilinear(D, A),
                         z: Some(B),
-                        c: Some(C),
+                        colour: Some(C),
                         face: wire_rgba(0.25, 0.5, 0.75, 1.0),
                         edge: wire_auto_colour(),
                         edge_width_pt: Some(0.625),
@@ -1175,7 +1175,7 @@ fn each_wire_field_decodes_into_the_domain_field_that_it_names() {
                         visible: Some(true),
                         grid: wire_curvilinear(A, D),
                         z: Some(C),
-                        c: None,
+                        colour: None,
                         face: wire_no_colour(),
                         edge: wire_colourmapped(),
                         edge_width_pt: Some(0.875),
@@ -1656,8 +1656,8 @@ fn each_wire_field_decodes_into_the_domain_field_that_it_names() {
                             face: ColourSpec::None,
                             edge: ColourSpec::Colourmapped,
                         },
-                        size_data: None,
-                        colour_data: None,
+                        size_pt: None,
+                        colour: None,
                         colour_scale: None,
                         x_coords: Coords::AxesFraction,
                         y_coords: Coords::Data,
@@ -1684,8 +1684,8 @@ fn each_wire_field_decodes_into_the_domain_field_that_it_names() {
                             face: ColourSpec::Auto,
                             edge: ColourSpec::None,
                         },
-                        size_data: Some(NodeId(C)),
-                        colour_data: Some(NodeId(D)),
+                        size_pt: Some(NodeId(C)),
+                        colour: Some(NodeId(D)),
                         colour_scale: Some(NodeId(INDEXED)),
                         x_coords: Coords::Data,
                         y_coords: Coords::AxesFraction,
@@ -1706,8 +1706,8 @@ fn each_wire_field_decodes_into_the_domain_field_that_it_names() {
                             width_pt: 4.5,
                             dash: DashStyle::Dotted,
                         },
-                        size_data: None,
-                        colour_data: None,
+                        size_pt: None,
+                        colour: None,
                         colour_scale: None,
                         marker: MarkerStyle {
                             shape: MarkerShape::Plus,
@@ -1786,7 +1786,7 @@ fn each_wire_field_decodes_into_the_domain_field_that_it_names() {
                             width_pt: 2.25,
                             dash: DashStyle::None,
                         },
-                        head_size: 0.125,
+                        head_fraction: 0.125,
                     }),
                     Artist::Quiver(Quiver {
                         id: NodeId(36),
@@ -1804,7 +1804,7 @@ fn each_wire_field_decodes_into_the_domain_field_that_it_names() {
                             width_pt: 0.5,
                             dash: DashStyle::Solid,
                         },
-                        head_size: 0.375,
+                        head_fraction: 0.375,
                     }),
                     Artist::Quiver(Quiver {
                         id: NodeId(37),
@@ -1822,7 +1822,7 @@ fn each_wire_field_decodes_into_the_domain_field_that_it_names() {
                             width_pt: 0.5,
                             dash: DashStyle::Solid,
                         },
-                        head_size: 0.625,
+                        head_fraction: 0.625,
                     }),
                     Artist::Surface(Surface {
                         id: NodeId(38),
@@ -1833,7 +1833,7 @@ fn each_wire_field_decodes_into_the_domain_field_that_it_names() {
                             y: NodeId(A),
                         },
                         z: NodeId(B),
-                        c: Some(NodeId(C)),
+                        colour: Some(NodeId(C)),
                         face: ColourSpec::Rgba {
                             colour: Colour::rgba(0.25, 0.5, 0.75, 1.0),
                         },
@@ -1854,7 +1854,7 @@ fn each_wire_field_decodes_into_the_domain_field_that_it_names() {
                             y: NodeId(D),
                         },
                         z: NodeId(C),
-                        c: None,
+                        colour: None,
                         face: ColourSpec::None,
                         edge: ColourSpec::Colourmapped,
                         edge_width_pt: 0.875,
@@ -2222,7 +2222,7 @@ fn each_wire_enum_value_decodes_to_the_domain_variant_of_the_same_name() {
                     kind: Some(wire::PanelContentKind::Colourbar(
                         wire::PanelContentColourbar {
                             colourbar: Some(wire::PanelColourbar {
-                                scale: Some(5),
+                                colour_scale: Some(5),
                                 orientation: v,
                                 ..wire::PanelColourbar::default()
                             }),
@@ -2238,7 +2238,7 @@ fn each_wire_enum_value_decodes_to_the_domain_variant_of_the_same_name() {
         check::<wire::InsideColourbarSide>(
             |w, v| {
                 w.axes[0].colourbar = Some(wire::InsideColourbar {
-                    scale: Some(5),
+                    colour_scale: Some(5),
                     side: v,
                     length: Some(0.5),
                     ..wire::InsideColourbar::default()
@@ -2254,7 +2254,7 @@ fn each_wire_enum_value_decodes_to_the_domain_variant_of_the_same_name() {
                     kind: Some(wire::PanelContentKind::Colourbar(
                         wire::PanelContentColourbar {
                             colourbar: Some(wire::PanelColourbar {
-                                scale: Some(5),
+                                colour_scale: Some(5),
                                 title_placement: v,
                                 ..wire::PanelColourbar::default()
                             }),
@@ -2396,7 +2396,7 @@ fn each_wire_enum_value_decodes_to_the_domain_variant_of_the_same_name() {
                         id: Some(6),
                         data: Some(wire::StairsData {
                             kind: Some(wire::StairsDataKind::Samples(wire::StairsDataSamples {
-                                x: Some(0),
+                                positions: Some(0),
                                 values: Some(0),
                                 step: v,
                             })),
@@ -2537,8 +2537,8 @@ fn present_values_are_kept_when_they_equal_zero_or_the_default_of_another_contex
                     ),
                     // Size and colour data of identifier zero, which are present and not
                     // the absence that an unset field means.
-                    size_data: Some(0),
-                    colour_data: Some(0),
+                    size_pt: Some(0),
+                    colour: Some(0),
                     ..wire::Series::default()
                 })),
                 wire_artist(wire::ArtistKind::Contour(wire::Contour {
@@ -2568,7 +2568,7 @@ fn present_values_are_kept_when_they_equal_zero_or_the_default_of_another_contex
                     scale: wire_quiver_scale(wire::QuiverScaleKind::Factor(
                         wire::QuiverScaleFactor { value: Some(0.0) },
                     )),
-                    head_size: Some(0.0),
+                    head_fraction: Some(0.0),
                     ..wire::Quiver::default()
                 })),
                 wire_artist(wire::ArtistKind::Surface(wire::Surface {
@@ -2768,8 +2768,8 @@ fn present_values_are_kept_when_they_equal_zero_or_the_default_of_another_contex
                     id: NodeId(4),
                     line: zero_line,
                     marker: zero_marker,
-                    size_data: Some(NodeId(0)),
-                    colour_data: Some(NodeId(0)),
+                    size_pt: Some(NodeId(0)),
+                    colour: Some(NodeId(0)),
                     ..Series::default()
                 }),
                 Artist::Contour(Contour {
@@ -2784,7 +2784,7 @@ fn present_values_are_kept_when_they_equal_zero_or_the_default_of_another_contex
                 Artist::Quiver(Quiver {
                     id: NodeId(6),
                     scale: QuiverScale::Factor { value: 0.0 },
-                    head_size: 0.0,
+                    head_fraction: 0.0,
                     ..Quiver::default()
                 }),
                 Artist::Surface(Surface {
@@ -3394,8 +3394,8 @@ fn absent_values_without_a_default_are_errors_that_name_the_field() {
                 id: Some(4),
                 x: Some(0),
                 y: Some(1),
-                size_data: Some(2),
-                colour_data: Some(2),
+                size_pt: Some(2),
+                colour: Some(2),
                 ..wire::Series::default()
             })),
             wire_artist(wire::ArtistKind::Contour(wire::Contour {
@@ -3905,7 +3905,7 @@ fn absent_optional_references_decode_as_absent() {
     }));
     artists.push(Artist::Surface(Surface {
         id: NodeId(62),
-        c: None,
+        colour: None,
         ..Surface::default()
     }));
     artists.push(Artist::Contour(Contour {
@@ -3964,13 +3964,13 @@ fn absent_optional_references_decode_as_absent() {
         let absent = match artist.kind.as_ref().expect("the encoder writes every kind") {
             wire::ArtistKind::Series(series) => {
                 series.z.is_none()
-                    && series.size_data.is_none()
-                    && series.colour_data.is_none()
+                    && series.size_pt.is_none()
+                    && series.colour.is_none()
                     && series.colour_scale.is_none()
             }
             wire::ArtistKind::Quiver(quiver) => quiver.z.is_none() && quiver.w.is_none(),
             wire::ArtistKind::Surface(surface) => {
-                surface.c.is_none()
+                surface.colour.is_none()
                     && surface.face_alpha.is_none()
                     && surface.edge_alpha.is_none()
                     && surface.colour_scale.is_none()
@@ -3992,7 +3992,7 @@ fn absent_optional_references_decode_as_absent() {
                     )
             }
             wire::ArtistKind::Bar(bar) => {
-                bar.binning.is_none() && bar.colour_data.is_none() && bar.colour_scale.is_none()
+                bar.binning.is_none() && bar.colour.is_none() && bar.colour_scale.is_none()
             }
             wire::ArtistKind::Stairs(stairs) => stairs.base.is_none(),
             wire::ArtistKind::Cells(cells) => cells.colour_scale.is_none() && cells.alpha.is_none(),
@@ -4852,8 +4852,8 @@ fn bytes_encoded_by_hand_from_the_schema_field_numbers_decode_to_the_described_f
                             face: ColourSpec::None,
                             edge: ColourSpec::Colourmapped,
                         },
-                        size_data: Some(NodeId(0)),
-                        colour_data: Some(NodeId(7)),
+                        size_pt: Some(NodeId(0)),
+                        colour: Some(NodeId(7)),
                         colour_scale: Some(NodeId(31)),
                         x_coords: Coords::Data,
                         y_coords: Coords::Data,

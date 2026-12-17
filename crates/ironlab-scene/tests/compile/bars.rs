@@ -905,7 +905,7 @@ fn a_colourmapped_face_gives_each_bar_the_colour_of_its_value_through_the_scale(
     }));
     let bar = fx.bar(ax, &[0.0, 1.0, 2.0, 3.0], &[1.0, 2.0, 3.0, 4.0], |b, fx| {
         b.face = ColourSpec::Colourmapped;
-        b.colour_data = Some(fx.vector(&[0.0, 2.0, 0.0, 1.0]));
+        b.colour = Some(fx.vector(&[0.0, 2.0, 0.0, 1.0]));
         b.colour_scale = Some(palette);
     });
     let scene = compile_figure(&fx.build());
@@ -934,7 +934,7 @@ fn a_colourmapped_edge_gives_each_outline_the_colour_of_its_bars_value() {
     let bar = fx.bar(ax, &[0.0, 1.0], &[1.0, 1.0], |b, fx| {
         b.face = ColourSpec::None;
         b.edge.colour = ColourSpec::Colourmapped;
-        b.colour_data = Some(fx.vector(&[0.0, 1.0]));
+        b.colour = Some(fx.vector(&[0.0, 1.0]));
         b.colour_scale = Some(scale);
     });
     let scene = compile_figure(&fx.build());
