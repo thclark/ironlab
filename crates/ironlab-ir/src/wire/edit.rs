@@ -300,6 +300,8 @@ proto_file! {
             PolarAngle(ValuePolarAngle) polar_angle_value = 94;
             /// The side of the plot on which an axis is drawn.
             AxisSide(ValueAxisSide) axis_side_value = 95;
+            /// A filled area.
+            FillStyle(ValueFillStyle) fill_style_value = 96;
         }
         /// The number and name of the reference to a data array, which is now a
         /// reference to a node.
@@ -597,6 +599,12 @@ proto_file! {
     message ValueLineStyle {
         /// The line style; it must be present.
         message LineStyle value = 1;
+    }
+
+    /// A fill style value.
+    message ValueFillStyle {
+        /// The fill style; it must be present.
+        message FillStyle value = 1;
     }
 
     /// A dash style value.

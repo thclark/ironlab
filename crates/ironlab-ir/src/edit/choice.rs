@@ -250,6 +250,7 @@ pub fn choices(value_type: ValueType, replacing: Option<&Value>) -> Vec<Choice> 
         | ValueType::PanelColourbar
         | ValueType::InsideColourbar
         | ValueType::LineStyle
+        | ValueType::FillStyle
         | ValueType::MarkerStyle
         | ValueType::ImagePlacement
         | ValueType::PixelRange
@@ -727,6 +728,7 @@ fn label_of(value: &Value) -> Option<&'static str> {
         | Value::PanelColourbar(_)
         | Value::InsideColourbar(_)
         | Value::LineStyle(_)
+        | Value::FillStyle(_)
         | Value::MarkerStyle(_)
         | Value::ImagePlacement(_)
         | Value::PixelRange(_)
@@ -897,7 +899,6 @@ tagged_choices! {
         ColourSpec::Rgba { .. } => "Fixed colour" = ColourSpec::Rgba {
             colour: replaced_colour(replacing),
         };
-        ColourSpec::None => "None" = ColourSpec::None;
         ColourSpec::Colourmapped => "Colourmapped" = ColourSpec::Colourmapped;
     }
 
@@ -1301,7 +1302,6 @@ plain_choices! {
     }
 
     MarkerShape as MarkerShape (marker_shape_choices, marker_shape_label) {
-        MarkerShape::None => "None";
         MarkerShape::Circle => "Circle";
         MarkerShape::Square => "Square";
         MarkerShape::Diamond => "Diamond";
@@ -1326,7 +1326,6 @@ plain_choices! {
         DashStyle::DashDot => "Dash-dot";
         DashStyle::DashDotDot => "Dash-dot-dot";
         DashStyle::LongDash => "Long dash";
-        DashStyle::None => "None";
     }
 
     PolarAngle as PolarAngle (polar_angle_choices, polar_angle_label) {

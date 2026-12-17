@@ -16,8 +16,8 @@ use crate::{
     ColourScaleNorm, ColourScaleOutOfRange, ColourSpec, ColourbarOrientation,
     ColourbarTitlePlacement, Colourmap, ColourmapName, ContinuousColourScale, Contour,
     ContourPlacement, Coords, DEFAULT_BAR_ROWS, DashStyle, DataArray, Dimension,
-    DiscreteColourScale, Edit, Embolden, Figure, FigureSize, FontSetId, Grid, HistNorm, Image,
-    ImagePlacement, ImagePlane, IndexedColourScale, InsideColourbar, InsideColourbarSide,
+    DiscreteColourScale, Edit, Embolden, Figure, FigureSize, FillStyle, FontSetId, Grid, HistNorm,
+    Image, ImagePlacement, ImagePlane, IndexedColourScale, InsideColourbar, InsideColourbarSide,
     InsideLegend, Interpreter, Legend, LegendEntries, LegendEntryColumns, LegendEntryLayout,
     LegendEntryOrder, LegendItem, LegendItemContent, LegendLocation, LegendSample, Levels, Limits,
     LineStyle, MarkerShape, MarkerStyle, NdArray, NdArrayElement, Node, NodeId, Orientation,
@@ -114,13 +114,13 @@ wire_enum! {
     ColourbarOrientation => ColourbarOrientation { Vertical, Horizontal }
     ColourbarTitlePlacement => ColourbarTitlePlacement { Along, Above }
     InsideColourbarSide => InsideColourbarSide { South, North, East, West }
-    DashStyle => DashStyle { Solid, Dashed, Dotted, DashDot, None, DashDotDot, LongDash }
+    DashStyle => DashStyle { Solid, Dashed, Dotted, DashDot, DashDotDot, LongDash }
     AspectAdjust => AspectAdjust { Box, Limits }
     TitleAlign => TitleAlign { Centre, Left, Right }
     PolarAngle => PolarAngle { Elevation, Inclination }
     AxisSide => AxisSide { Low, Centre, High }
     MarkerShape => MarkerShape {
-        None, Circle, Square, Diamond, TriangleUp, TriangleDown, Plus, Cross, Point, VLine, HLine,
+        Circle, Square, Diamond, TriangleUp, TriangleDown, Plus, Cross, Point, VLine, HLine,
     }
     Coords => Coords { Data, AxesFraction }
     Orientation => Orientation { Vertical, Horizontal }
@@ -289,7 +289,6 @@ fn encode_colour_spec(spec: ColourSpec) -> w::ColourSpec {
         ColourSpec::Rgba { colour } => w::ColourSpecKind::Rgba(w::ColourSpecRgba {
             colour: Some(encode_colour(colour)),
         }),
-        ColourSpec::None => w::ColourSpecKind::None(w::ColourSpecNone {}),
         ColourSpec::Colourmapped => w::ColourSpecKind::Colourmapped(w::ColourSpecColourmapped {}),
     };
     w::ColourSpec { kind: Some(kind) }
@@ -297,18 +296,29 @@ fn encode_colour_spec(spec: ColourSpec) -> w::ColourSpec {
 
 fn encode_line_style(style: LineStyle) -> w::LineStyle {
     w::LineStyle {
+        visible: Some(style.visible),
         colour: Some(encode_colour_spec(style.colour)),
         width_pt: Some(style.width_pt),
         dash: style.dash.to_wire(),
+        opacity: Some(style.opacity),
+    }
+}
+
+fn encode_fill_style(style: FillStyle) -> w::FillStyle {
+    w::FillStyle {
+        visible: Some(style.visible),
+        colour: Some(encode_colour_spec(style.colour)),
+        opacity: Some(style.opacity),
     }
 }
 
 fn encode_marker_style(style: MarkerStyle) -> w::MarkerStyle {
     w::MarkerStyle {
+        visible: Some(style.visible),
         shape: style.shape.to_wire(),
         size_pt: Some(style.size_pt),
-        face: Some(encode_colour_spec(style.face)),
-        edge: Some(encode_colour_spec(style.edge)),
+        face: Some(encode_fill_style(style.face)),
+        edge: Some(encode_line_style(style.edge)),
     }
 }
 
@@ -720,8 +730,7 @@ impl Encode for Series {
             y_coords: self.y_coords.to_wire(),
             clip: Some(self.clip),
             base: self.base,
-            fill: Some(encode_colour_spec(self.fill)),
-            fill_opacity: Some(self.fill_opacity),
+            fill: Some(encode_fill_style(self.fill)),
         }
     }
 }
@@ -737,11 +746,9 @@ impl Encode for Contour {
             grid: Some(encode_grid(self.grid)),
             z: Some(self.z.0),
             levels: self.levels.as_ref().map(encode_levels),
-            fill: Some(self.fill),
+            fill: Some(encode_fill_style(self.fill)),
             placement: Some(encode_contour_placement(self.placement)),
             line: Some(encode_line_style(self.line)),
-            line_opacity: Some(self.line_opacity),
-            fill_opacity: Some(self.fill_opacity),
             colour_scale: self.colour_scale.map(|id| id.0),
         }
     }
@@ -779,13 +786,10 @@ impl Encode for Surface {
             grid: Some(encode_grid(self.grid)),
             z: Some(self.z.0),
             c: self.c.map(|id| id.0),
-            face: Some(encode_colour_spec(self.face)),
-            edge: Some(encode_colour_spec(self.edge)),
-            edge_width_pt: Some(self.edge_width_pt),
+            face: Some(encode_fill_style(self.face)),
+            edge: Some(encode_line_style(self.edge)),
             face_alpha: self.face_alpha.map(|id| id.0),
             edge_alpha: self.edge_alpha.map(|id| id.0),
-            face_opacity: Some(self.face_opacity),
-            edge_opacity: Some(self.edge_opacity),
             colour_scale: self.colour_scale.map(|id| id.0),
         }
     }
@@ -837,12 +841,10 @@ impl Encode for Bar {
             base: Some(encode_per_bar(self.base)),
             width: Some(encode_bar_width(self.width)),
             offset: Some(encode_bar_offset(self.offset)),
-            face: Some(encode_colour_spec(self.face)),
+            face: Some(encode_fill_style(self.face)),
             colour_data: self.colour_data.map(|id| id.0),
             colour_scale: self.colour_scale.map(|id| id.0),
             edge: Some(encode_line_style(self.edge)),
-            face_opacity: Some(self.face_opacity),
-            edge_opacity: Some(self.edge_opacity),
             margin: Some(self.margin),
             binning: self.binning.as_ref().map(encode_binning),
         }
@@ -947,9 +949,7 @@ impl Encode for Stairs {
             data: Some(encode_stairs_data(self.data)),
             base: self.base,
             line: Some(encode_line_style(self.line)),
-            fill: Some(encode_colour_spec(self.fill)),
-            line_opacity: Some(self.line_opacity),
-            fill_opacity: Some(self.fill_opacity),
+            fill: Some(encode_fill_style(self.fill)),
             binning: self.binning.as_ref().map(encode_binning),
         }
     }
@@ -984,11 +984,10 @@ impl Encode for Cells {
             columns: Some(encode_cell_edges(self.columns)),
             rows: Some(encode_cell_edges(self.rows)),
             gap: Some(encode_cell_gap(self.gap)),
+            face: Some(encode_fill_style(self.face)),
             edge: Some(encode_line_style(self.edge)),
             colour_scale: self.colour_scale.map(|id| id.0),
             alpha: self.alpha.map(|id| id.0),
-            face_opacity: Some(self.face_opacity),
-            edge_opacity: Some(self.edge_opacity),
             binning: self.binning.as_ref().map(encode_binning_2d),
         }
     }
@@ -1647,7 +1646,6 @@ fn decode_colour_spec(wire: Option<w::ColourSpec>, default: ColourSpec) -> Colou
         Some(w::ColourSpecKind::Rgba(rgba)) => ColourSpec::Rgba {
             colour: rgba.colour.map(decode_colour).unwrap_or_default(),
         },
-        Some(w::ColourSpecKind::None(_)) => ColourSpec::None,
         Some(w::ColourSpecKind::Colourmapped(_)) => ColourSpec::Colourmapped,
     }
 }
@@ -1659,10 +1657,21 @@ fn decode_line_style(
 ) -> Result<LineStyle> {
     let wire = wire.unwrap_or_default();
     Ok(LineStyle {
+        visible: wire.visible.unwrap_or(default.visible),
         colour: decode_colour_spec(wire.colour, default.colour),
         width_pt: wire.width_pt.unwrap_or(default.width_pt),
         dash: decode_enum(wire.dash, Some(default.dash), at, "dash")?,
+        opacity: wire.opacity.unwrap_or(default.opacity),
     })
+}
+
+fn decode_fill_style(wire: Option<w::FillStyle>, default: FillStyle) -> FillStyle {
+    let wire = wire.unwrap_or_default();
+    FillStyle {
+        visible: wire.visible.unwrap_or(default.visible),
+        colour: decode_colour_spec(wire.colour, default.colour),
+        opacity: wire.opacity.unwrap_or(default.opacity),
+    }
 }
 
 fn decode_marker_style(
@@ -1672,10 +1681,11 @@ fn decode_marker_style(
 ) -> Result<MarkerStyle> {
     let wire = wire.unwrap_or_default();
     Ok(MarkerStyle {
+        visible: wire.visible.unwrap_or(default.visible),
         shape: decode_enum(wire.shape, Some(default.shape), at, "shape")?,
         size_pt: wire.size_pt.unwrap_or(default.size_pt),
-        face: decode_colour_spec(wire.face, default.face),
-        edge: decode_colour_spec(wire.edge, default.edge),
+        face: decode_fill_style(wire.face, default.face),
+        edge: decode_line_style(wire.edge, default.edge, &join(at, "edge"))?,
     })
 }
 
@@ -1903,8 +1913,7 @@ impl Decode for Series {
             y_coords: decode_enum(wire.y_coords, Some(default.y_coords), at, "y_coords")?,
             clip: wire.clip.unwrap_or(default.clip),
             base: wire.base,
-            fill: decode_colour_spec(wire.fill, default.fill),
-            fill_opacity: wire.fill_opacity.unwrap_or(default.fill_opacity),
+            fill: decode_fill_style(wire.fill, default.fill),
         })
     }
 }
@@ -1986,12 +1995,10 @@ impl Decode for Contour {
             grid: decode_grid(wire.grid, &join(at, "grid"))?,
             z: reference(wire.z, at, "z")?,
             levels,
-            fill: wire.fill.unwrap_or(default.fill),
+            fill: decode_fill_style(wire.fill, default.fill),
             placement,
             line: decode_line_style(wire.line, default.line, &join(at, "line"))?,
             colour_scale: wire.colour_scale.map(NodeId),
-            line_opacity: wire.line_opacity.unwrap_or(default.line_opacity),
-            fill_opacity: wire.fill_opacity.unwrap_or(default.fill_opacity),
         })
     }
 }
@@ -2031,14 +2038,11 @@ impl Decode for Surface {
             grid: decode_grid(wire.grid, &join(at, "grid"))?,
             z: reference(wire.z, at, "z")?,
             c: wire.c.map(NodeId),
-            face: decode_colour_spec(wire.face, default.face),
-            edge: decode_colour_spec(wire.edge, default.edge),
-            edge_width_pt: wire.edge_width_pt.unwrap_or(default.edge_width_pt),
+            face: decode_fill_style(wire.face, default.face),
+            edge: decode_line_style(wire.edge, default.edge, &join(at, "edge"))?,
             colour_scale: wire.colour_scale.map(NodeId),
             face_alpha: wire.face_alpha.map(NodeId),
             edge_alpha: wire.edge_alpha.map(NodeId),
-            face_opacity: wire.face_opacity.unwrap_or(default.face_opacity),
-            edge_opacity: wire.edge_opacity.unwrap_or(default.edge_opacity),
         })
     }
 }
@@ -2150,12 +2154,10 @@ impl Decode for Bar {
             base: decode_per_bar(wire.base, default.base, &join(at, "base"))?,
             width: decode_bar_width(wire.width, default.width, &join(at, "width"))?,
             offset: decode_bar_offset(wire.offset, default.offset, &join(at, "offset"))?,
-            face: decode_colour_spec(wire.face, default.face),
+            face: decode_fill_style(wire.face, default.face),
             colour_data: wire.colour_data.map(NodeId),
             colour_scale: wire.colour_scale.map(NodeId),
             edge: decode_line_style(wire.edge, default.edge, &join(at, "edge"))?,
-            face_opacity: wire.face_opacity.unwrap_or(default.face_opacity),
-            edge_opacity: wire.edge_opacity.unwrap_or(default.edge_opacity),
             margin: wire.margin.unwrap_or(default.margin),
             binning: wire
                 .binning
@@ -2299,9 +2301,7 @@ impl Decode for Stairs {
             data: decode_stairs_data(wire.data, &join(at, "data"))?,
             base: wire.base,
             line: decode_line_style(wire.line, default.line, &join(at, "line"))?,
-            fill: decode_colour_spec(wire.fill, default.fill),
-            line_opacity: wire.line_opacity.unwrap_or(default.line_opacity),
-            fill_opacity: wire.fill_opacity.unwrap_or(default.fill_opacity),
+            fill: decode_fill_style(wire.fill, default.fill),
             binning: wire
                 .binning
                 .map(|binning| decode_binning(binning, &join(at, "binning")))
@@ -2348,11 +2348,10 @@ impl Decode for Cells {
             columns: decode_cell_edges(wire.columns, default.columns, &join(at, "columns"))?,
             rows: decode_cell_edges(wire.rows, default.rows, &join(at, "rows"))?,
             gap: decode_cell_gap(wire.gap, default.gap),
+            face: decode_fill_style(wire.face, default.face),
             edge: decode_line_style(wire.edge, default.edge, &join(at, "edge"))?,
             colour_scale: wire.colour_scale.map(NodeId),
             alpha: wire.alpha.map(NodeId),
-            face_opacity: wire.face_opacity.unwrap_or(default.face_opacity),
-            edge_opacity: wire.edge_opacity.unwrap_or(default.edge_opacity),
             binning: wire
                 .binning
                 .map(|binning| decode_binning_2d(binning, &join(at, "binning")))
@@ -2778,6 +2777,9 @@ fn encode_value(value: &Value) -> w::Value {
         }),
         Value::LineStyle(v) => w::ValueKind::LineStyle(w::ValueLineStyle {
             value: Some(encode_line_style(*v)),
+        }),
+        Value::FillStyle(v) => w::ValueKind::FillStyle(w::ValueFillStyle {
+            value: Some(encode_fill_style(*v)),
         }),
         Value::DashStyle(v) => w::ValueKind::DashStyle(w::ValueDashStyle { value: v.to_wire() }),
         Value::Coords(v) => w::ValueKind::Coords(w::ValueCoords { value: v.to_wire() }),
@@ -3219,6 +3221,10 @@ fn decode_value(wire: w::Value, at: &str) -> Result<Value> {
         w::ValueKind::LineStyle(v) => {
             let (style, at) = value_message(v.value, at, "line_style_value")?;
             Value::LineStyle(decode_line_style(Some(style), LineStyle::default(), &at)?)
+        }
+        w::ValueKind::FillStyle(v) => {
+            let (style, _) = value_message(v.value, at, "fill_style_value")?;
+            Value::FillStyle(decode_fill_style(Some(style), FillStyle::default()))
         }
         w::ValueKind::DashStyle(v) => Value::DashStyle(decode_enum(
             v.value,

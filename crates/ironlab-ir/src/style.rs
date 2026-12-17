@@ -1,4 +1,4 @@
-//! Colours, line styles and marker styles.
+//! Colours and the styles of lines, fills and markers.
 
 use std::borrow::Cow;
 
@@ -124,7 +124,10 @@ impl JsonSchema for Colour {
     }
 }
 
-/// How a colour is chosen for a stroke, fill or marker.
+/// How the colour of a line, fill or marker is chosen.
+///
+/// No variant hides the part that the colour belongs to: a part is hidden by its own
+/// `visible` property.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[schemars(deny_unknown_fields)]
 #[serde(tag = "type", rename_all = "snake_case")]
@@ -141,31 +144,66 @@ pub enum ColourSpec {
         /// The colour to use.
         colour: Colour,
     },
-    /// Nothing is drawn.
-    None,
     /// The colour is mapped from the data value through the colour scale that the
     /// artist names.
     Colourmapped,
 }
 
-/// The style of a stroked line.
+/// Returns true, the value that a `visible` property absent from JSON takes.
+pub(crate) fn shown() -> bool {
+    true
+}
+
+/// Returns whether a part is visible, in which case JSON omits its `visible` property.
+pub(crate) fn is_shown(visible: &bool) -> bool {
+    *visible
+}
+
+/// Returns 1, the opacity that an opacity absent from JSON takes.
+pub(crate) fn opaque() -> f64 {
+    1.0
+}
+
+/// Returns whether an opacity is exactly 1, in which case JSON omits it.
+pub(crate) fn is_opaque(opacity: &f64) -> bool {
+    *opacity == 1.0
+}
+
+/// A stroked line: a line through data, an outline or an edge.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[schemars(deny_unknown_fields)]
 pub struct LineStyle {
-    /// The line colour.
+    /// Whether the line is drawn. A hidden line keeps its style, so that showing it
+    /// again restores it.
+    ///
+    /// The property is omitted from JSON when it is true, and is true when JSON omits it.
+    #[serde(default = "shown", skip_serializing_if = "is_shown")]
+    #[schemars(!skip_serializing_if)]
+    pub visible: bool,
+    /// The colour of the line.
     pub colour: ColourSpec,
-    /// The line width in points.
+    /// The width of the line in points.
     pub width_pt: f64,
     /// The dash pattern of the line.
     pub dash: DashStyle,
+    /// The opacity of the line, from 0 (transparent) to 1 (opaque), which multiplies the
+    /// alpha of its colour.
+    ///
+    /// The property is omitted from JSON when it is 1, and is 1 when JSON omits it.
+    #[serde(default = "opaque", skip_serializing_if = "is_opaque")]
+    #[schemars(!skip_serializing_if)]
+    pub opacity: f64,
 }
 
 impl Default for LineStyle {
+    /// A visible, solid, opaque line 0.75 points wide in the automatic colour.
     fn default() -> Self {
         Self {
+            visible: true,
             colour: ColourSpec::Auto,
             width_pt: 0.75,
             dash: DashStyle::Solid,
+            opacity: 1.0,
         }
     }
 }
@@ -187,31 +225,92 @@ pub enum DashStyle {
     DashDotDot,
     /// A line of long dashes.
     LongDash,
-    /// No line is drawn.
-    None,
 }
 
-/// The style of the markers drawn at data points.
+/// A filled area: the face of a marker, bar, cell or surface, the bands of a contour, or
+/// the area beneath a series or stairs.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[schemars(deny_unknown_fields)]
+pub struct FillStyle {
+    /// Whether the fill is drawn. A hidden fill keeps its style, so that showing it again
+    /// restores it.
+    ///
+    /// The property is omitted from JSON when it is true, and is true when JSON omits it.
+    #[serde(default = "shown", skip_serializing_if = "is_shown")]
+    #[schemars(!skip_serializing_if)]
+    pub visible: bool,
+    /// The colour of the fill.
+    pub colour: ColourSpec,
+    /// The opacity of the fill, from 0 (transparent) to 1 (opaque), which multiplies the
+    /// alpha of its colour.
+    ///
+    /// The property is omitted from JSON when it is 1, and is 1 when JSON omits it.
+    #[serde(default = "opaque", skip_serializing_if = "is_opaque")]
+    #[schemars(!skip_serializing_if)]
+    pub opacity: f64,
+}
+
+impl Default for FillStyle {
+    /// A visible, opaque fill in the automatic colour.
+    fn default() -> Self {
+        Self {
+            visible: true,
+            colour: ColourSpec::Auto,
+            opacity: 1.0,
+        }
+    }
+}
+
+impl FillStyle {
+    /// Returns a hidden, opaque fill in the given colour.
+    pub const fn hidden(colour: ColourSpec) -> Self {
+        Self {
+            visible: false,
+            colour,
+            opacity: 1.0,
+        }
+    }
+}
+
+/// The markers drawn at data points.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[schemars(deny_unknown_fields)]
 pub struct MarkerStyle {
-    /// The marker shape.
+    /// Whether the markers are drawn. Hidden markers keep their style, so that showing
+    /// them again restores it.
+    ///
+    /// The property is omitted from JSON when it is true, and is true when JSON omits it.
+    #[serde(default = "shown", skip_serializing_if = "is_shown")]
+    #[schemars(!skip_serializing_if)]
+    pub visible: bool,
+    /// The shape of the markers.
     pub shape: MarkerShape,
-    /// The marker size in points, measured as the width of the marker.
+    /// The size of the markers in points, measured as the width of a marker.
     pub size_pt: f64,
-    /// The colour of the marker interior.
-    pub face: ColourSpec,
-    /// The colour of the marker outline.
-    pub edge: ColourSpec,
+    /// The interior of the markers.
+    pub face: FillStyle,
+    /// The outline of the markers.
+    pub edge: LineStyle,
 }
 
+/// The width of a marker edge by default, in points: the width at which the compiler
+/// strokes the edge of a marker drawn without a line.
+const DEFAULT_MARKER_EDGE_WIDTH_PT: f64 = 0.5;
+
 impl Default for MarkerStyle {
+    /// Hidden circles 4 points wide, whose face is hidden and whose edge is a solid,
+    /// opaque line 0.5 points wide in the automatic colour, so that showing them draws
+    /// outlined circles in the colour of their series.
     fn default() -> Self {
         Self {
-            shape: MarkerShape::None,
+            visible: false,
+            shape: MarkerShape::Circle,
             size_pt: 4.0,
-            face: ColourSpec::None,
-            edge: ColourSpec::Auto,
+            face: FillStyle::hidden(ColourSpec::Auto),
+            edge: LineStyle {
+                width_pt: DEFAULT_MARKER_EDGE_WIDTH_PT,
+                ..LineStyle::default()
+            },
         }
     }
 }
@@ -220,10 +319,8 @@ impl Default for MarkerStyle {
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum MarkerShape {
-    /// No marker is drawn.
-    #[default]
-    None,
     /// A circle.
+    #[default]
     Circle,
     /// An axis-aligned square.
     Square,

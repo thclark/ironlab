@@ -31,7 +31,7 @@ use crate::link::AxisLink;
 use crate::panel::{
     ColourbarOrientation, ColourbarTitlePlacement, PanelColourbar, PanelContent, PanelLocation,
 };
-use crate::style::{Colour, ColourSpec, DashStyle, LineStyle, MarkerShape, MarkerStyle};
+use crate::style::{Colour, ColourSpec, DashStyle, FillStyle, LineStyle, MarkerShape, MarkerStyle};
 use crate::text::{Interpreter, Text};
 
 /// The value of a property, as set by [`Edit::Set`](crate::Edit::Set) and returned by
@@ -148,8 +148,10 @@ pub enum Value {
     LegendEntryOrder(LegendEntryOrder),
     /// How a colour is chosen.
     ColourSpec(ColourSpec),
-    /// The style of a stroked line.
+    /// A stroked line.
     LineStyle(LineStyle),
+    /// A filled area.
+    FillStyle(FillStyle),
     /// A dash pattern.
     DashStyle(DashStyle),
     /// The style of markers.
@@ -330,6 +332,8 @@ pub enum ValueType {
     ColourSpec,
     /// See [`Value::LineStyle`].
     LineStyle,
+    /// See [`Value::FillStyle`].
+    FillStyle,
     /// See [`Value::DashStyle`].
     DashStyle,
     /// See [`Value::MarkerStyle`].
@@ -468,6 +472,7 @@ impl Value {
             Value::LegendEntryOrder(_) => ValueType::LegendEntryOrder,
             Value::ColourSpec(_) => ValueType::ColourSpec,
             Value::LineStyle(_) => ValueType::LineStyle,
+            Value::FillStyle(_) => ValueType::FillStyle,
             Value::DashStyle(_) => ValueType::DashStyle,
             Value::MarkerStyle(_) => ValueType::MarkerStyle,
             Value::MarkerShape(_) => ValueType::MarkerShape,

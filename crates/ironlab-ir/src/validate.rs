@@ -2562,7 +2562,8 @@ impl Usage for Series {
             data,
             draws_line: self.draws_line(),
             mapped_markers: self.draws_markers()
-                && [self.marker.face, self.marker.edge].contains(&ColourSpec::Colourmapped),
+                && [self.marker.face.colour, self.marker.edge.colour]
+                    .contains(&ColourSpec::Colourmapped),
         });
         let shape = Shape::Points {
             what: "the coordinate and size arrays",
@@ -2572,7 +2573,7 @@ impl Usage for Series {
             colours,
         };
         let mut problems = Vec::new();
-        if self.fill == ColourSpec::Colourmapped {
+        if self.fill.colour == ColourSpec::Colourmapped {
             problems.push((
                 IssueKind::ColourmapNotSupported,
                 "the fill colour of the series is colourmapped, but the colour data of a series \
@@ -2581,7 +2582,7 @@ impl Usage for Series {
                     .to_owned(),
             ));
         }
-        if self.fill != ColourSpec::None && self.base.is_none() {
+        if self.fill.visible && self.base.is_none() {
             problems.push((
                 IssueKind::FillWithoutBase,
                 "the series is filled but has no base, so there is nothing to fill down to"
@@ -2592,9 +2593,9 @@ impl Usage for Series {
             fraction: fractions(self.x_coords, self.y_coords),
             clip_released: !self.clip,
             problems,
-            opacities: vec![("fill opacity", self.fill_opacity)],
+            opacities: vec![("fill opacity", self.fill.opacity)],
             fill_base: self.fill_base(),
-            filled: self.fill != ColourSpec::None,
+            filled: self.fill.visible,
             ..ArtistUsage::new(references, positions, self.z.is_some(), shape)
         }
     }
@@ -2641,8 +2642,8 @@ impl Usage for Contour {
         };
         ArtistUsage {
             opacities: vec![
-                ("line opacity", self.line_opacity),
-                ("fill opacity", self.fill_opacity),
+                ("line opacity", self.line.opacity),
+                ("fill opacity", self.fill.opacity),
             ],
             levels: self.levels.as_ref(),
             ..ArtistUsage::new(references, positions, at_level, shape)
@@ -2672,8 +2673,8 @@ impl Usage for Surface {
         // artist passes over positions along z in a two-dimensional axes.
         ArtistUsage {
             opacities: vec![
-                ("face opacity", self.face_opacity),
-                ("edge opacity", self.edge_opacity),
+                ("face opacity", self.face.opacity),
+                ("edge opacity", self.edge.opacity),
             ],
             ..ArtistUsage::new(references, positions, false, shape)
         }
@@ -2762,8 +2763,8 @@ impl Usage for Bar {
             two_d_only: true,
             problems,
             opacities: vec![
-                ("face opacity", self.face_opacity),
-                ("edge opacity", self.edge_opacity),
+                ("face opacity", self.face.opacity),
+                ("edge opacity", self.edge.opacity),
             ],
             ..ArtistUsage::new(references, positions, false, Shape::Bars(self))
         }
@@ -2778,12 +2779,14 @@ impl Usage for Stairs {
         ];
         let mut references = ids(&positions);
         references.extend(self.binning.as_ref().map(|binning| binning.edges));
-        let mut problems =
-            colourmap_problems("stairs", &[("line", self.line.colour), ("fill", self.fill)]);
+        let mut problems = colourmap_problems(
+            "stairs",
+            &[("line", self.line.colour), ("fill", self.fill.colour)],
+        );
         if let Some(binning) = &self.binning {
             problems.extend(binning_problems(binning));
         }
-        if self.fill != ColourSpec::None && self.base.is_none() {
+        if self.fill.visible && self.base.is_none() {
             problems.push((
                 IssueKind::FillWithoutBase,
                 "the stairs are filled but have no base, so there is nothing to fill down to"
@@ -2794,8 +2797,8 @@ impl Usage for Stairs {
             two_d_only: true,
             problems,
             opacities: vec![
-                ("line opacity", self.line_opacity),
-                ("fill opacity", self.fill_opacity),
+                ("line opacity", self.line.opacity),
+                ("fill opacity", self.fill.opacity),
             ],
             ..ArtistUsage::new(references, positions, false, Shape::Stairs(self))
         }
@@ -2829,8 +2832,8 @@ impl Usage for Cells {
             two_d_only: true,
             problems,
             opacities: vec![
-                ("face opacity", self.face_opacity),
-                ("edge opacity", self.edge_opacity),
+                ("face opacity", self.face.opacity),
+                ("edge opacity", self.edge.opacity),
             ],
             ..ArtistUsage::new(references, Vec::new(), false, Shape::Cells(self))
         }

@@ -793,8 +793,13 @@ impl Artist {
         let mapped = |spec: ColourSpec| matches!(spec, ColourSpec::Auto | ColourSpec::Colourmapped);
         let (colour_scale, values) = match self {
             Artist::ScalarImage(a) => (a.colour_scale, a.values),
-            Artist::Contour(a) if a.fill || mapped(a.line.colour) => (a.colour_scale, a.z),
-            Artist::Surface(a) if mapped(a.face) || mapped(a.edge) => {
+            Artist::Contour(a) if a.fill.visible || (a.line.visible && mapped(a.line.colour)) => {
+                (a.colour_scale, a.z)
+            }
+            Artist::Surface(a)
+                if (a.face.visible && mapped(a.face.colour))
+                    || (a.edge.visible && mapped(a.edge.colour)) =>
+            {
                 (a.colour_scale, a.c.unwrap_or(a.z))
             }
             Artist::Series(a) => (a.colour_scale, a.colour_data?),

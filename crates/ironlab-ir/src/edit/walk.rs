@@ -49,7 +49,7 @@ use crate::panel::{
     ColourbarOrientation, ColourbarTitlePlacement, Panel, PanelColourbar, PanelContent,
     PanelLocation,
 };
-use crate::style::{Colour, ColourSpec, DashStyle, LineStyle, MarkerShape, MarkerStyle};
+use crate::style::{Colour, ColourSpec, DashStyle, FillStyle, LineStyle, MarkerShape, MarkerStyle};
 use crate::text::{Interpreter, Text};
 
 /// Why a step of a path walk failed, before it is given the node and the path that make
@@ -723,9 +723,8 @@ ir_node! {
         optional "z" => z: NodeId =
             "The z coordinates of the points, allowed only in three-dimensional axes; when absent in three-dimensional axes the points lie in the plane z = 0.";
         plain "line" => line: LineStyle =
-            "The style of the line through the points, whose colour is the colour of the series; a dash or a colour of none draws no line.";
-        plain "marker" => marker: MarkerStyle =
-            "The style of the markers at the points; a shape of none draws no markers.";
+            "The line through the points, whose colour is the colour of the series.";
+        plain "marker" => marker: MarkerStyle = "The markers at the points.";
         optional "size_data" => size_data: NodeId =
             "The diameter of each marker in points, one value per point; when absent every marker takes the marker size, which is always the size of the legend key.";
         optional "colour_data" => colour_data: NodeId =
@@ -740,10 +739,8 @@ ir_node! {
             "Whether the artist is clipped to the plot area; when it is not, marks may extend beyond the plot area along a dimension in axes-fraction coordinates, but never along a dimension in data coordinates.";
         optional "base" => base: f64 =
             "The value of y, read in the coordinates of y, down to which the area under the line is filled, or absent for no base.";
-        plain "fill" => fill: ColourSpec =
-            "The colour of the area between the line and the base, or none; a fill needs a base, is invalid in three-dimensional axes and cannot be colourmapped, and an automatic fill takes the colour of the series.";
-        plain "fill_opacity" => fill_opacity: f64 =
-            "The opacity of the fill, from 0 (transparent) to 1 (opaque), which multiplies the alpha of its colour.";
+        plain "fill" => fill: FillStyle =
+            "The area between the line and the base; a visible fill needs a base, is invalid in three-dimensional axes and cannot be colourmapped, and an automatic fill takes the colour of the series.";
     }
 
     Contour {
@@ -755,18 +752,14 @@ ir_node! {
             "The field values, a two-dimensional array of shape [ny, nx].";
         optional "levels" => levels: Levels =
             "The field values at which isolines are drawn or between which bands are filled, or absent for the levels of the colour scale: the band edges of a discrete scale, and ten automatic levels otherwise.";
-        plain "fill" => fill: bool =
-            "Whether the bands between levels are filled rather than only the isolines drawn.";
+        plain "fill" => fill: FillStyle =
+            "The bands between levels, each coloured by its level through the colour scale; a contour whose fill is hidden draws only its isolines.";
         plain "placement" => placement: ContourPlacement =
             "Where the contours are placed in three-dimensional axes.";
         plain "line" => line: LineStyle =
-            "The style of the isolines; a colourmapped colour takes the colour of each isoline's level through the colour scale.";
+            "The isolines; a colourmapped colour takes the colour of each isoline's level through the colour scale.";
         optional "colour_scale" => colour_scale: NodeId =
-            "The colour scale through which levels and bands are coloured; a contour whose bands are filled or whose isolines are colourmapped must name one.";
-        plain "line_opacity" => line_opacity: f64 =
-            "The opacity of the isolines, from 0 (transparent) to 1 (opaque), which multiplies the alpha of their colour.";
-        plain "fill_opacity" => fill_opacity: f64 =
-            "The opacity of the filled bands, from 0 (transparent) to 1 (opaque), which multiplies the alpha of their colour.";
+            "The colour scale through which levels and bands are coloured; a contour whose fill is visible or whose isolines are colourmapped must name one.";
     }
 
     Quiver {
@@ -783,7 +776,7 @@ ir_node! {
             "The z components of the vectors, allowed only in three-dimensional axes; when absent in three-dimensional axes the vectors lie in horizontal planes.";
         plain "scale" => scale: QuiverScale =
             "How vector lengths are scaled into arrow lengths.";
-        plain "line" => line: LineStyle = "The style of the arrow shafts and heads.";
+        plain "line" => line: LineStyle = "The line of the arrow shafts and heads.";
         plain "head_size" => head_size: f64 =
             "The length of each arrow head as a fraction of its arrow's length.";
     }
@@ -797,19 +790,14 @@ ir_node! {
             "The field, a two-dimensional array of shape [ny, nx]: the height of every node in a three-dimensional axes, and the colour data of every node unless c is given.";
         optional "c" => c: NodeId =
             "The colour data of every node, with the same shape as the field; when absent the surface is coloured by its field.";
-        plain "face" => face: ColourSpec = "The colour of the faces.";
-        plain "edge" => edge: ColourSpec = "The colour of the face edges.";
-        plain "edge_width_pt" => edge_width_pt: f64 = "The width of the face edges in points.";
+        plain "face" => face: FillStyle = "The faces.";
+        plain "edge" => edge: LineStyle = "The edges of the faces.";
         optional "colour_scale" => colour_scale: NodeId =
             "The colour scale through which the colour data is mapped; a surface whose faces or edges are colourmapped must name one.";
         optional "face_alpha" => face_alpha: NodeId =
             "The alpha of the faces at every node, with the same shape as the field; a face takes the mean of its corners' alpha, which is clamped to [0, 1], and a non-finite alpha makes the face transparent. When absent the faces are uniformly opaque before their opacity applies.";
         optional "edge_alpha" => edge_alpha: NodeId =
             "The alpha of the face edges at every node, with the same shape as the field; the edges of a face take the mean of its corners' edge alpha. When absent the edges are uniformly opaque before their opacity applies.";
-        plain "face_opacity" => face_opacity: f64 =
-            "The opacity of the faces, from 0 (transparent) to 1 (opaque), which multiplies the face colour's alpha and the face alpha.";
-        plain "edge_opacity" => edge_opacity: f64 =
-            "The opacity of the face edges, from 0 (transparent) to 1 (opaque), which multiplies the edge colour's alpha and the edge alpha.";
     }
 
     Image {
@@ -854,18 +842,14 @@ ir_node! {
             "How wide each bar is along the category axis: a fraction of the pitch of the positions, one width for every bar, or one width per bar.";
         plain "offset" => offset: BarOffset =
             "How far the centre of each bar lies from its position along the category axis: a multiple of the width of the bar, or a distance in data units.";
-        plain "face" => face: ColourSpec =
-            "The colour of the bars: automatic for the next colour of the colour order, a fixed colour, none, or colourmapped, which gives each bar the colour of its value of the colour data through the colour scale.";
+        plain "face" => face: FillStyle =
+            "The faces of the bars, whose colour is automatic for the next colour of the colour order, a fixed colour, or colourmapped, which gives each bar the colour of its value of the colour data through the colour scale.";
         optional "colour_data" => colour_data: NodeId =
             "The values that colour the bars through their colour scale, one per bar; when absent the bars take fixed colours.";
         optional "colour_scale" => colour_scale: NodeId =
             "The colour scale through which the colour data is mapped; bars with colour data must name one.";
         plain "edge" => edge: LineStyle =
-            "The style of the outline of every bar: a colour of none draws no outline, an automatic colour is the colour of the series, and a colourmapped colour gives each outline the colour of its bar's value through the colour scale.";
-        plain "face_opacity" => face_opacity: f64 =
-            "The opacity of the faces, from 0 (transparent) to 1 (opaque), which multiplies the alpha of their colours.";
-        plain "edge_opacity" => edge_opacity: f64 =
-            "The opacity of the outlines, from 0 (transparent) to 1 (opaque), which multiplies the alpha of their colours.";
+            "The outline of every bar: an automatic colour is the colour of the series, and a colourmapped colour gives each outline the colour of its bar's value through the colour scale.";
         plain "margin" => margin: f64 =
             "The fraction of the span of the bars along the value axis that the automatic limits add beyond the ends of the bars, on each side where an end lies away from its base: a finite number from 0.";
         optional "binning" => binning: Binning =
@@ -883,13 +867,9 @@ ir_node! {
         optional "base" => base: f64 =
             "The value along the value axis to which the outline drops at both ends, or absent for an open outline.";
         plain "line" => line: LineStyle =
-            "The style of the outline, whose automatic colour is the next colour of the colour order.";
-        plain "fill" => fill: ColourSpec =
-            "The colour of the area between the outline and the base, or none; a fill needs a base.";
-        plain "line_opacity" => line_opacity: f64 =
-            "The opacity of the outline, from 0 (transparent) to 1 (opaque), which multiplies the alpha of its colour.";
-        plain "fill_opacity" => fill_opacity: f64 =
-            "The opacity of the fill, from 0 (transparent) to 1 (opaque), which multiplies the alpha of its colour.";
+            "The outline, whose automatic colour is the next colour of the colour order.";
+        plain "fill" => fill: FillStyle =
+            "The area between the outline and the base; a visible fill needs a base.";
         optional "binning" => binning: Binning =
             "How the histogram that the stairs draw was binned from its samples, or absent for stairs that were not made from samples.";
     }
@@ -906,16 +886,14 @@ ir_node! {
             "The edges of the rows along y: unit edges, which centre row k at k, or ny + 1 edges given as data.";
         plain "gap" => gap: CellGap =
             "The fractions of the width and height of each cell left empty, measured on the page.";
+        plain "face" => face: FillStyle =
+            "The faces of the cells, each coloured by its value through the colour scale.";
         plain "edge" => edge: LineStyle =
-            "The style of the outline of every cell; a colour of none draws no outline, and a colourmapped colour gives each outline the colour of its cell.";
+            "The outline of every cell; an automatic or colourmapped colour gives each outline the colour of its cell.";
         optional "colour_scale" => colour_scale: NodeId =
             "The colour scale through which the values are mapped; cells must name one.";
         optional "alpha" => alpha: NodeId =
-            "The alpha of every cell, with the same shape as the values: floating-point values from 0 to 1 or 8-bit values from 0 to 255. When absent the cells are uniformly opaque before the face opacity applies.";
-        plain "face_opacity" => face_opacity: f64 =
-            "The opacity of the cells, from 0 (transparent) to 1 (opaque), which multiplies the alpha of every cell.";
-        plain "edge_opacity" => edge_opacity: f64 =
-            "The opacity of the outlines of the cells, from 0 (transparent) to 1 (opaque), which multiplies the alpha of their colour.";
+            "The alpha of every cell, with the same shape as the values: floating-point values from 0 to 1 or 8-bit values from 0 to 255. When absent the cells are uniformly opaque before the opacity of the face applies.";
         optional "binning" => binning: Binning2d =
             "How the two-dimensional histogram that the cells draw was binned from its samples, or absent for cells that were not made from samples.";
     }
@@ -1049,17 +1027,28 @@ ir_value! {
     }
 
     LineStyle as LineStyle {
-        plain "colour" => colour: ColourSpec = "The line colour.";
-        plain "width_pt" => width_pt: f64 = "The line width in points.";
+        plain "visible" => visible: bool = "Whether the line is drawn.";
+        plain "colour" => colour: ColourSpec = "The colour of the line.";
+        plain "width_pt" => width_pt: f64 = "The width of the line in points.";
         plain "dash" => dash: DashStyle = "The dash pattern of the line.";
+        plain "opacity" => opacity: f64 =
+            "The opacity of the line, from 0 (transparent) to 1 (opaque), which multiplies the alpha of its colour.";
+    }
+
+    FillStyle as FillStyle {
+        plain "visible" => visible: bool = "Whether the fill is drawn.";
+        plain "colour" => colour: ColourSpec = "The colour of the fill.";
+        plain "opacity" => opacity: f64 =
+            "The opacity of the fill, from 0 (transparent) to 1 (opaque), which multiplies the alpha of its colour.";
     }
 
     MarkerStyle as MarkerStyle {
-        plain "shape" => shape: MarkerShape = "The marker shape.";
+        plain "visible" => visible: bool = "Whether the markers are drawn.";
+        plain "shape" => shape: MarkerShape = "The shape of the markers.";
         plain "size_pt" => size_pt: f64 =
-            "The marker size in points, measured as the width of the marker.";
-        plain "face" => face: ColourSpec = "The colour of the marker interior.";
-        plain "edge" => edge: ColourSpec = "The colour of the marker outline.";
+            "The size of the markers in points, measured as the width of a marker.";
+        plain "face" => face: FillStyle = "The interior of the markers.";
+        plain "edge" => edge: LineStyle = "The outline of the markers.";
     }
 
     ImagePlacement as ImagePlacement {
@@ -1358,7 +1347,6 @@ ir_tagged! {
         Rgba {
             plain "colour" => colour: Colour = "The colour to use.";
         }
-        None {}
         Colourmapped {}
     }
 
