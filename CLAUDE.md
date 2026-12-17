@@ -22,6 +22,10 @@ All documentation and ADRs must be written in the following style:
  - semantically unambiguous
  - concise (no fluff - keep sentences to the point and powerful)
 
+### Spelling and names
+
+Use British English in everything the project controls: code identifiers, file names, JSON and Protocol Buffers names, property paths, the facade and the documentation (for example `colour`, `centre`, `grey`, `normalise`). Quote names that belong to other software as that software spells them, such as egui's `Color32`, CSS properties and matplotlib's `colorbar`. Name the unit of a physical measurement (`_pt`, `_mm`, `_deg`), and do not mark arrays with a suffix such as `_data`. [ADR 0035](docs/adrs/0035-naming.md) records these decisions.
+
 ### Documentation engine
 
 Use zensical with standard Markdown for all documentation. Cross references are relative Markdown links (for example `[Branching](../conventions/git-branching.md)`), never Obsidian-style `[[wikilinks]]`, because zensical does not resolve them.
@@ -45,6 +49,8 @@ If you've been asked by the user to explain something, do it in the documentatio
 Before adding any plot type (or any new entity type), define its core data structure and options first and ask for review. The Rust types in the `ironlab-ir` crate (`crates/ironlab-ir`) are the only definition of the model, as recorded in [ADR 0001](docs/adrs/0001-retained-figure-ir-and-protobuf-wire-format.md); the Protocol Buffers definition and the JSON Schema are generated from those types and never committed. The structure to define and review is therefore the IR type, together with its entry in the [figure schema reference](docs/reference/figure-schema.md).
 
 ## Development Cycle
+
+Before starting any new piece of work, run `cargo sweep --time 7` from the repository root. This deletes build artifacts in `target` that no build has used for seven days, which stops the directory from growing without limit while keeping recent artifacts so that the next build does not start from scratch. If `cargo sweep` is not installed, install it with `cargo install cargo-sweep`.
 
 Use subagents to undertake different stages of the work, and follow a test-driven pattern with these stages:
 1. Build tests for the functionality

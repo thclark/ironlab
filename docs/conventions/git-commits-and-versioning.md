@@ -17,7 +17,8 @@ If asked to commit, either omit the trailer or leave the commit to the user.
 The `check-commit-message-attribution` pre-commit hook enforces this on the `commit-msg` stage: it rejects a message
 containing a `Co-Authored-By:` trailer that names an AI assistant, an Anthropic no-reply address, or a "Generated
 with" or "prepared by" line naming an assistant. A pull request is squash-merged with a message that GitHub composes
-from its commits, so a clean branch keeps the attribution off `main` as well.
+from its commits, or is rebase-merged with its messages as they stand, so a clean branch keeps the attribution off
+`main` as well.
 
 ## Conventional commits & semver
 
@@ -51,7 +52,7 @@ Available codes:
 | `FIX` | Bug fix                                               | patch                             |
 | `OPS` | Operations — CI/CD, GitHub Actions, deployment, infra | patch                             |
 | `DEP` | Dependency changes                                    | patch                             |
-| `REF` | Refactor (no behaviour change)                        | patch †                           |
+| `REF` | Refactor or rename (no behaviour change)              | patch †                           |
 | `TST` | Tests                                                 | patch †                           |
 | `DOC` | Documentation                                         | patch †                           |
 | `STY` | Code style / formatting                               | patch †                           |
@@ -69,6 +70,7 @@ A commit is breaking if it:
  - (backend) alters existing behaviour of the API (eg alters what results are returned for a given filter)
  - (infrastructure) removes infrastructure definitions (eg deletes a bucket)
  - (infrastructure) recreates infrastructure in a destructive way (eg recreates a database, deleting all contents)
+ - (figure model) changes a name, a structure or a default in the JSON or Protocol Buffers format, even when the drawing stays the same
  - (services) has a breaking change in either the input or output schema definitions (versions specified in the octue.yaml or twine.json files for scientific service repositories) 
 
 ## PRs and versioning

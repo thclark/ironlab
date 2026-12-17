@@ -17,7 +17,7 @@ If push output contains `Bypassed rule violations` or any sign a protection rule
 
 ## Keeping a branch up to date
 
-Bring a branch up to date by merging the target branch in (rebase only on request — it rewrites history and needs a force-push). 
+Bring a branch up to date by merging the target branch in (rebase only on request — it rewrites history and needs a force-push). A branch that will be [rebase-merged](git-pull-requests.md#squash-or-rebase-merges) is the exception: rebase it instead. 
 
 ## Related notes
 
