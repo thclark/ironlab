@@ -23,7 +23,7 @@
         "scale": "linear",
         "limits": { "type": "auto" },
         "reverse": false,
-        "ticks": { "type": "step", "value": { "step": 0.5, "origin": 0.0 } },
+        "ticks": { "type": "step", "step": 0.5, "origin": 0.0},
         "tick_labels": { "type": "auto" },
         "grid": false
       },
@@ -32,10 +32,10 @@
         "scale": "log",
         "limits": { "type": "manual", "min": 0.1, "max": 1.0 },
         "reverse": true,
-        "ticks": { "type": "values", "value": [0.1, 0.3, 1.0] },
+        "ticks": { "type": "values", "values": [0.1, 0.3, 1.0] },
         "tick_labels": {
           "type": "text",
-          "value": [
+          "labels": [
             { "content": "low", "interpreter": "none" },
             { "content": "$0.3$", "interpreter": "latex" },
             { "content": "high", "interpreter": "none" }
@@ -52,18 +52,15 @@
         "tick_labels": { "type": "auto" },
         "grid": false
       },
-      "aspect": { "type": "ratio", "value": { "y": 0.5, "z": 2.0 } },
+      "aspect": { "type": "ratio", "y": 0.5, "z": 2.0},
       "aspect_adjust": "limits",
       "colourbar": null,
       "box": true,
       "legend": {
         "type": "inside",
-        "value": {
-          "location": "north_east",
+        "location": "north_east",
           "boxed": true,
-          "layout": { "columns": { "type": "count", "value": 1 }, "order": "column_major" }
-        }
-      },
+          "layout": { "columns": { "type": "count", "count": 1 }, "order": "column_major" }},
       "artists": [
         {
           "type": "series",

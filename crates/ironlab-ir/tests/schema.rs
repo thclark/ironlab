@@ -593,3 +593,33 @@ fn the_opacities_of_bars_stairs_and_cells_are_described_but_not_required() {
         );
     }
 }
+
+// Why: a program that writes figures should need one rule for variants, that the properties of
+// a variant sit beside its `type`. The definitions of the schema are read rather than a
+// figure, so that the check covers every variant of every type. Only the value of an edit may
+// wrap its content, because the content can be a tagged variant itself. A parameter and the
+// factor of a quiver hold a number or a text that is simply named `value`.
+#[test]
+fn every_variant_of_a_figure_holds_its_properties_beside_its_type() {
+    let schema = ironlab_ir::json_schema();
+    let definitions = schema["$defs"].as_object().expect("definitions");
+    let mut tagged = 0;
+    let mut wrapped = BTreeSet::new();
+    for (name, definition) in definitions {
+        let variants = definition
+            .get("oneOf")
+            .or_else(|| definition.get("anyOf"))
+            .and_then(Value::as_array);
+        for variant in variants.into_iter().flatten() {
+            if variant.pointer("/properties/type").is_none() {
+                continue;
+            }
+            tagged += 1;
+            if variant.pointer("/properties/value").is_some() {
+                wrapped.insert(name.as_str());
+            }
+        }
+    }
+    assert!(tagged > 60, "the check found only {tagged} variants");
+    assert_eq!(wrapped, BTreeSet::from(["Parameter", "QuiverScale"]));
+}

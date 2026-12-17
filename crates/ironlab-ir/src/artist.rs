@@ -3,6 +3,7 @@
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
+use crate::flat;
 use crate::ids::NodeId;
 use crate::link::Dimension;
 use crate::style::{Colour, ColourSpec, DashStyle, LineStyle, MarkerShape, MarkerStyle};
@@ -889,12 +890,16 @@ fn no_edge() -> LineStyle {
 /// On a logarithmic value axis a base that is not positive has no place, so such a bar is
 /// drawn from the low edge of the plot area instead, with a warning.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize, JsonSchema)]
-#[serde(tag = "type", content = "value", rename_all = "snake_case")]
+#[serde(tag = "type", rename_all = "snake_case")]
 pub enum PerBar {
     /// Every bar starts at the same value.
+    #[serde(with = "flat::constant")]
+    #[schemars(with = "flat::constant::Property<f64>")]
     Constant(f64),
     /// Each bar starts at its own value, one per bar, which draws floating bars and the
     /// parts of a stack.
+    #[serde(with = "flat::data")]
+    #[schemars(with = "flat::data::Property<NodeId>")]
     Data(NodeId),
 }
 
@@ -907,16 +912,22 @@ impl Default for PerBar {
 
 /// How wide each bar of a series is along the category axis.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize, JsonSchema)]
-#[serde(tag = "type", content = "value", rename_all = "snake_case")]
+#[serde(tag = "type", rename_all = "snake_case")]
 pub enum BarWidth {
     /// A fraction of the pitch: the smallest distance between neighbouring distinct finite
     /// positions of the series, or 1 when there is a single distinct position. The
     /// fraction is a finite positive number; 1 draws bars that touch.
+    #[serde(with = "flat::pitch")]
+    #[schemars(with = "flat::pitch::Property<f64>")]
     Pitch(f64),
     /// The same width for every bar, in data units: a finite positive number.
+    #[serde(with = "flat::constant")]
+    #[schemars(with = "flat::constant::Property<f64>")]
     Constant(f64),
     /// One width for each bar, in data units, each a finite positive number; this is how a
     /// histogram of unequal bins is drawn.
+    #[serde(with = "flat::data")]
+    #[schemars(with = "flat::data::Property<NodeId>")]
     Data(NodeId),
 }
 
@@ -930,12 +941,16 @@ impl Default for BarWidth {
 /// How far the centre of each bar of a series lies from its position along the category
 /// axis.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize, JsonSchema)]
-#[serde(tag = "type", content = "value", rename_all = "snake_case")]
+#[serde(tag = "type", rename_all = "snake_case")]
 pub enum BarOffset {
     /// A multiple of the width of each bar, which keeps the columns of a grouped chart side
     /// by side whatever their width: a finite number, negative to the low side.
+    #[serde(with = "flat::widths")]
+    #[schemars(with = "flat::widths::Property<f64>")]
     Widths(f64),
     /// A distance in data units, the same for every bar: a finite number.
+    #[serde(with = "flat::absolute")]
+    #[schemars(with = "flat::absolute::Property<f64>")]
     Absolute(f64),
 }
 
@@ -1010,15 +1025,23 @@ pub struct Binning2d {
 
 /// How the bins of a histogram were specified.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
-#[serde(tag = "type", content = "value", rename_all = "snake_case")]
+#[serde(tag = "type", rename_all = "snake_case")]
 pub enum Bins {
     /// A number of bins of equal width across the range: at least 1.
+    #[serde(with = "flat::count")]
+    #[schemars(with = "flat::count::Property<u32>")]
     Count(u32),
     /// Bins of the given width across the range: a finite positive number.
+    #[serde(with = "flat::width")]
+    #[schemars(with = "flat::width::Property<f64>")]
     Width(f64),
     /// The edges of the bins: at least two, finite and strictly increasing.
+    #[serde(with = "flat::edges")]
+    #[schemars(with = "flat::edges::Property<Vec<f64>>")]
     Edges(Vec<f64>),
     /// A number of bins of equal width chosen by a named rule.
+    #[serde(with = "flat::rule")]
+    #[schemars(with = "flat::rule::Property<BinRule>")]
     Rule(BinRule),
 }
 
@@ -1301,7 +1324,7 @@ impl Default for Cells {
 
 /// The edges of the columns or rows of cells.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
-#[serde(tag = "type", content = "value", rename_all = "snake_case")]
+#[serde(tag = "type", rename_all = "snake_case")]
 pub enum CellEdges {
     /// Cell `k` spans `k − 0.5` to `k + 0.5`, so the centres lie at 0, 1, 2 and so on, as
     /// the pixels of an image without a range do.
@@ -1309,6 +1332,8 @@ pub enum CellEdges {
     Unit,
     /// The edges given as data: one more than the cells, finite and strictly monotonic,
     /// increasing or decreasing.
+    #[serde(with = "flat::edges")]
+    #[schemars(with = "flat::edges::Property<NodeId>")]
     Edges(NodeId),
 }
 

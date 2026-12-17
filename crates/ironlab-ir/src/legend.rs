@@ -4,6 +4,7 @@
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
+use crate::flat;
 use crate::ids::NodeId;
 use crate::style::{Colour, ColourSpec, DashStyle, LineStyle, MarkerShape, MarkerStyle};
 use crate::text::Text;
@@ -13,16 +14,18 @@ use crate::text::Text;
 /// The entries of an axes are shown either in a legend drawn inside its own plot area or
 /// in a panel of the figure that holds a legend, never in both. In JSON a legend is an object whose
 /// `type` names the variant and whose `value` holds its content, such as
-/// `{"type": "inside", "value": {"location": "north_east", ...}}` or
-/// `{"type": "panel", "value": 7}`.
+/// `{"type": "inside", "location": "north_east", ...}` or
+/// `{"type": "panel", "panel": 7}`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
-#[serde(tag = "type", content = "value", rename_all = "snake_case")]
+#[serde(tag = "type", rename_all = "snake_case")]
 pub enum Legend {
     /// The entries are listed in a legend drawn inside the plot area of the axes.
     Inside(InsideLegend),
     /// The entries are listed in the panel of the figure with this node identifier, which
     /// must hold a legend, together with the entries of every other axes that names the
     /// same panel.
+    #[serde(with = "flat::panel")]
+    #[schemars(with = "flat::panel::Property<NodeId>")]
     Panel(NodeId),
 }
 
@@ -105,9 +108,9 @@ impl Default for PanelLegend {
 /// Which entries a legend lists, and in what order.
 ///
 /// In JSON the entries are an object whose `type` names the variant, such as
-/// `{"type": "auto"}` or `{"type": "explicit", "value": [...]}`.
+/// `{"type": "auto"}` or `{"type": "explicit", "items": [...]}`.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
-#[serde(tag = "type", content = "value", rename_all = "snake_case")]
+#[serde(tag = "type", rename_all = "snake_case")]
 pub enum LegendEntries {
     /// Every artist with a label, in the order of the legend: for a legend inside a plot
     /// area, the artists of its axes in artist order; for the legend of a panel, the
@@ -118,6 +121,8 @@ pub enum LegendEntries {
     /// Exactly these items, in this order. The order of the items is independent of the
     /// order in which the artists are drawn, so a series drawn last, on top of the
     /// others, can be listed first.
+    #[serde(with = "flat::items")]
+    #[schemars(with = "flat::items::Property<Vec<LegendItem>>")]
     Explicit(Vec<LegendItem>),
 }
 
@@ -200,14 +205,16 @@ impl From<NodeId> for LegendItem {
 /// What an item of an explicit list of legend entries lists.
 ///
 /// In JSON the content is an object whose `type` names the variant, such as
-/// `{"type": "artist", "value": 12}`,
-/// `{"type": "custom", "value": {"label": {...}, "sample": {...}}}` or
-/// `{"type": "colour_scale", "value": {"colour_scale": 4, "rows": 5}}`.
+/// `{"type": "artist", "artist": 12}`,
+/// `{"type": "custom", "label": {...}, "sample": {...}}` or
+/// `{"type": "colour_scale", "colour_scale": 4, "rows": 5}`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
-#[serde(tag = "type", content = "value", rename_all = "snake_case")]
+#[serde(tag = "type", rename_all = "snake_case")]
 pub enum LegendItemContent {
     /// The artist with this node identifier, labelled by its label beside the sample
     /// drawn for it. Clicking the item in the viewer hides or shows the artist.
+    #[serde(with = "flat::artist")]
+    #[schemars(with = "flat::artist::Property<NodeId>")]
     Artist(NodeId),
     /// A label beside a sample, standing for no artist, such as the meaning of a marker
     /// shape that many artists share. Clicking the item does nothing.
@@ -329,13 +336,15 @@ impl Default for LegendEntryLayout {
 /// The number of columns in which the entries of a legend are arranged.
 ///
 /// In JSON the number is an object whose `type` names the variant, such as
-/// `{"type": "auto"}` or `{"type": "count", "value": 3}`.
+/// `{"type": "auto"}` or `{"type": "count", "count": 3}`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
-#[serde(tag = "type", content = "value", rename_all = "snake_case")]
+#[serde(tag = "type", rename_all = "snake_case")]
 pub enum LegendEntryColumns {
     /// The fewest columns in which the entries fit the height available to the legend.
     Auto,
     /// A fixed number of columns, which must be at least one.
+    #[serde(with = "flat::count")]
+    #[schemars(with = "flat::count::Property<u32>")]
     Count(u32),
 }
 

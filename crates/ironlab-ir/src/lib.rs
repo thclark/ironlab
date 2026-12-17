@@ -72,6 +72,7 @@ mod data;
 mod edit;
 mod error;
 mod figure;
+mod flat;
 mod ids;
 mod layout;
 mod legend;

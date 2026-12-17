@@ -388,18 +388,18 @@ The property editor lists the panels of a figure after the axes, in a group name
 
 ## Legends in a figure file
 
-In the JSON encoding, the `legend` of an axes is either `{"type": "inside", "value": {...}}`, holding the location, box and entry layout, or `{"type": "panel", "value": 7}`, naming the identifier of a panel. The panels are listed in the `panels` property of the figure, each holding its legend in its `content`, and the sizes of the rows and columns are the `row_weights` and `col_weights` of its `layout`. A shared panel beneath two plots, as in the [many entries](#many-entries) example, is stored as follows, with the rest of each axes left out:
+In the JSON encoding, the `legend` of an axes is either `{"type": "inside", ...}`, holding the location, box and entry layout, or `{"type": "panel", "panel": 7}`, naming the identifier of a panel. The panels are listed in the `panels` property of the figure, each holding its legend in its `content`, and the sizes of the rows and columns are the `row_weights` and `col_weights` of its `layout`. A shared panel beneath two plots, as in the [many entries](#many-entries) example, is stored as follows, with the rest of each axes left out:
 
 ```json
 {
   "layout": {
     "rows": 2,
     "cols": 2,
-    "row_weights": [{"type": "weight", "value": 3.0}, {"type": "weight", "value": 1.0}]
+    "row_weights": [{"type": "weight", "weight": 3.0}, {"type": "weight", "weight": 1.0}]
   },
   "axes": [
-    {"id": 2, "cell": {"row": 0, "col": 0, "row_span": 1, "col_span": 1}, "legend": {"type": "panel", "value": 1}},
-    {"id": 15, "cell": {"row": 0, "col": 1, "row_span": 1, "col_span": 1}, "legend": {"type": "panel", "value": 1}}
+    {"id": 2, "cell": {"row": 0, "col": 0, "row_span": 1, "col_span": 1}, "legend": {"type": "panel", "panel": 1}},
+    {"id": 15, "cell": {"row": 0, "col": 1, "row_span": 1, "col_span": 1}, "legend": {"type": "panel", "panel": 1}}
   ],
   "panels": [
     {
@@ -410,7 +410,8 @@ In the JSON encoding, the `legend` of an axes is either `{"type": "inside", "val
       "title_align": "left",
       "content": {
         "type": "legend",
-        "value": {"boxed": true, "layout": {"columns": {"type": "auto"}, "order": "column_major"}}
+        "boxed": true,
+        "layout": {"columns": {"type": "auto"}, "order": "column_major"}
       }
     }
   ]
@@ -422,17 +423,15 @@ The entries of a legend are omitted while they are automatic. An explicit list i
 ```json
 "entries": {
   "type": "explicit",
-  "value": [
-    {"content": {"type": "artist", "value": 12}, "full_row": true},
-    {"content": {"type": "artist", "value": 9}, "full_row": false},
-    {"content": {"type": "colour_scale", "value": {"scale": 4, "rows": 5}}, "full_row": false},
+  "items": [
+    {"content": {"type": "artist", "artist": 12}, "full_row": true},
+    {"content": {"type": "artist", "artist": 9}, "full_row": false},
+    {"content": {"type": "colour_scale", "colour_scale": 4, "rows": 5}, "full_row": false},
     {
       "content": {
         "type": "custom",
-        "value": {
-          "label": {"content": "Upper surface", "interpreter": "latex"},
-          "sample": {"type": "swatch", "colour": "#d98c00"}
-        }
+        "label": {"content": "Upper surface", "interpreter": "latex"},
+        "sample": {"type": "swatch", "colour": "#d98c00"}
       },
       "full_row": false
     }

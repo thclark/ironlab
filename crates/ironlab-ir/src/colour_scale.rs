@@ -39,7 +39,7 @@ use crate::text::Text;
 /// colour-mapped artists name by its identifier.
 ///
 /// In JSON the kind is an object whose `type` names the kind and whose `value` holds it,
-/// such as `{"type": "continuous", "value": {"colourmap": ..., "limits": ...}}`.
+/// such as `{"type": "continuous", "colourmap": ..., "limits": ...}`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 pub struct ColourScale {
     /// The node identifier of the scale, unique within the figure.
@@ -137,7 +137,7 @@ impl From<Colour> for OutOfRange {
 
 /// How a colour scale turns values into colours, which also fixes how it is drawn.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
-#[serde(tag = "type", content = "value", rename_all = "snake_case")]
+#[serde(tag = "type", rename_all = "snake_case")]
 pub enum ColourScaleKind {
     /// A colourmap interpolated between limits, drawn as a smooth bar.
     Continuous(ContinuousColourScale),

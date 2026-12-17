@@ -23,7 +23,7 @@
 //!     /// identifier.
 //!     pub fn colour_scale(scale: NodeId) -> Self;           // new
 //! }
-//! // JSON: {"type": "colour_scale", "value": {"colour_scale": <scale id>, "rows": 5}}, as the other
+//! // JSON: {"type": "colour_scale", "colour_scale": <scale id>, "rows": 5}, as the other
 //! // variants are tagged.
 //! // `From<NodeId> for LegendItem` still makes an artist item.
 //!
@@ -172,15 +172,14 @@ fn the_json_form_of_a_scale_item_is_tagged_as_the_other_items_are() {
     let k = keys();
     let value: JsonValue = serde_json::from_str(&k.fig.to_json()).unwrap();
     assert_eq!(
-        value["panels"][0]["content"]["value"]["entries"],
+        value["panels"][0]["content"]["entries"],
         json!({
             "type": "explicit",
-            "value": [
+            "items": [
                 {
                     "content": {
                         "type": "colour_scale",
-                        "value": { "colour_scale": k.status.0, "rows": 5 }
-                    },
+                        "colour_scale": k.status.0, "rows": 5},
                     "full_row": false
                 }
             ]

@@ -66,9 +66,9 @@ pub enum PanelLocation {
 /// What a panel holds.
 ///
 /// In JSON the content is an object whose `type` names the variant and whose `value`
-/// holds it, such as `{"type": "legend", "value": {"boxed": true, ...}}`.
+/// holds it, such as `{"type": "legend", "boxed": true, ...}`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
-#[serde(tag = "type", content = "value", rename_all = "snake_case")]
+#[serde(tag = "type", rename_all = "snake_case")]
 pub enum PanelContent {
     /// A legend, which lists the entries of every axes whose legend names the panel.
     Legend(PanelLegend),

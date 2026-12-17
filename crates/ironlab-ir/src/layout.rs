@@ -3,6 +3,8 @@
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
+use crate::flat;
+
 /// The grid of cells in which the axes and panels of a figure are placed.
 ///
 /// A row or column is either weighted or fitted to the panels it holds. The margins
@@ -50,12 +52,14 @@ impl TileLayout {
 /// The size of one row or column of a tile layout.
 ///
 /// In JSON a size is an object whose `type` names the variant, such as
-/// `{"type": "weight", "value": 2.0}` or `{"type": "fit"}`.
+/// `{"type": "weight", "weight": 2.0}` or `{"type": "fit"}`.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize, JsonSchema)]
-#[serde(tag = "type", content = "value", rename_all = "snake_case")]
+#[serde(tag = "type", rename_all = "snake_case")]
 pub enum TrackSize {
     /// A share of the height or width that the fitted rows or columns leave, in
     /// proportion to this weight, which must be finite and positive.
+    #[serde(with = "flat::weight")]
+    #[schemars(with = "flat::weight::Property<f64>")]
     Weight(f64),
     /// The size of the content of the panels that lie in this row or column
     /// alone, with their borders and the margins that align them with the plot areas

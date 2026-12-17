@@ -451,16 +451,14 @@
       "box": true,
       "legend": {
         "type": "inside",
-        "value": {
-          "location": "north_east",
-          "boxed": true,
-          "layout": {
-            "columns": {
-              "type": "count",
-              "value": 1
-            },
-            "order": "column_major"
-          }
+        "location": "north_east",
+        "boxed": true,
+        "layout": {
+          "columns": {
+            "type": "count",
+            "count": 1
+          },
+          "order": "column_major"
         }
       },
       "artists": [

@@ -282,13 +282,10 @@ fn the_json_form_of_a_colourbar_follows_the_tagged_form_of_panel_content() {
         value["panels"][0]["content"],
         json!({
             "type": "colourbar",
-            "value": {
-                "colour_scale": s.scale.0,
+            "colour_scale": s.scale.0,
                 "orientation": "vertical",
                 "length": null,
-                "title_placement": "along"
-            }
-        })
+                "title_placement": "along"})
     );
     assert_eq!(
         value["axes"][1]["colourbar"],
