@@ -68,7 +68,7 @@ fn give_scales(fig: &mut Figure) {
             Artist::Contour(a) => &mut a.colour_scale,
             Artist::Surface(a) => &mut a.colour_scale,
             Artist::Cells(a) => &mut a.colour_scale,
-            Artist::Series(a) if a.colour_data.is_some() => &mut a.colour_scale,
+            Artist::Series(a) if a.colour.is_some() => &mut a.colour_scale,
             Artist::Series(_)
             | Artist::Quiver(_)
             | Artist::Image(_)
@@ -330,7 +330,7 @@ fn artist_referring_to_an_array_of_bytes_is_an_element_type_mismatch() {
             id,
             grid: Grid::Rectilinear { x: d.gx, y: d.gy },
             z: d.field,
-            c: Some(d.bytes),
+            colour: Some(d.bytes),
             ..Surface::default()
         })
     });
@@ -387,7 +387,7 @@ fn marker_size_or_colour_data_of_the_wrong_length_is_a_shape_mismatch() {
             id,
             x: d.p,
             y: d.q,
-            size_data: Some(d.short),
+            size_pt: Some(d.short),
             ..markers()
         })
     });
@@ -402,7 +402,7 @@ fn marker_size_or_colour_data_of_the_wrong_length_is_a_shape_mismatch() {
             id,
             x: d.p,
             y: d.q,
-            colour_data: Some(d.short),
+            colour: Some(d.short),
             colour_scale: Some(SCALE),
             ..markers()
         })
@@ -499,7 +499,7 @@ fn surface_colour_data_must_match_the_field_shape() {
             id,
             grid: Grid::Rectilinear { x: d.gx, y: d.gy },
             z: d.field,
-            c: Some(d.p),
+            colour: Some(d.p),
             ..Surface::default()
         })
     });
@@ -675,7 +675,7 @@ fn surface_in_two_dimensional_axes_is_valid() {
                     id,
                     grid: Grid::Curvilinear { x: d.cx, y: d.cy },
                     z: d.field,
-                    c: Some(d.cy),
+                    colour: Some(d.cy),
                     ..Surface::default()
                 })
             }),
@@ -715,7 +715,7 @@ fn surface_shape_checks_still_apply_in_two_dimensional_axes() {
                     id,
                     grid: Grid::Rectilinear { x: d.gx, y: d.gy },
                     z: d.field,
-                    c: Some(d.p),
+                    colour: Some(d.p),
                     ..Surface::default()
                 })
             }),
@@ -1426,7 +1426,7 @@ fn log_axis_warning_ignores_data_not_plotted_along_that_axis() {
             id: scatter,
             x: positions,
             y: positions,
-            colour_data: Some(components),
+            colour: Some(components),
             ..markers()
         }),
     );
@@ -1439,13 +1439,13 @@ fn log_axis_warning_ignores_data_not_plotted_along_that_axis() {
             id,
             grid: Grid::Rectilinear { x: d.gx, y: d.gy },
             z: d.field,
-            c: Some(d.cy),
+            colour: Some(d.cy),
             ..Surface::default()
         })
     });
     fx.fig.axes[0].z.scale = Scale::Log;
     let colour = match &fx.fig.axes[0].artists[0] {
-        Artist::Surface(s) => s.c.unwrap(),
+        Artist::Surface(s) => s.colour.unwrap(),
         _ => unreachable!(),
     };
     floats_mut(array_mut(&mut fx.fig, colour))[0] = -1.0;

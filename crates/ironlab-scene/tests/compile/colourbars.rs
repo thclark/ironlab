@@ -177,7 +177,7 @@ fn colourbar_panel(
         title: None,
         title_align: TitleAlign::Left,
         content: PanelContent::Colourbar(PanelColourbar {
-            scale,
+            colour_scale: scale,
             orientation,
             ..PanelColourbar::default()
         }),
@@ -310,7 +310,7 @@ fn inside_bar(side: InsideColourbarSide, length: f64) -> (Fx, NodeId, NodeId, No
         |_| {},
     );
     fx.ax(ax).colourbar = Some(InsideColourbar {
-        scale,
+        colour_scale: scale,
         side,
         length,
         ..InsideColourbar::default()
@@ -771,7 +771,7 @@ fn the_thickness_of_a_bar_follows_the_font_size_and_not_the_space_of_its_cell() 
         let (mut fx, axes, scale, panel) = column_beside_stack(1, column);
         fx.fig.font_size_pt = font_size;
         fx.ax(axes[0]).colourbar = Some(InsideColourbar {
-            scale,
+            colour_scale: scale,
             side: InsideColourbarSide::South,
             length: 0.8,
             ..InsideColourbar::default()
@@ -1884,7 +1884,7 @@ fn an_inside_bar_works_on_a_three_dimensional_axes() {
     let scale = fx.axes_scale(ax);
     let without = compile_figure(&fx.fig.clone());
     fx.ax(ax).colourbar = Some(InsideColourbar {
-        scale,
+        colour_scale: scale,
         side: InsideColourbarSide::East,
         length: 0.8,
         ..InsideColourbar::default()
@@ -1991,7 +1991,7 @@ fn an_inside_bar_stands_on_a_box_over_the_artists_that_encloses_all_of_it() {
 fn two_bars_of_one_scale_agree_on_their_ticks_and_colours() {
     let (mut fx, axes, scale, panel) = column_beside_stack(1, TrackSize::Fit);
     fx.ax(axes[0]).colourbar = Some(InsideColourbar {
-        scale,
+        colour_scale: scale,
         side: InsideColourbarSide::West,
         length: 1.0,
         ..InsideColourbar::default()
@@ -2108,10 +2108,10 @@ fn a_bar_of_a_scale_that_no_artist_names_shows_its_limits_or_the_default_range()
 fn a_colourbar_naming_no_scale_is_left_out_with_a_warning_against_its_owner() {
     let (mut fx, axes, _, panel) = column_beside_stack(1, TrackSize::Fit);
     if let PanelContent::Colourbar(colourbar) = &mut fx.panel_mut(panel).content {
-        colourbar.scale = NodeId(9_999);
+        colourbar.colour_scale = NodeId(9_999);
     }
     fx.ax(axes[0]).colourbar = Some(InsideColourbar {
-        scale: axes[0],
+        colour_scale: axes[0],
         side: InsideColourbarSide::South,
         length: 0.8,
         ..InsideColourbar::default()

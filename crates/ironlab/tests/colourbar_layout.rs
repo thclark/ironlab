@@ -137,7 +137,7 @@ fn a_panel_bar_s_length_and_title_placement_are_set_on_its_handle() {
     assert_eq!(
         panel_colourbar(&fig, bar),
         PanelColourbar {
-            scale: s,
+            colour_scale: s,
             orientation: ColourbarOrientation::Horizontal,
             length: Some(0.6),
             title_placement: ColourbarTitlePlacement::Above,
@@ -167,11 +167,11 @@ fn pointing_a_bar_at_another_scale_keeps_its_length_and_title_placement() {
     fig.panel(0, 1).colourbar(second);
     fig.axes(0, 0).colourbar(second, InsideColourbarSide::West);
     let kept = panel_colourbar(&fig, bar);
-    assert_eq!(kept.scale, second);
+    assert_eq!(kept.colour_scale, second);
     assert_eq!(kept.length, Some(0.5));
     assert_eq!(kept.title_placement, ColourbarTitlePlacement::Above);
     let inside = inside_colourbar(&fig, ax);
-    assert_eq!(inside.scale, second);
+    assert_eq!(inside.colour_scale, second);
     assert_eq!(inside.side, InsideColourbarSide::West);
     assert_eq!(inside.title_placement, ColourbarTitlePlacement::Above);
 }

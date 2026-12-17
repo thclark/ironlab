@@ -352,7 +352,7 @@ impl SeriesMut<'_> {
     /// released from the figure when nothing else uses it and it has no name.
     pub fn size_data(&mut self, sizes_pt: impl Into<DataSource>) -> &mut Self {
         let data = sizes_pt.into().store(self.fig);
-        if let Some(previous) = self.artist().size_data.replace(data) {
+        if let Some(previous) = self.artist().size_pt.replace(data) {
             release_data(self.fig, previous);
         }
         self
@@ -397,7 +397,7 @@ impl SeriesMut<'_> {
         let data = values.into().store(self.fig);
         let series = self.artist();
         series.line.colour = ironlab_ir::ColourSpec::Colourmapped;
-        if let Some(previous) = series.colour_data.replace(data) {
+        if let Some(previous) = series.colour.replace(data) {
             release_data(self.fig, previous);
         }
         if self.get().colour_scale.is_none() {
@@ -613,7 +613,7 @@ impl QuiverMut<'_> {
 
     /// Sets the length of each arrow head as a fraction of its arrow's length.
     pub fn head_size(&mut self, fraction: f64) -> &mut Self {
-        self.artist().head_size = fraction;
+        self.artist().head_fraction = fraction;
         self
     }
 }
@@ -684,7 +684,7 @@ impl SurfaceMut<'_> {
     /// `surf(x, y, z, c)`); the matrix must have the same shape as the field.
     pub fn colour_data(&mut self, c: impl Into<DataSource>) -> &mut Self {
         let data = c.into().store(self.fig);
-        if let Some(previous) = self.artist().c.replace(data) {
+        if let Some(previous) = self.artist().colour.replace(data) {
             release_data(self.fig, previous);
         }
         self
@@ -966,7 +966,7 @@ impl BarMut<'_> {
     fn replace_colour_data(&mut self, data: NodeId) {
         let bar = self.artist();
         bar.face = ColourSpec::Colourmapped;
-        if let Some(previous) = bar.colour_data.replace(data) {
+        if let Some(previous) = bar.colour.replace(data) {
             release_data(self.fig, previous);
         }
     }
@@ -1705,14 +1705,14 @@ pub(crate) fn data_ids(artist: &Artist) -> Vec<NodeId> {
             x,
             y,
             z,
-            size_data,
-            colour_data,
+            size_pt,
+            colour,
             ..
         }) => [*x, *y]
             .into_iter()
             .chain(*z)
-            .chain(*size_data)
-            .chain(*colour_data)
+            .chain(*size_pt)
+            .chain(*colour)
             .collect(),
         Artist::Contour(Contour { grid, z, .. }) => {
             grid_ids(grid).into_iter().chain([*z]).collect()
@@ -1723,7 +1723,7 @@ pub(crate) fn data_ids(artist: &Artist) -> Vec<NodeId> {
         Artist::Surface(Surface {
             grid,
             z,
-            c,
+            colour: c,
             face_alpha,
             edge_alpha,
             ..
@@ -1751,7 +1751,7 @@ pub(crate) fn data_ids(artist: &Artist) -> Vec<NodeId> {
                 .into_iter()
                 .chain(base)
                 .chain(widths)
-                .chain(bar.colour_data)
+                .chain(bar.colour)
                 .chain(bar.binning.as_ref().map(|binning| binning.edges))
                 .collect()
         }

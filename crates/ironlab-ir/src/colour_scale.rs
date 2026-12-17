@@ -782,10 +782,10 @@ impl Artist {
             Artist::ScalarImage(a) => (a.colour_scale, a.values),
             Artist::Contour(a) if a.fill || mapped(a.line.colour) => (a.colour_scale, a.z),
             Artist::Surface(a) if mapped(a.face) || mapped(a.edge) => {
-                (a.colour_scale, a.c.unwrap_or(a.z))
+                (a.colour_scale, a.colour.unwrap_or(a.z))
             }
-            Artist::Series(a) => (a.colour_scale, a.colour_data?),
-            Artist::Bar(a) => (a.colour_scale, a.colour_data?),
+            Artist::Series(a) => (a.colour_scale, a.colour?),
+            Artist::Bar(a) => (a.colour_scale, a.colour?),
             Artist::Cells(a) => (a.colour_scale, a.values),
             Artist::Contour(_)
             | Artist::Surface(_)

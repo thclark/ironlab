@@ -333,8 +333,8 @@ fn a_scatter_gives_each_instance_the_size_of_its_point_and_the_colours_its_specs
         let mut fx = Fx::new();
         let ax = fx.axes2d(0, 0);
         let scatter = fx.scatter(ax, &[0.0, 1.0, 2.0], &[0.0, 0.0, 0.0], None, |s, fx| {
-            s.size_data = Some(fx.vector(&sizes));
-            s.colour_data = Some(fx.vector(&values));
+            s.size_pt = Some(fx.vector(&sizes));
+            s.colour = Some(fx.vector(&values));
             s.line.colour = ColourSpec::Colourmapped;
             s.marker.face = face;
             s.marker.edge = edge;

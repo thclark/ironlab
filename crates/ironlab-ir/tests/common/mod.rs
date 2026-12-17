@@ -33,8 +33,8 @@ pub const OPTIONAL_IN_IR: [&str; 53] = [
     "ironlab.ir.v0.Axis.label",
     "ironlab.ir.v0.Series.label",
     "ironlab.ir.v0.Series.z",
-    "ironlab.ir.v0.Series.size_data",
-    "ironlab.ir.v0.Series.colour_data",
+    "ironlab.ir.v0.Series.size_pt",
+    "ironlab.ir.v0.Series.colour",
     "ironlab.ir.v0.Series.colour_scale",
     "ironlab.ir.v0.Series.base",
     "ironlab.ir.v0.Contour.label",
@@ -45,7 +45,7 @@ pub const OPTIONAL_IN_IR: [&str; 53] = [
     "ironlab.ir.v0.Quiver.z",
     "ironlab.ir.v0.Quiver.w",
     "ironlab.ir.v0.Surface.label",
-    "ironlab.ir.v0.Surface.c",
+    "ironlab.ir.v0.Surface.colour",
     "ironlab.ir.v0.Surface.face_alpha",
     "ironlab.ir.v0.Surface.edge_alpha",
     "ironlab.ir.v0.Surface.colour_scale",
@@ -54,7 +54,7 @@ pub const OPTIONAL_IN_IR: [&str; 53] = [
     "ironlab.ir.v0.ScalarImage.colour_scale",
     "ironlab.ir.v0.ScalarImage.alpha",
     "ironlab.ir.v0.Bar.label",
-    "ironlab.ir.v0.Bar.colour_data",
+    "ironlab.ir.v0.Bar.colour",
     "ironlab.ir.v0.Bar.colour_scale",
     "ironlab.ir.v0.Bar.binning",
     "ironlab.ir.v0.Stairs.label",
@@ -567,7 +567,7 @@ pub fn colour_scale_variants_figure() -> Figure {
                 shape: MarkerShape::Circle,
                 ..MarkerStyle::default()
             },
-            colour_data: Some(classes),
+            colour: Some(classes),
             colour_scale: Some(four),
             ..Series::default()
         }),
@@ -633,8 +633,8 @@ pub fn data_references(artist: &Artist) -> Vec<NodeId> {
         Artist::Series(a) => [a.x, a.y]
             .into_iter()
             .chain(a.z)
-            .chain(a.size_data)
-            .chain(a.colour_data)
+            .chain(a.size_pt)
+            .chain(a.colour)
             .collect(),
         Artist::Contour(a) => grid(&a.grid).into_iter().chain([a.z]).collect(),
         Artist::Quiver(a) => [a.x, a.y]
@@ -646,7 +646,7 @@ pub fn data_references(artist: &Artist) -> Vec<NodeId> {
         Artist::Surface(a) => grid(&a.grid)
             .into_iter()
             .chain([a.z])
-            .chain(a.c)
+            .chain(a.colour)
             .chain(a.face_alpha)
             .chain(a.edge_alpha)
             .collect(),
@@ -665,14 +665,18 @@ pub fn data_references(artist: &Artist) -> Vec<NodeId> {
                 .into_iter()
                 .chain(base)
                 .chain(slot)
-                .chain(a.colour_data)
+                .chain(a.colour)
                 .chain(a.binning.as_ref().map(|b| b.edges))
                 .collect()
         }
         Artist::Stairs(a) => {
             let mut ids = match a.data {
                 StairsData::Edges { edges, values } => vec![edges, values],
-                StairsData::Samples { x, values, .. } => vec![x, values],
+                StairsData::Samples {
+                    positions: x,
+                    values,
+                    ..
+                } => vec![x, values],
             };
             ids.extend(a.binning.as_ref().map(|b| b.edges));
             ids
@@ -706,8 +710,8 @@ pub fn data_references_mut(artist: &mut Artist) -> Vec<&mut NodeId> {
         Artist::Series(a) => [&mut a.x, &mut a.y]
             .into_iter()
             .chain(a.z.as_mut())
-            .chain(a.size_data.as_mut())
-            .chain(a.colour_data.as_mut())
+            .chain(a.size_pt.as_mut())
+            .chain(a.colour.as_mut())
             .collect(),
         Artist::Contour(a) => grid(&mut a.grid).into_iter().chain([&mut a.z]).collect(),
         Artist::Quiver(a) => [&mut a.x, &mut a.y]
@@ -719,7 +723,7 @@ pub fn data_references_mut(artist: &mut Artist) -> Vec<&mut NodeId> {
         Artist::Surface(a) => grid(&mut a.grid)
             .into_iter()
             .chain([&mut a.z])
-            .chain(a.c.as_mut())
+            .chain(a.colour.as_mut())
             .chain(a.face_alpha.as_mut())
             .chain(a.edge_alpha.as_mut())
             .collect(),
@@ -741,14 +745,18 @@ pub fn data_references_mut(artist: &mut Artist) -> Vec<&mut NodeId> {
                 .into_iter()
                 .chain(base)
                 .chain(slot)
-                .chain(a.colour_data.as_mut())
+                .chain(a.colour.as_mut())
                 .chain(a.binning.as_mut().map(|b| &mut b.edges))
                 .collect()
         }
         Artist::Stairs(a) => {
             let mut ids = match &mut a.data {
                 StairsData::Edges { edges, values } => vec![edges, values],
-                StairsData::Samples { x, values, .. } => vec![x, values],
+                StairsData::Samples {
+                    positions: x,
+                    values,
+                    ..
+                } => vec![x, values],
             };
             ids.extend(a.binning.as_mut().map(|b| &mut b.edges));
             ids
@@ -1272,8 +1280,8 @@ pub fn kitchen_sink_figure() -> Figure {
                     face: colour_specs[(k + 1) % colour_specs.len()],
                     edge: colour_specs[(k + 2) % colour_specs.len()],
                 },
-                size_data: None,
-                colour_data: None,
+                size_pt: None,
+                colour: None,
                 colour_scale: None,
                 x_coords: coords[k % coords.len()].0,
                 y_coords: coords[k % coords.len()].1,
@@ -1326,8 +1334,8 @@ pub fn kitchen_sink_figure() -> Figure {
                 size_pt: 6.0,
                 ..MarkerStyle::default()
             },
-            size_data: None,
-            colour_data: None,
+            size_pt: None,
+            colour: None,
             colour_scale: None,
             x_coords: Coords::Data,
             y_coords: Coords::AxesFraction,
@@ -1351,8 +1359,8 @@ pub fn kitchen_sink_figure() -> Figure {
                 shape: MarkerShape::Circle,
                 ..MarkerStyle::default()
             },
-            size_data: Some(sizes),
-            colour_data: Some(colours),
+            size_pt: Some(sizes),
+            colour: Some(colours),
             colour_scale: Some(scatter_scale),
             ..Series::default()
         }),
@@ -1428,7 +1436,7 @@ pub fn kitchen_sink_figure() -> Figure {
             u: colours,
             v: sizes,
             scale: QuiverScale::Factor { value: 0.5 },
-            head_size: 0.2,
+            head_fraction: 0.2,
             ..Quiver::default()
         }),
     );
@@ -1543,7 +1551,7 @@ pub fn kitchen_sink_figure() -> Figure {
             label: Some(Text::plain("surf")),
             grid: Grid::Rectilinear { x: gx, y: gy },
             z: field,
-            c: Some(cx),
+            colour: Some(cx),
             colour_scale: Some(surface_scale),
             ..Surface::default()
         }),
@@ -1557,7 +1565,7 @@ pub fn kitchen_sink_figure() -> Figure {
             visible: false,
             grid: Grid::Curvilinear { x: cx, y: cy },
             z: field,
-            c: None,
+            colour: None,
             face: ColourSpec::Rgba {
                 colour: Colour::WHITE,
             },
@@ -1881,7 +1889,7 @@ pub fn kitchen_sink_figure() -> Figure {
             title: Some(Text::plain("Grey level")),
             title_align: TitleAlign::Centre,
             content: PanelContent::Colourbar(PanelColourbar {
-                scale: grey_scale,
+                colour_scale: grey_scale,
                 orientation: ColourbarOrientation::Vertical,
                 length: None,
                 title_placement: ColourbarTitlePlacement::Above,
@@ -1900,7 +1908,7 @@ pub fn kitchen_sink_figure() -> Figure {
             title_align: TitleAlign::Left,
             // Three quarters of the span, with the scale's title along the bar.
             content: PanelContent::Colourbar(PanelColourbar {
-                scale: status_scale,
+                colour_scale: status_scale,
                 orientation: ColourbarOrientation::Horizontal,
                 length: Some(0.75),
                 title_placement: ColourbarTitlePlacement::Along,
@@ -1938,7 +1946,7 @@ pub fn kitchen_sink_figure() -> Figure {
         ),
     ] {
         b.axes(axes).colourbar = Some(InsideColourbar {
-            scale,
+            colour_scale: scale,
             side,
             length,
             title_placement,
@@ -2008,7 +2016,7 @@ fn add_bars_stairs_and_cells(b: &mut FigureBuilder, axes: NodeId, bytes: NodeId,
     let rows = b.vector(&[0.0, 10.0, 20.0]);
     let codes = b.vector(&[0.0, 1.0, 2.0, 3.0]);
 
-    for (k, (values, face, colour_data)) in [
+    for (k, (values, face, colour)) in [
         (first, ColourSpec::Auto, None),
         (second, ColourSpec::Colourmapped, Some(codes)),
         (gappy, ColourSpec::None, None),
@@ -2027,8 +2035,8 @@ fn add_bars_stairs_and_cells(b: &mut FigureBuilder, axes: NodeId, bytes: NodeId,
                 width: BarWidth::Pitch(0.8 / 3.0),
                 offset: BarOffset::Widths(k as f64 - 1.0),
                 face,
-                colour_data,
-                colour_scale: colour_data.map(|_| palette),
+                colour,
+                colour_scale: colour.map(|_| palette),
                 edge: LineStyle {
                     colour: match k {
                         1 => ColourSpec::Colourmapped,
@@ -2136,7 +2144,7 @@ fn add_bars_stairs_and_cells(b: &mut FigureBuilder, axes: NodeId, bytes: NodeId,
                     Orientation::Vertical
                 },
                 data: StairsData::Samples {
-                    x: categories,
+                    positions: categories,
                     values,
                     step,
                 },
@@ -2530,7 +2538,7 @@ pub fn visit_floats_mut(fig: &mut Figure, visit: &mut dyn FnMut(String, &mut f64
                         visit(at("scale.value"), value);
                     }
                     visit(at("line.width_pt"), &mut quiver.line.width_pt);
-                    visit(at("head_size"), &mut quiver.head_size);
+                    visit(at("head_fraction"), &mut quiver.head_fraction);
                 }
                 Artist::Surface(surface) => {
                     visit(at("edge_width_pt"), &mut surface.edge_width_pt);

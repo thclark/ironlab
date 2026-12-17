@@ -589,7 +589,7 @@ fn a_step_of_stairs_through_samples_reports_the_interval_its_value_holds_across(
     let (state, hit) = compiled(figure_of(
         vec![vec![0.0, 1.0, 2.0, 4.0], vec![1.0, 3.0, 2.0, 4.0]],
         vec![stairs(StairsData::Samples {
-            x: array_id(0),
+            positions: array_id(0),
             values: array_id(1),
             step: StepAt::Post,
         })],

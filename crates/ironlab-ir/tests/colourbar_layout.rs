@@ -68,7 +68,7 @@
 //!     /// lies across the legend; it is validated whatever the kind or the row.
 //!     ColourScale { scale: NodeId, rows: u32 },       // was ColourScale(NodeId)
 //! }
-//! // JSON: {"type": "colour_scale", "value": {"scale": <id>, "rows": 5}}, the form of the
+//! // JSON: {"type": "colour_scale", "value": {"colour_scale": <id>, "rows": 5}}, the form of the
 //! // struct variant `Custom`.
 //! impl LegendItem {
 //!     pub fn colour_scale(scale: NodeId) -> Self;     // rows 5, as before
@@ -148,7 +148,7 @@ fn layout() -> Layout {
     let data = b.matrix(2, 2, |j, i| (j * 2 + i) as f64);
     b.scalar_image(axes, data, Some(speed));
     b.axes(axes).colourbar = Some(InsideColourbar {
-        scale: speed,
+        colour_scale: speed,
         ..InsideColourbar::default()
     });
     let bar = b.node();
@@ -164,7 +164,7 @@ fn layout() -> Layout {
         title: None,
         title_align: TitleAlign::Left,
         content: PanelContent::Colourbar(PanelColourbar {
-            scale: speed,
+            colour_scale: speed,
             ..PanelColourbar::default()
         }),
     });
@@ -258,7 +258,7 @@ fn the_layout_choices_have_the_settled_defaults() {
     assert_eq!(
         item.content,
         LegendItemContent::ColourScale {
-            scale: NodeId(7),
+            colour_scale: NodeId(7),
             rows: 5,
         }
     );
@@ -274,7 +274,10 @@ fn with_rows_sets_the_rows_of_a_scale_item_and_leaves_other_items_alone() {
     assert_eq!(
         LegendItem::colour_scale(scale).with_rows(9),
         LegendItem {
-            content: LegendItemContent::ColourScale { scale, rows: 9 },
+            content: LegendItemContent::ColourScale {
+                colour_scale: scale,
+                rows: 9
+            },
             full_row: false,
         }
     );
@@ -303,7 +306,7 @@ fn the_json_forms_of_the_layout_choices_are_documented_snake_case() {
         json!({
             "type": "colourbar",
             "value": {
-                "scale": l.speed.0,
+                "colour_scale": l.speed.0,
                 "orientation": "vertical",
                 "length": null,
                 "title_placement": "along"
@@ -314,12 +317,12 @@ fn the_json_forms_of_the_layout_choices_are_documented_snake_case() {
     assert_eq!(value["panels"][0]["title_align"], json!("left"));
     assert_eq!(
         value["axes"][0]["colourbar"],
-        json!({ "scale": l.speed.0, "side": "south", "length": 0.8, "title_placement": "along" })
+        json!({ "colour_scale": l.speed.0, "side": "south", "length": 0.8, "title_placement": "along" })
     );
     assert_eq!(
         value["panels"][1]["content"]["value"]["entries"]["value"][0],
         json!({
-            "content": { "type": "colour_scale", "value": { "scale": l.speed.0, "rows": 5 } },
+            "content": { "type": "colour_scale", "value": { "colour_scale": l.speed.0, "rows": 5 } },
             "full_row": false
         })
     );
@@ -657,7 +660,7 @@ fn the_layout_properties_are_set_by_path_and_undone() {
     assert_eq!(
         edited.get(l.bar, &path("content.colourbar")).unwrap(),
         Value::PanelColourbar(PanelColourbar {
-            scale: l.speed,
+            colour_scale: l.speed,
             orientation: ColourbarOrientation::Vertical,
             length: Some(0.6),
             title_placement: ColourbarTitlePlacement::Above,

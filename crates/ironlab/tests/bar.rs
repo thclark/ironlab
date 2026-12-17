@@ -131,7 +131,7 @@ fn bar_stores_the_positions_and_values_with_the_defaults_of_a_bar_chart() {
     );
     assert_eq!(b.edge.width_pt, 0.5);
     assert_eq!(b.edge.dash, DashStyle::Solid);
-    assert_eq!((b.colour_data, b.colour_scale), (None, None));
+    assert_eq!((b.colour, b.colour_scale), (None, None));
     assert!(
         fig.ir().colour_scales.is_empty(),
         "no colour scale is created"
@@ -261,7 +261,7 @@ fn colour_data_colours_the_faces_through_the_default_scale_or_a_named_one() {
         .id();
     let default = fig.axes(0, 0).colour_scale().id();
     let b = bar(&fig, id);
-    let colours = b.colour_data.expect("the bars have colour data");
+    let colours = b.colour.expect("the bars have colour data");
     assert_eq!(data(&fig, colours), &NdArray::vector(vec![0.1, 0.5, 0.9]));
     assert_eq!(b.face, ColourSpec::Colourmapped);
     assert_eq!(b.colour_scale, Some(default));
@@ -306,7 +306,7 @@ fn colours_stores_an_indexed_scale_of_the_distinct_colours_and_each_bars_index()
         2,
         "one entry per distinct colour: {palette:?}"
     );
-    let indices = data(&fig, b.colour_data.expect("the bars have colour data"))
+    let indices = data(&fig, b.colour.expect("the bars have colour data"))
         .as_f64()
         .expect("indices are stored as numbers")
         .to_vec();
@@ -484,7 +484,7 @@ fn a_lone_series_of_the_helper_is_stored_exactly_as_bar_stores_it() {
             plain.edge_opacity, helper.edge_opacity,
             "{what}: edge opacity"
         );
-        assert_eq!(plain.colour_data, helper.colour_data, "{what}: colour data");
+        assert_eq!(plain.colour, helper.colour, "{what}: colour data");
         assert_eq!(
             plain.colour_scale, helper.colour_scale,
             "{what}: colour scale"

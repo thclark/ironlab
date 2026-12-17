@@ -330,7 +330,7 @@ fn scatter_colour_data_is_colourmapped() {
     let mut fx = Fx::new();
     let ax = fx.axes2d(0, 0);
     let scatter = fx.scatter(ax, &[0.0, 1.0, 2.0], &[0.0, 0.0, 0.0], None, |s, fx| {
-        s.colour_data = Some(fx.vector(&[10.0, 15.0, 20.0]));
+        s.colour = Some(fx.vector(&[10.0, 15.0, 20.0]));
         s.line.colour = ColourSpec::Colourmapped;
         s.marker.face = ColourSpec::Auto;
     });

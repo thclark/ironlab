@@ -35,7 +35,7 @@ fn quiver_uses_ir_defaults() {
     assert_eq!(q.scale, QuiverScale::Auto);
     assert_eq!(q.line, defaults.line);
     assert_eq!(q.line.colour, ColourSpec::Auto);
-    assert_eq!(q.head_size, defaults.head_size);
+    assert_eq!(q.head_fraction, defaults.head_fraction);
 }
 
 // WHY: quiver3 has six arrays in MATLAB order (x, y, z, u, v, w) and must promote the
@@ -99,7 +99,7 @@ fn quiver_setters_map_to_ir_fields() {
         }
     );
     assert_eq!(q.line.width_pt, 0.4);
-    assert_eq!(q.head_size, 0.2);
+    assert_eq!(q.head_fraction, 0.2);
     assert_eq!(q.label, Some(Text::new("$\\nabla f$")));
 }
 

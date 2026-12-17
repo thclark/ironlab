@@ -88,7 +88,7 @@ fn a_surface_whose_colour_data_is_bytes_is_skipped_with_a_warning_naming_it() {
     let ax = fx.axes3d(0, 0, View3d::default());
     let g = linspace(0.0, 1.0, 3);
     let bytes = fx.bytes(vec![3, 3], vec![0; 9]);
-    let surface = fx.surface(ax, &g, &g, |x, y| x + y, |s| s.c = Some(bytes));
+    let surface = fx.surface(ax, &g, &g, |x, y| x + y, |s| s.colour = Some(bytes));
     let scene = compile_figure(&fx.build());
     assert_skipped_for_eight_bit_values(&scene, surface, "surface");
 }

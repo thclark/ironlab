@@ -144,7 +144,7 @@ fn colourbar_panel(
         title: None,
         title_align: TitleAlign::Left,
         content: PanelContent::Colourbar(PanelColourbar {
-            scale,
+            colour_scale: scale,
             orientation,
             ..PanelColourbar::default()
         }),
@@ -235,7 +235,7 @@ fn inside_bar(side: InsideColourbarSide, placement: ColourbarTitlePlacement) -> 
         |_| {},
     );
     fx.ax(ax).colourbar = Some(InsideColourbar {
-        scale,
+        colour_scale: scale,
         side,
         length: 0.8,
         title_placement: placement,
@@ -619,7 +619,7 @@ fn every_bar_is_three_quarters_of_the_font_size_thick() {
         fx.fig.layout.rows = 2;
         fx.fig.layout.row_weights = vec![TrackSize::Weight(1.0), TrackSize::Weight(1.0)];
         fx.ax(axes[0]).colourbar = Some(InsideColourbar {
-            scale,
+            colour_scale: scale,
             ..InsideColourbar::default()
         });
         let key = fx.panel(cell(1, 0, 1, 1));

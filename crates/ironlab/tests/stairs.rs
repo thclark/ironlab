@@ -55,7 +55,7 @@ fn stairs_at_stores_samples_values_and_where_the_steps_occur() {
             .id();
         let s = stairs(&fig, id);
         let StairsData::Samples {
-            x,
+            positions: x,
             values,
             step: stored,
         } = s.data

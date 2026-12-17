@@ -145,8 +145,8 @@ fn arrays_of(figure: &Figure, node: NodeId) -> Option<Arrays> {
         Artist::Series(a) => {
             all.extend([a.x, a.y]);
             all.extend(a.z);
-            all.extend(a.size_data);
-            all.extend(a.colour_data);
+            all.extend(a.size_pt);
+            all.extend(a.colour);
             a.x
         }
         Artist::Quiver(a) => {
@@ -163,7 +163,7 @@ fn arrays_of(figure: &Figure, node: NodeId) -> Option<Arrays> {
         Artist::Surface(a) => {
             let (x, y) = grid_data(a.grid);
             all.extend([x, y, a.z]);
-            all.extend(a.c);
+            all.extend(a.colour);
             a.z
         }
         Artist::Image(a) => {
@@ -182,7 +182,7 @@ fn arrays_of(figure: &Figure, node: NodeId) -> Option<Arrays> {
             if let BarWidth::Data(widths) = a.width {
                 all.push(widths);
             }
-            all.extend(a.colour_data);
+            all.extend(a.colour);
             all.extend(a.binning.as_ref().map(|b| b.edges));
             a.positions
         }

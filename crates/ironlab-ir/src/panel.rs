@@ -85,7 +85,7 @@ pub enum PanelContent {
 #[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
 pub struct PanelColourbar {
     /// The colour scale that the bar shows.
-    pub scale: NodeId,
+    pub colour_scale: NodeId,
     /// Whether the bar stands along the panel's rows or lies along its columns.
     pub orientation: ColourbarOrientation,
     /// The length of the bar, its keys included, as a fraction of the span of the drawn

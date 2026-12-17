@@ -238,7 +238,7 @@ fn gradient_figure(
     limits(&mut fx, ax, (0.0, 12.0), (0.0, 1.0));
     let scale = listed(&mut fx, vec![RED, BLUE]);
     let id = fx.series(ax, &GRADIENT_X, &[0.5; 3], None, |s, fx| {
-        s.colour_data = Some(fx.vector(&GRADIENT_C));
+        s.colour = Some(fx.vector(&GRADIENT_C));
         s.colour_scale = Some(scale);
         s.line.colour = ColourSpec::Colourmapped;
         edit(s);
@@ -287,7 +287,7 @@ fn a_gradient_interpolates_between_the_two_colours_rather_than_through_the_value
     limits(&mut fx, ax, (0.0, 1.0), (0.0, 1.0));
     let scale = listed(&mut fx, vec![RED, GREEN, BLUE]);
     let id = fx.series(ax, &[0.0, 1.0], &[0.5, 0.5], None, |s, fx| {
-        s.colour_data = Some(fx.vector(&[0.0, 1.0]));
+        s.colour = Some(fx.vector(&[0.0, 1.0]));
         s.colour_scale = Some(scale);
         s.line.colour = ColourSpec::Colourmapped;
     });
@@ -382,7 +382,7 @@ fn the_pieces_of_a_segment_are_bounded_in_length_and_in_number() {
     limits(&mut fx, ax, (0.0, 1.0), (0.0, 1.0));
     let scale = listed(&mut fx, vec![RED, BLUE]);
     let short = fx.series(ax, &[0.5, 0.5 + 1e-4], &[0.5, 0.5], None, |s, fx| {
-        s.colour_data = Some(fx.vector(&[0.0, 1.0]));
+        s.colour = Some(fx.vector(&[0.0, 1.0]));
         s.colour_scale = Some(scale);
         s.line.colour = ColourSpec::Colourmapped;
     });
@@ -405,7 +405,7 @@ fn the_pieces_of_a_segment_are_bounded_in_length_and_in_number() {
         limits(&mut fx, ax, (0.0, 1.0), (0.0, 1.0));
         let scale = listed(&mut fx, vec![RED, BLUE]);
         let id = fx.series(ax, &[0.0, 1.0], &[0.5, 0.5], None, |s, fx| {
-            s.colour_data = Some(fx.vector(&[0.0, 1.0]));
+            s.colour = Some(fx.vector(&[0.0, 1.0]));
             s.colour_scale = Some(scale);
             s.line.colour = ColourSpec::Colourmapped;
         });
@@ -496,7 +496,7 @@ fn one_value_per_segment_colours_each_segment_in_one_colour_and_leaves_the_marke
     limits(&mut fx, ax, (0.0, 3.0), (0.0, 1.0));
     let scale = listed(&mut fx, vec![RED, BLUE]);
     let id = fx.series(ax, &x, &y, None, |s, fx| {
-        s.colour_data = Some(fx.vector(&c));
+        s.colour = Some(fx.vector(&c));
         s.colour_scale = Some(scale);
         s.line.colour = ColourSpec::Colourmapped;
         s.marker.shape = MarkerShape::Circle;
@@ -544,7 +544,7 @@ fn each_marker_part_takes_its_points_colour_where_it_is_colourmapped_or_follows_
     let scale = listed(&mut fx, vec![RED, BLUE]);
     let add = |fx: &mut Fx, y: f64, line: ColourSpec, face: ColourSpec, edge: ColourSpec| {
         fx.series(ax, &x, &[y; 3], None, |s, fx| {
-            s.colour_data = Some(fx.vector(&c));
+            s.colour = Some(fx.vector(&c));
             s.colour_scale = Some(scale);
             s.line.colour = line;
             s.marker.shape = MarkerShape::Circle;
@@ -644,7 +644,7 @@ fn a_non_finite_colour_value_drops_its_marker_and_the_segments_that_meet_it() {
     limits(&mut fx, ax, (0.0, 4.0), (0.0, 1.0));
     let scale = listed(&mut fx, vec![RED, BLUE]);
     let id = fx.series(ax, &x, &[0.5; 5], None, |s, fx| {
-        s.colour_data = Some(fx.vector(&c));
+        s.colour = Some(fx.vector(&c));
         s.colour_scale = Some(scale);
         s.line.colour = ColourSpec::Colourmapped;
         s.marker.shape = MarkerShape::Circle;
@@ -682,7 +682,7 @@ fn size_data_sizes_each_marker_and_the_marker_size_sizes_the_legend_key() {
         s.line.dash = DashStyle::None;
         s.marker.shape = MarkerShape::Circle;
         s.marker.size_pt = 5.0;
-        s.size_data = Some(fx.vector(&sizes));
+        s.size_pt = Some(fx.vector(&sizes));
         s.label = text("Sized");
     });
     fx.ax(ax).legend = Some(Legend::default());
@@ -718,7 +718,7 @@ fn automatic_markers_of_a_series_coloured_per_segment_take_its_colour_from_the_c
     let x = [0.0, 1.0, 2.0];
     let c = [0.0, 1.0];
     let segmented = fx.series(ax, &x, &[1.5; 3], None, |s, fx| {
-        s.colour_data = Some(fx.vector(&c));
+        s.colour = Some(fx.vector(&c));
         s.colour_scale = Some(scale);
         s.line.colour = ColourSpec::Colourmapped;
         s.marker.shape = MarkerShape::Circle;
@@ -803,7 +803,7 @@ fn marker_edges_follow_the_line_width_only_when_the_series_draws_a_line() {
             s.marker.edge = ColourSpec::Rgba { colour: GREY };
             if let Some(colour) = line_colour {
                 s.line.colour = colour;
-                s.colour_data = Some(fx.vector(&[0.0, 1.0]));
+                s.colour = Some(fx.vector(&[0.0, 1.0]));
                 s.colour_scale = Some(scale);
             }
         });
@@ -851,7 +851,7 @@ fn an_empty_or_single_point_series_coloured_by_data_draws_no_line_and_at_most_it
         limits(&mut fx, ax, (0.0, 1.0), (0.0, 1.0));
         let scale = listed(&mut fx, vec![RED, BLUE]);
         let id = fx.series(ax, &x, &x, None, |s, fx| {
-            s.colour_data = Some(fx.vector(&c));
+            s.colour = Some(fx.vector(&c));
             s.colour_scale = Some(scale);
             s.line.colour = ColourSpec::Colourmapped;
             s.marker.shape = MarkerShape::Circle;
@@ -1017,7 +1017,7 @@ fn the_pieces_of_a_three_dimensional_gradient_carry_depths_interpolated_along_th
         &[a[1], b[1]],
         Some(&[a[2], b[2]]),
         |s, fx| {
-            s.colour_data = Some(fx.vector(&[0.0, 1.0]));
+            s.colour = Some(fx.vector(&[0.0, 1.0]));
             s.colour_scale = Some(scale);
             s.line.colour = ColourSpec::Colourmapped;
         },
@@ -1093,7 +1093,7 @@ fn a_decimated_gradient_joins_the_kept_points_in_the_colours_of_their_own_indice
     let ax = fx.axes2d(0, 0);
     let scale = listed(&mut fx, vec![RED, BLUE]);
     let id = fx.series(ax, &x, &y, None, |s, fx| {
-        s.colour_data = Some(fx.vector(&c));
+        s.colour = Some(fx.vector(&c));
         s.colour_scale = Some(scale);
         s.line.colour = ColourSpec::Colourmapped;
     });
@@ -1138,7 +1138,7 @@ fn a_decimated_line_coloured_per_segment_takes_the_colour_of_the_first_segment_i
     let ax = fx.axes2d(0, 0);
     let scale = listed(&mut fx, vec![RED, BLUE]);
     let id = fx.series(ax, &x, &y, None, |s, fx| {
-        s.colour_data = Some(fx.vector(&c));
+        s.colour = Some(fx.vector(&c));
         s.colour_scale = Some(scale);
         s.line.colour = ColourSpec::Colourmapped;
     });
@@ -1186,7 +1186,7 @@ fn decimated_markers_keep_the_colours_of_their_own_indices_with_or_without_a_lin
         let ax = fx.axes2d(0, 0);
         let scale = listed(&mut fx, vec![RED, BLUE]);
         let id = fx.series(ax, &x, &y, None, |s, fx| {
-            s.colour_data = Some(fx.vector(&c));
+            s.colour = Some(fx.vector(&c));
             s.colour_scale = Some(scale);
             s.line.colour = ColourSpec::Colourmapped;
             s.line.dash = dash;
@@ -1287,7 +1287,7 @@ fn automatic_series_take_the_colour_order_and_a_series_coloured_by_data_takes_no
         s.marker.shape = MarkerShape::Circle;
     });
     fx.series(ax, &[0.0, 1.0], &[0.6, 0.8], None, |s, fx| {
-        s.colour_data = Some(fx.vector(&[0.0, 1.0]));
+        s.colour = Some(fx.vector(&[0.0, 1.0]));
         s.colour_scale = Some(scale);
         s.line.colour = ColourSpec::Colourmapped;
     });

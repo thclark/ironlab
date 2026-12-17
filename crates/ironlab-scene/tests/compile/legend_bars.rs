@@ -189,7 +189,7 @@ fn bars_coloured_by_data_are_keyed_by_a_sweep_of_their_scale() {
         fx.bar(ax, &[0.0, 1.0], &[1.0, 2.0], |b, fx| {
             b.label = text("Mapped");
             b.face = ColourSpec::Colourmapped;
-            b.colour_data = Some(fx.vector(&[0.0, 1.0]));
+            b.colour = Some(fx.vector(&[0.0, 1.0]));
             b.colour_scale = Some(scale);
         });
     });

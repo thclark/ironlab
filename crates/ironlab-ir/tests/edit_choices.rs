@@ -733,7 +733,7 @@ fn the_choices_of_a_tagged_value_cover_every_variant_it_has() {
         vec![
             Value::PanelContent(PanelContent::Legend(PanelLegend::default())),
             Value::PanelContent(PanelContent::Colourbar(PanelColourbar {
-                scale: NodeId(7),
+                colour_scale: NodeId(7),
                 orientation: ColourbarOrientation::Horizontal,
                 ..PanelColourbar::default()
             })),
@@ -852,7 +852,7 @@ fn colourmap_indexed(figure: &Figure, node: NodeId, kind: NodeKind) -> Vec<&'sta
         // The outline of each cell takes the colour of its cell.
         NodeKind::Cells => vec!["edge.colour"],
         NodeKind::Bar => match figure.artist(node) {
-            Some((_, Artist::Bar(bar))) if bar.colour_data.is_some() => {
+            Some((_, Artist::Bar(bar))) if bar.colour.is_some() => {
                 vec!["face", "edge.colour"]
             }
             _ => vec![],
@@ -868,7 +868,7 @@ fn colourmap_indexed(figure: &Figure, node: NodeId, kind: NodeKind) -> Vec<&'sta
                     .find(|data| data.id == id)
                     .map(|data| data.array.len())
             };
-            match series.colour_data {
+            match series.colour {
                 None => vec![],
                 Some(colours) if length(colours) == length(series.x) => {
                     vec!["line.colour", "marker.face", "marker.edge"]
@@ -1058,7 +1058,7 @@ fn the_reason_names_what_the_property_lacks_and_where_the_colourmap_can_be_used(
             kind == NodeKind::Series
                 && matches!(
                     figure.artist(node),
-                    Some((_, Artist::Series(series))) if series.colour_data.is_none()
+                    Some((_, Artist::Series(series))) if series.colour.is_none()
                 )
         })
         .map(|(node, _)| node)
@@ -1103,7 +1103,7 @@ fn the_reason_names_what_the_property_lacks_and_where_the_colourmap_can_be_used(
             id,
             x,
             y: x,
-            colour_data: Some(colours),
+            colour: Some(colours),
             colour_scale: Some(scale),
             marker: MarkerStyle {
                 shape: MarkerShape::Circle,
@@ -1212,7 +1212,7 @@ fn a_series_with_colour_data_offers_a_colourmapped_line_and_markers() {
                 continue;
             };
             assert_eq!(kind, NodeKind::Series);
-            if series.colour_data.is_none() || series.colour_scale.is_none() {
+            if series.colour.is_none() || series.colour_scale.is_none() {
                 continue;
             }
             for at in ["line.colour", "marker.face", "marker.edge"] {

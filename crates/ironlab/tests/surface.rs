@@ -21,7 +21,7 @@ fn surf_defaults_to_colourmapped_faces_and_black_edges() {
             colour: Colour::BLACK
         }
     );
-    assert_eq!(s.c, None);
+    assert_eq!(s.colour, None);
     let stored = data(&fig, s.z);
     assert_eq!(stored.shape, vec![3, 4]);
     assert_eq!(stored.as_f64(), Some(z.values()));
@@ -97,7 +97,7 @@ fn surface_setters_map_to_ir_fields() {
         }
     );
     assert_eq!(s.edge_width_pt, 1.25);
-    let stored = data(&fig, s.c.expect("colour_data stores c"));
+    let stored = data(&fig, s.colour.expect("colour_data stores the colours"));
     assert_eq!(
         stored,
         &NdArray::from_shape(vec![3, 4], c.into_values()).unwrap()
@@ -134,7 +134,7 @@ fn surface_has_the_defaults_of_surf_and_leaves_a_2d_axes_two_dimensional() {
     assert_eq!(s.face, reference.face);
     assert_eq!(s.edge, reference.edge);
     assert_eq!(s.edge_width_pt, reference.edge_width_pt);
-    assert_eq!(s.c, None);
+    assert_eq!(s.colour, None);
     assert!(matches!(s.grid, Grid::Rectilinear { .. }));
     let stored = data(&fig, s.z);
     assert_eq!(stored.shape, vec![3, 4]);
@@ -213,7 +213,7 @@ fn surface_with_coordinate_matrices_and_flat_shading_stays_two_dimensional() {
     assert_eq!(data(&fig, y).as_f64(), Some(ys.values()));
     assert_eq!(s.edge, ColourSpec::None);
     assert_eq!(s.face, ColourSpec::Colourmapped);
-    assert!(s.c.is_some());
+    assert!(s.colour.is_some());
     assert!(!is_3d(parent(&fig, id)));
     let report = fig.validate();
     assert!(report.is_valid(), "{report:?}");

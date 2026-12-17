@@ -77,7 +77,7 @@ impl Default for Axes {
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize, JsonSchema)]
 pub struct InsideColourbar {
     /// The colour scale that the bar shows.
-    pub scale: NodeId,
+    pub colour_scale: NodeId,
     /// The edge of the plot area along which the bar lies, which also sets its orientation:
     /// horizontal along the south and north edges, vertical along the east and west edges.
     pub side: InsideColourbarSide,
@@ -92,7 +92,7 @@ impl Default for InsideColourbar {
     /// A bar along the south edge, four fifths of its length, naming the identifier 0.
     fn default() -> Self {
         Self {
-            scale: NodeId::default(),
+            colour_scale: NodeId::default(),
             side: InsideColourbarSide::South,
             length: 0.8,
             title_placement: ColourbarTitlePlacement::Along,

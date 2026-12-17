@@ -245,7 +245,7 @@ fn colourbar_panel(fx: &mut Fx, cell: Cell, scale: NodeId) -> NodeId {
         title: None,
         title_align: TitleAlign::Left,
         content: PanelContent::Colourbar(PanelColourbar {
-            scale,
+            colour_scale: scale,
             orientation: ColourbarOrientation::Vertical,
             ..PanelColourbar::default()
         }),
@@ -1779,7 +1779,7 @@ fn a_series_coloured_per_point_sweeps_its_line_and_colours_its_marker_where_it_s
         let scale = fx.colour_scale(red_to_blue());
         fx.series(ax, &[0.0, 1.0, 2.0], &[0.0, 1.0, 0.0], None, |s, fx| {
             s.label = text("Mapped");
-            s.colour_data = Some(fx.vector(&[0.0, 0.5, 1.0]));
+            s.colour = Some(fx.vector(&[0.0, 0.5, 1.0]));
             s.colour_scale = Some(scale);
             s.line.colour = ColourSpec::Colourmapped;
             s.marker.shape = MarkerShape::Circle;
@@ -1823,7 +1823,7 @@ fn a_series_coloured_per_segment_sweeps_its_whole_scale_and_not_its_data() {
         let scale = fx.colour_scale(red_to_blue());
         fx.series(ax, &[0.0, 1.0, 2.0], &[0.0, 1.0, 0.0], None, |s, fx| {
             s.label = text("Mapped");
-            s.colour_data = Some(fx.vector(&[0.4, 0.6]));
+            s.colour = Some(fx.vector(&[0.4, 0.6]));
             s.colour_scale = Some(scale);
             s.line.colour = ColourSpec::Colourmapped;
         });
@@ -1856,7 +1856,7 @@ fn a_series_of_markers_coloured_by_data_draws_a_row_of_markers_in_the_sweep() {
         let scale = fx.colour_scale(red_to_blue());
         fx.series(ax, &[0.0, 1.0, 2.0], &[0.0, 1.0, 0.0], None, |s, fx| {
             s.label = text("Mapped");
-            s.colour_data = Some(fx.vector(&[0.0, 0.5, 1.0]));
+            s.colour = Some(fx.vector(&[0.0, 0.5, 1.0]));
             s.colour_scale = Some(scale);
             s.line.dash = DashStyle::None;
             s.marker.shape = MarkerShape::Circle;

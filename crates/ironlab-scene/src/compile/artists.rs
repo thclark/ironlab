@@ -1536,8 +1536,8 @@ fn draw_quiver(
     let Some(stroke) = line_stroke(&style, colour) else {
         return;
     };
-    let head = if q.head_size.is_finite() && q.head_size >= 0.0 {
-        q.head_size
+    let head = if q.head_fraction.is_finite() && q.head_fraction >= 0.0 {
+        q.head_fraction
     } else {
         0.3
     };

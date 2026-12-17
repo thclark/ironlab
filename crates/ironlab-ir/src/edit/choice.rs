@@ -440,7 +440,7 @@ fn colourmapped_without_a_value_to_index_by(
         let Some((_, Artist::Bar(bar))) = figure.artist(node) else {
             return None;
         };
-        if bar.colour_data.is_none() {
+        if bar.colour.is_none() {
             return Some(COLOURMAPPED_BARS_WITHOUT_COLOUR_DATA);
         }
         return (!names_a_scale()).then_some(COLOURMAPPED_WITHOUT_A_SCALE);
@@ -486,7 +486,7 @@ fn series_colourmapped(
     if path.segments() == ["fill"] {
         return Some(COLOURMAPPED_SERIES_FILL);
     }
-    let Some(colours) = series.colour_data else {
+    let Some(colours) = series.colour else {
         return Some(COLOURMAPPED_WITHOUT_COLOUR_DATA);
     };
     if !names_a_scale {
@@ -564,7 +564,7 @@ fn colourbar_scale_that_the_figure_lacks(
 ) -> Option<&'static str> {
     match value {
         Value::PanelContent(PanelContent::Colourbar(colourbar))
-            if figure.colour_scale(colourbar.scale).is_none() =>
+            if figure.colour_scale(colourbar.colour_scale).is_none() =>
         {
             Some(NO_SUCH_COLOUR_SCALE)
         }
@@ -1000,7 +1000,7 @@ tagged_choices! {
         PanelContent::Colourbar(_) => "Colourbar" = PanelContent::Colourbar(match replacing {
             Some(Value::PanelContent(PanelContent::Colourbar(colourbar))) => *colourbar,
             _ => PanelColourbar {
-                scale: FALLBACK_SCALE,
+                colour_scale: FALLBACK_SCALE,
                 ..PanelColourbar::default()
             },
         });
@@ -1173,12 +1173,12 @@ tagged_choices! {
         StairsData::Samples { .. } => "At samples" = match replacing {
             Some(Value::StairsData(samples @ StairsData::Samples { .. })) => *samples,
             Some(Value::StairsData(StairsData::Edges { values, .. })) => StairsData::Samples {
-                x: FALLBACK_DATA,
+                positions: FALLBACK_DATA,
                 values: *values,
                 step: StepAt::default(),
             },
             _ => StairsData::Samples {
-                x: FALLBACK_DATA,
+                positions: FALLBACK_DATA,
                 values: FALLBACK_DATA,
                 step: StepAt::default(),
             },

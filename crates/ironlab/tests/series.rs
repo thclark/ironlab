@@ -125,7 +125,7 @@ fn a_scatter_joined_by_a_line_is_the_same_series_as_a_plot_with_markers() {
     let (a, b) = (series(&fig, joined), series(&fig, marked));
     assert_eq!(a.line, b.line);
     assert_eq!(a.marker, b.marker);
-    assert_eq!((a.size_data, a.colour_data), (b.size_data, b.colour_data));
+    assert_eq!((a.size_pt, a.colour), (b.size_pt, b.colour));
 }
 
 // PROMISE: each setter of the one handle writes its own field of the series, so that the merged handle cannot silently write the wrong field (for example the marker face writing the edge).
@@ -185,7 +185,7 @@ fn colour_data_stores_the_values_names_the_default_scale_and_colours_the_series(
         .id();
     let default = fig.axes(0, 0).colour_scale().id();
     let s = series(&fig, id);
-    let colours = s.colour_data.expect("the series has colour data");
+    let colours = s.colour.expect("the series has colour data");
     assert_eq!(data(&fig, colours), &NdArray::vector(vec![-1.0, 0.0, 1.0]));
     assert_eq!(s.colour_scale, Some(default));
     assert_eq!(s.line.colour, ColourSpec::Colourmapped);
@@ -208,7 +208,7 @@ fn size_data_stores_one_diameter_per_point_and_keeps_the_marker_size() {
         .size_data([2.0, 4.0, 8.0])
         .id();
     let s = series(&fig, id);
-    let sizes = s.size_data.expect("the series has size data");
+    let sizes = s.size_pt.expect("the series has size data");
     assert_eq!(data(&fig, sizes), &NdArray::vector(vec![2.0, 4.0, 8.0]));
     assert_eq!(s.marker.size_pt, 5.0);
     assert!(fig.validate().is_valid());
@@ -235,7 +235,7 @@ fn a_fixed_colour_set_after_colour_data_keeps_the_colour_data() {
         }
     );
     assert_eq!(s.marker.face, ColourSpec::Colourmapped);
-    let colours = s.colour_data.expect("the colour data is kept");
+    let colours = s.colour.expect("the colour data is kept");
     assert_eq!(data(&fig, colours), &NdArray::vector(vec![0.0, 1.0, 2.0]));
     assert_eq!(s.colour_scale, Some(default), "the scale is kept");
     assert_eq!(
@@ -260,11 +260,11 @@ fn replacing_size_or_colour_data_releases_the_array_it_replaced() {
         .id();
     let s = series(&fig, id);
     assert_eq!(
-        data(&fig, s.colour_data.unwrap()),
+        data(&fig, s.colour.unwrap()),
         &NdArray::vector(vec![5.0, 6.0])
     );
     assert_eq!(
-        data(&fig, s.size_data.unwrap()),
+        data(&fig, s.size_pt.unwrap()),
         &NdArray::vector(vec![3.0, 4.0])
     );
     assert_eq!(
@@ -293,7 +293,7 @@ fn colour_data_given_by_identifier_shares_the_array() {
         .scatter([0.0, 1.0, 2.0], [0.0, 0.0, 0.0])
         .colour_data(shared)
         .id();
-    assert_eq!(series(&fig, id).colour_data, Some(shared));
+    assert_eq!(series(&fig, id).colour, Some(shared));
     assert_eq!(
         fig.ir().data.len(),
         4,
@@ -344,7 +344,7 @@ fn reference_lines_are_series_in_axes_fraction_coordinates_with_a_fixed_colour()
         );
         assert_eq!(s.line.dash, DashStyle::Solid, "{name}");
         assert_eq!(s.marker.shape, MarkerShape::None, "{name}");
-        assert_eq!(s.colour_data, None, "{name}");
+        assert_eq!(s.colour, None, "{name}");
     }
     assert!(fig.validate().is_valid());
 }

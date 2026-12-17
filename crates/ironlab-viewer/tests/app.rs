@@ -1026,7 +1026,7 @@ fn figure_with_centred_colourbar() -> ironlab_ir::Figure {
             title: None,
             title_align: ironlab_ir::TitleAlign::Left,
             content: PanelContent::Colourbar(PanelColourbar {
-                scale: BAR_SCALE,
+                colour_scale: BAR_SCALE,
                 orientation: ColourbarOrientation::Vertical,
                 ..PanelColourbar::default()
             }),

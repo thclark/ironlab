@@ -74,14 +74,14 @@ pub struct Series {
     /// The diameter of each marker in points, one value per point, or `None` for markers
     /// that all take `marker.size_pt`. The marker size remains the size of the legend
     /// key.
-    pub size_data: Option<NodeId>,
+    pub size_pt: Option<NodeId>,
     /// The values that colour the series through its colour scale, or `None` for a
     /// series of fixed colours. With one value per point, each marker takes the colour of
     /// its point and each segment of a colourmapped line is a gradient between the colours
     /// of its two points. With one value per segment (one fewer than the points), each
     /// segment of the line takes the colour of its value and the markers take their own
     /// colours; this form is valid only when the series draws a line.
-    pub colour_data: Option<NodeId>,
+    pub colour: Option<NodeId>,
     /// The colour scale through which the colour data is mapped. A series with colour
     /// data must name one; a series without colour data maps nothing.
     pub colour_scale: Option<NodeId>,
@@ -144,8 +144,8 @@ impl Default for Series {
             z: None,
             line: LineStyle::default(),
             marker: MarkerStyle::default(),
-            size_data: None,
-            colour_data: None,
+            size_pt: None,
+            colour: None,
             colour_scale: None,
             x_coords: Coords::Data,
             y_coords: Coords::Data,
@@ -365,7 +365,7 @@ pub struct Quiver {
     /// The style of the arrow shafts and heads.
     pub line: LineStyle,
     /// The length of each arrow head as a fraction of its arrow's length.
-    pub head_size: f64,
+    pub head_fraction: f64,
 }
 
 impl Default for Quiver {
@@ -382,7 +382,7 @@ impl Default for Quiver {
             w: None,
             scale: QuiverScale::default(),
             line: LineStyle::default(),
-            head_size: 0.3,
+            head_fraction: 0.3,
         }
     }
 }
@@ -421,11 +421,11 @@ pub struct Surface {
     /// The grid on which the surface is sampled.
     pub grid: Grid,
     /// The field, a two-dimensional array of shape `[ny, nx]`: the height of every node in
-    /// a three-dimensional axes, and the colour data of every node unless `c` is given.
+    /// a three-dimensional axes, and the colour data of every node unless `colour` is given.
     pub z: NodeId,
     /// The colour data of every node, with the same shape as `z`; when absent the
     /// surface is coloured by `z`.
-    pub c: Option<NodeId>,
+    pub colour: Option<NodeId>,
     /// The colour of the faces.
     pub face: ColourSpec,
     /// The colour of the face edges.
@@ -479,7 +479,7 @@ impl Default for Surface {
             visible: true,
             grid: Grid::default(),
             z: NodeId::default(),
-            c: None,
+            colour: None,
             face: ColourSpec::Colourmapped,
             edge: ColourSpec::Rgba {
                 colour: Colour::BLACK,
@@ -799,7 +799,7 @@ pub struct Bar {
     pub face: ColourSpec,
     /// The values that colour the bars through their colour scale, one per bar, or `None`
     /// for bars of fixed colours.
-    pub colour_data: Option<NodeId>,
+    pub colour: Option<NodeId>,
     /// The colour scale through which the colour data is mapped. Bars with colour data
     /// must name one; bars without colour data map nothing.
     pub colour_scale: Option<NodeId>,
@@ -853,7 +853,7 @@ impl Default for Bar {
             width: BarWidth::default(),
             offset: BarOffset::default(),
             face: ColourSpec::Auto,
-            colour_data: None,
+            colour: None,
             colour_scale: None,
             edge: LineStyle {
                 colour: ColourSpec::Rgba {
@@ -1160,7 +1160,7 @@ pub enum StairsData {
     Samples {
         /// The positions of the samples along the category axis, one per value: finite
         /// and strictly monotonic, increasing or decreasing.
-        x: NodeId,
+        positions: NodeId,
         /// The value at each sample.
         values: NodeId,
         /// Where each step occurs relative to its samples.
@@ -1192,7 +1192,7 @@ impl StairsData {
     pub fn positions(self) -> NodeId {
         match self {
             StairsData::Edges { edges, .. } => edges,
-            StairsData::Samples { x, .. } => x,
+            StairsData::Samples { positions, .. } => positions,
         }
     }
 }

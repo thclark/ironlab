@@ -362,13 +362,13 @@ fn arrange(
 ///   range of the numbers mapped through each colour scale (see **Colour scales**); the components of true-colour
 ///   images are not such numbers.
 /// - **Surface colour.** A colourmapped face takes the colour its scale gives the mean of its four corner colour
-///   values (`c` when present, otherwise `z`), except through an indexed or categorical scale, where it takes the
+///   values (`colour` when present, otherwise `z`), except through an indexed or categorical scale, where it takes the
 ///   value of its first corner (lower `i`, lower `j`), because the mean of indices is not an index. A face with a NaN
 ///   corner is not drawn.
 /// - **Surfaces in 2D axes.** A surface is drawn in either projection. A 2D axes shows it from directly above, as a
 ///   pseudocolour plot: the grid alone places the faces through the x and y axis maps, so that the field `z` positions
 ///   nothing, reaches no axis limit and is not subject to the scale of the z axis, while it still colours the faces
-///   unless `c` is given. The faces are painted where the surface stands in the artist order and are clipped to the
+///   unless `colour` is given. The faces are painted where the surface stands in the artist order and are clipped to the
 ///   plot rectangle. A grid of `ny × nx` nodes draws `(ny − 1) × (nx − 1)` faces, so a surface or contour whose
 ///   field has no rows or no columns, or a single row or a single column of nodes, has no face and is skipped with
 ///   one warning naming it, in either projection; a series or quiver of no points is skipped the same way.

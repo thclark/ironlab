@@ -245,7 +245,7 @@ fn figure() -> Figure {
                 title: None,
                 title_align: ironlab_ir::TitleAlign::Left,
                 content: PanelContent::Colourbar(PanelColourbar {
-                    scale: AUTO,
+                    colour_scale: AUTO,
                     orientation: ColourbarOrientation::Vertical,
                     ..PanelColourbar::default()
                 }),
@@ -717,7 +717,7 @@ impl WithEdges for ColourbarHit {
 fn an_inside_bar_and_its_box_hide_the_image_beneath_them() {
     let mut figure = figure();
     figure.axes[0].colourbar = Some(InsideColourbar {
-        scale: AUTO,
+        colour_scale: AUTO,
         side: InsideColourbarSide::East,
         length: 0.8,
         ..InsideColourbar::default()
@@ -1166,7 +1166,7 @@ fn after_a_gesture_every_bar_of_the_scale_shows_the_new_limits() {
     let mut figure = figure();
     figure.layout.col_weights = vec![TrackSize::Weight(1.0), TrackSize::Fit, TrackSize::Fit];
     figure.axes[0].colourbar = Some(InsideColourbar {
-        scale: AUTO,
+        colour_scale: AUTO,
         side: InsideColourbarSide::West,
         length: 0.8,
         ..InsideColourbar::default()

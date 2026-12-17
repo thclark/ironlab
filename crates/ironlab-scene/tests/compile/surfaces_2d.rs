@@ -234,7 +234,7 @@ fn colour_data_replaces_the_field_for_face_colours_and_colour_limits() {
         .collect();
     let limits = range(values.iter().copied());
     let c = fx.matrix(Y.len(), X.len(), values);
-    let surface = fx.surface(ax, &X, &Y, field, |s| s.c = Some(c));
+    let surface = fx.surface(ax, &X, &Y, field, |s| s.colour = Some(c));
     let scene = compile_figure(&fx.build());
     let faces = faces(&scene, ax, surface);
     assert_eq!(faces.len(), 6);
@@ -271,7 +271,7 @@ fn a_missing_node_removes_exactly_the_faces_that_touch_it() {
                 x + y
             }
         },
-        |s| s.c = Some(c),
+        |s| s.colour = Some(c),
     );
     let scene = compile_figure(&fx.build());
     let mut drawn: Vec<(usize, usize)> = faces(&scene, ax, surface)

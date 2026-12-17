@@ -283,7 +283,11 @@ impl AxesMut<'_> {
     ) -> StairsMut<'_> {
         let x = x.into().store(self.fig);
         let values = values.into().store(self.fig);
-        self.add_stairs(StairsData::Samples { x, values, step })
+        self.add_stairs(StairsData::Samples {
+            positions: x,
+            values,
+            step,
+        })
     }
 
     // Histograms.
@@ -1628,7 +1632,7 @@ impl AxesMut<'_> {
         let axes = self.axes();
         let kept = axes.colourbar.unwrap_or_default();
         axes.colourbar = Some(InsideColourbar {
-            scale,
+            colour_scale: scale,
             side,
             ..kept
         });

@@ -1494,7 +1494,7 @@ fn automatic_colour_limits_of_a_mapped_image_are_the_union_with_the_other_colour
         let image = fx.imagesc(ax, vec![1, 3], vec![0.0, 0.5, 1.0], xy(None, None), |_| {});
         if with_scatter {
             fx.scatter(ax, &[0.0, 1.0, 2.0], &[0.0, 0.0, 0.0], None, |s, fx| {
-                s.colour_data = Some(fx.vector(&[0.0, 1.5, 3.0]));
+                s.colour = Some(fx.vector(&[0.0, 1.5, 3.0]));
                 s.line.colour = ColourSpec::Colourmapped;
             });
         }

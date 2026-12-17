@@ -1458,7 +1458,7 @@ pub(super) fn prepare_panel<'a>(
     scales: &'a ColourScales<'a>,
 ) -> Option<Colourbar<'a>> {
     let owner = ColourbarOwner::Panel(panel.id);
-    let scale = usable(ctx, panel.id, colourbar.scale, scales)?;
+    let scale = usable(ctx, panel.id, colourbar.colour_scale, scales)?;
     let vertical = colourbar.orientation == ColourbarOrientation::Vertical;
     let mut bar = Colourbar::new(
         ctx,
@@ -1514,7 +1514,7 @@ pub(super) fn draw_inside(
     let Some(colourbar) = axes.colourbar else {
         return;
     };
-    let Some(scale) = usable(ctx, axes.id, colourbar.scale, scales) else {
+    let Some(scale) = usable(ctx, axes.id, colourbar.colour_scale, scales) else {
         return;
     };
     let side = colourbar.side;

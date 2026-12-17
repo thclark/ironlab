@@ -15,9 +15,9 @@
 //!     pub z: Option<NodeId>,
 //!     pub line: LineStyle,               // dash None or colour None: no line is drawn
 //!     pub marker: MarkerStyle,           // shape None: no marker is drawn
-//!     pub size_data: Option<NodeId>,     // the diameter of each marker in points, n values
-//!     pub colour_data: Option<NodeId>,    // n values (per point) or n − 1 (per segment)
-//!     pub colour_scale: Option<NodeId>,   // required when colour_data is set
+//!     pub size_pt: Option<NodeId>,     // the diameter of each marker in points, n values
+//!     pub colour: Option<NodeId>,    // n values (per point) or n − 1 (per segment)
+//!     pub colour_scale: Option<NodeId>,   // required when colour is set
 //!     pub x_coords: Coords,
 //!     pub y_coords: Coords,
 //!     pub clip: bool,
@@ -37,16 +37,16 @@
 //!   `scatter` sets its own defaults over it.
 //! - `line.colour` is the colour of the series, which an automatic marker face or edge
 //!   follows, as a line's automatic marker edge follows its line today.
-//! - `colour_data` must hold n values (one per point) or n − 1 values (one per segment), where
+//! - `colour` must hold n values (one per point) or n − 1 values (one per segment), where
 //!   n is the number of points. n − 1 values are refused when the series draws no line, which
 //!   is when its dash is `None` or its line colour is `None`; that refusal, and every other
-//!   length, is `IssueKind::ShapeMismatch` against the series. `size_data` must hold exactly
+//!   length, is `IssueKind::ShapeMismatch` against the series. `size_pt` must hold exactly
 //!   n values.
-//! - A series whose `colour_data` is set maps it, so `Artist::colour_mapping` returns its colour
+//! - A series whose `colour` is set maps it, so `Artist::colour_mapping` returns its colour
 //!   data and scale, and it must name a scale (`MissingColourScale`) whatever its colour
 //!   specifications. A series without colour data maps nothing, even when it names a scale.
 //!   Any kind of scale is accepted.
-//! - The registry lists `size_data`, `colour_data` and `colour_scale` as optional node
+//! - The registry lists `size_pt`, `colour` and `colour_scale` as optional node
 //!   identifiers, and no longer lists `size` or `colour`. A colourmapped colour is available at
 //!   `line.colour`, `marker.face` and `marker.edge` exactly when the series has colour data and
 //!   names a colour scale of the figure.
@@ -108,7 +108,7 @@ fn figure_with(n: usize, edit: impl FnOnce(&mut Series, &mut FigureBuilder)) -> 
 /// line and circle markers unless `edit` says otherwise.
 fn coloured(n: usize, colours: usize, edit: impl FnOnce(&mut Series)) -> (Figure, NodeId) {
     figure_with(n, |s, b| {
-        s.colour_data = Some(b.vector(&count(colours)));
+        s.colour = Some(b.vector(&count(colours)));
         s.colour_scale = Some(viridis(b));
         s.line.colour = ColourSpec::Colourmapped;
         s.marker.shape = MarkerShape::Circle;
@@ -144,8 +144,8 @@ fn the_default_series_is_a_solid_automatic_line_without_markers_data_or_scale() 
     assert_eq!(s.line.colour, ColourSpec::Auto);
     assert_eq!(s.marker, MarkerStyle::default());
     assert_eq!(s.marker.shape, MarkerShape::None);
-    assert_eq!(s.size_data, None);
-    assert_eq!(s.colour_data, None);
+    assert_eq!(s.size_pt, None);
+    assert_eq!(s.colour, None);
     assert_eq!(s.colour_scale, None);
     assert_eq!(s.x_coords, Coords::Data);
     assert_eq!(s.y_coords, Coords::Data);
@@ -199,8 +199,8 @@ fn a_series_with_every_property_set_or_absent_round_trips_through_json_and_proto
                 face: ColourSpec::Rgba { colour: GREEN },
                 edge: ColourSpec::None,
             },
-            size_data: Some(sizes),
-            colour_data: Some(classes),
+            size_pt: Some(sizes),
+            colour: Some(classes),
             colour_scale: Some(scale),
             ..Series::default()
         }),
@@ -240,17 +240,17 @@ fn the_json_form_of_a_series_is_tagged_series_and_names_its_data_and_scale_direc
         sizes = b.vector(&[1.0, 2.0, 3.0]);
         colours = b.vector(&[0.0, 1.0, 2.0]);
         scale = viridis(b);
-        s.size_data = Some(sizes);
-        s.colour_data = Some(colours);
+        s.size_pt = Some(sizes);
+        s.colour = Some(colours);
         s.colour_scale = Some(scale);
     });
     let value: JsonValue = serde_json::from_str(&fig.to_json()).unwrap();
     let artist = &value["axes"][0]["artists"][0];
     assert_eq!(artist["type"], json!("series"));
-    assert_eq!(artist["size_data"], json!(sizes.0));
-    assert_eq!(artist["colour_data"], json!(colours.0));
+    assert_eq!(artist["size_pt"], json!(sizes.0));
+    assert_eq!(artist["colour"], json!(colours.0));
     assert_eq!(artist["colour_scale"], json!(scale.0));
-    for gone in ["size", "colour"] {
+    for gone in ["size", "size_data", "colour_data"] {
         assert!(
             artist.get(gone).is_none(),
             "a series has no `{gone}` property: {artist}"
@@ -361,7 +361,7 @@ fn size_data_must_hold_exactly_one_value_per_point() {
     let sized = |sizes: usize| {
         figure_with(4, |s, b| {
             s.marker.shape = MarkerShape::Circle;
-            s.size_data = Some(b.vector(&vec![4.0; sizes]));
+            s.size_pt = Some(b.vector(&vec![4.0; sizes]));
         })
     };
     let (fig, _) = sized(4);
@@ -418,7 +418,7 @@ fn a_series_with_colour_data_maps_its_colour_data_through_its_scale() {
             artist.colour_mapping(),
             Some(ColourMapping {
                 colour_scale: s.colour_scale,
-                values: s.colour_data.unwrap(),
+                values: s.colour.unwrap(),
             }),
             "{colours} values"
         );
@@ -435,7 +435,7 @@ fn a_series_accepts_every_kind_of_scale() {
         categorical(vec![RED, GREEN, BLUE], OutOfRange::Strict),
     ] {
         let (fig, _) = figure_with(3, |s, b| {
-            s.colour_data = Some(b.vector(&[0.0, 1.0, 2.0]));
+            s.colour = Some(b.vector(&[0.0, 1.0, 2.0]));
             s.colour_scale = Some(b.colour_scale(kind.clone()));
             s.marker.shape = MarkerShape::Circle;
             s.marker.edge = ColourSpec::Colourmapped;
@@ -449,7 +449,7 @@ fn a_series_accepts_every_kind_of_scale() {
 fn colour_data_outside_a_strict_indexed_scale_is_value_out_of_range_per_point_or_per_segment() {
     for (n, colours) in [(3, vec![0.0, 0.5, 2.0]), (3, vec![0.0, 3.0])] {
         let (fig, id) = figure_with(n, |s, b| {
-            s.colour_data = Some(b.vector(&colours));
+            s.colour = Some(b.vector(&colours));
             s.colour_scale =
                 Some(b.colour_scale(indexed(vec![RED, GREEN, BLUE], OutOfRange::Strict)));
             s.line.colour = ColourSpec::Colourmapped;
@@ -465,10 +465,10 @@ fn colour_data_outside_a_strict_indexed_scale_is_value_out_of_range_per_point_or
 // Why: the size and colour data are references like the coordinates, so a reference to a missing node, to a node of another kind or to 8-bit values must be refused as it is for x and y.
 #[test]
 fn size_and_colour_data_are_checked_as_references_to_floating_point_data_arrays() {
-    for which in ["size_data", "colour_data"] {
+    for which in ["size_pt", "colour"] {
         let point = |s: &mut Series, target: NodeId| match which {
-            "size_data" => s.size_data = Some(target),
-            _ => s.colour_data = Some(target),
+            "size_pt" => s.size_pt = Some(target),
+            _ => s.colour = Some(target),
         };
         let (fig, id) = coloured(3, 3, |s| point(s, NodeId(9_999)));
         assert!(
@@ -488,7 +488,7 @@ fn size_and_colour_data_are_checked_as_references_to_floating_point_data_arrays(
         let (fig, id) = figure_with(3, |s, b| {
             let bytes = b.bytes(vec![3], vec![1, 2, 3]);
             s.colour_scale = Some(viridis(b));
-            s.colour_data = Some(b.vector(&[0.0, 1.0, 2.0]));
+            s.colour = Some(b.vector(&[0.0, 1.0, 2.0]));
             point(s, bytes);
         });
         assert!(
@@ -501,7 +501,7 @@ fn size_and_colour_data_are_checked_as_references_to_floating_point_data_arrays(
 // Why: an array a series uses through its size or colour data is in use, so it must not be warned of as unused data.
 #[test]
 fn size_and_colour_data_count_as_used() {
-    let (fig, _) = coloured(3, 3, |s| s.size_data = s.colour_data);
+    let (fig, _) = coloured(3, 3, |s| s.size_pt = s.colour);
     let report = fig.validate();
     assert!(
         !kinds(&report.warnings).contains(&IssueKind::UnusedData),
@@ -525,7 +525,7 @@ fn hidden_series_and_values_per_segment_contribute_to_automatic_colour_limits() 
             id: shown,
             x: points,
             y: points,
-            colour_data: Some(per_point),
+            colour: Some(per_point),
             colour_scale: Some(scale),
             ..Series::default()
         }),
@@ -537,7 +537,7 @@ fn hidden_series_and_values_per_segment_contribute_to_automatic_colour_limits() 
             visible: false,
             x: points,
             y: points,
-            colour_data: Some(per_segment),
+            colour: Some(per_segment),
             colour_scale: Some(scale),
             ..Series::default()
         }),
@@ -610,8 +610,8 @@ fn the_registry_lists_the_properties_of_a_series() {
         "marker.size_pt",
         "marker.face",
         "marker.edge",
-        "size_data",
-        "colour_data",
+        "size_pt",
+        "colour",
         "colour_scale",
         "x_coords",
         "y_coords",
@@ -622,13 +622,13 @@ fn the_registry_lists_the_properties_of_a_series() {
             "the registry lacks {expected}: {listed:?}"
         );
     }
-    for gone in ["id", "size", "colour"] {
+    for gone in ["id", "size", "size_data", "colour_data"] {
         assert!(
             !listed.contains(&gone.to_owned()),
             "{gone} is not a settable property of a series: {listed:?}"
         );
     }
-    for reference in ["size_data", "colour_data", "colour_scale", "z"] {
+    for reference in ["size_pt", "colour", "colour_scale", "z"] {
         let property = properties(NodeKind::Series)
             .into_iter()
             .find(|p| p.path.to_string() == reference)
@@ -651,8 +651,8 @@ fn colour_and_size_data_are_set_and_unset_by_path_and_undone() {
     let (edited, inverse) = applied(
         &fig,
         &tx([
-            set(id, "colour_data", Value::NodeId(colours)),
-            set(id, "size_data", Value::NodeId(colours)),
+            set(id, "colour", Value::NodeId(colours)),
+            set(id, "size_pt", Value::NodeId(colours)),
             set(id, "colour_scale", Value::NodeId(scale)),
             set(
                 id,
@@ -663,8 +663,8 @@ fn colour_and_size_data_are_set_and_unset_by_path_and_undone() {
     )
     .unwrap();
     let s = series_of(&edited, id);
-    assert_eq!(s.colour_data, Some(colours));
-    assert_eq!(s.size_data, Some(colours));
+    assert_eq!(s.colour, Some(colours));
+    assert_eq!(s.size_pt, Some(colours));
     assert_eq!(s.colour_scale, Some(scale));
     assert_eq!(edited.validate().errors, vec![]);
     assert_eq!(applied(&edited, &inverse).unwrap().0, fig, "undo");
@@ -672,14 +672,14 @@ fn colour_and_size_data_are_set_and_unset_by_path_and_undone() {
     let (cleared, _) = applied(
         &edited,
         &tx([
-            set(id, "colour_data", Value::Unset),
-            set(id, "size_data", Value::Unset),
+            set(id, "colour", Value::Unset),
+            set(id, "size_pt", Value::Unset),
         ]),
     )
     .unwrap();
-    assert_eq!(series_of(&cleared, id).colour_data, None);
-    assert_eq!(series_of(&cleared, id).size_data, None);
-    assert_eq!(cleared.get(id, &path("colour_data")).unwrap(), Value::Unset);
+    assert_eq!(series_of(&cleared, id).colour, None);
+    assert_eq!(series_of(&cleared, id).size_pt, None);
+    assert_eq!(cleared.get(id, &path("colour")).unwrap(), Value::Unset);
 }
 
 /// Returns why a colourmapped colour is unavailable at a property of a node, or `None` when

@@ -726,9 +726,9 @@ ir_node! {
             "The style of the line through the points, whose colour is the colour of the series; a dash or a colour of none draws no line.";
         plain "marker" => marker: MarkerStyle =
             "The style of the markers at the points; a shape of none draws no markers.";
-        optional "size_data" => size_data: NodeId =
+        optional "size_pt" => size_pt: NodeId =
             "The diameter of each marker in points, one value per point; when absent every marker takes the marker size, which is always the size of the legend key.";
-        optional "colour_data" => colour_data: NodeId =
+        optional "colour" => colour: NodeId =
             "The values that colour the series through its colour scale: one per point, which colours the markers and draws each segment as a gradient, or one per segment, which colours each segment of the line.";
         optional "colour_scale" => colour_scale: NodeId =
             "The colour scale through which the colour data is mapped; a series with colour data must name one.";
@@ -784,7 +784,7 @@ ir_node! {
         plain "scale" => scale: QuiverScale =
             "How vector lengths are scaled into arrow lengths.";
         plain "line" => line: LineStyle = "The style of the arrow shafts and heads.";
-        plain "head_size" => head_size: f64 =
+        plain "head_fraction" => head_fraction: f64 =
             "The length of each arrow head as a fraction of its arrow's length.";
     }
 
@@ -795,7 +795,7 @@ ir_node! {
         plain "grid" => grid: Grid = "The grid on which the surface is sampled.";
         plain "z" => z: NodeId =
             "The field, a two-dimensional array of shape [ny, nx]: the height of every node in a three-dimensional axes, and the colour data of every node unless c is given.";
-        optional "c" => c: NodeId =
+        optional "colour" => colour: NodeId =
             "The colour data of every node, with the same shape as the field; when absent the surface is coloured by its field.";
         plain "face" => face: ColourSpec = "The colour of the faces.";
         plain "edge" => edge: ColourSpec = "The colour of the face edges.";
@@ -856,7 +856,7 @@ ir_node! {
             "How far the centre of each bar lies from its position along the category axis: a multiple of the width of the bar, or a distance in data units.";
         plain "face" => face: ColourSpec =
             "The colour of the bars: automatic for the next colour of the colour order, a fixed colour, none, or colourmapped, which gives each bar the colour of its value of the colour data through the colour scale.";
-        optional "colour_data" => colour_data: NodeId =
+        optional "colour" => colour: NodeId =
             "The values that colour the bars through their colour scale, one per bar; when absent the bars take fixed colours.";
         optional "colour_scale" => colour_scale: NodeId =
             "The colour scale through which the colour data is mapped; bars with colour data must name one.";
@@ -1016,7 +1016,7 @@ ir_value! {
     }
 
     PanelColourbar as PanelColourbar {
-        plain "scale" => scale: NodeId = "The colour scale that the colourbar shows.";
+        plain "colour_scale" => colour_scale: NodeId = "The colour scale that the colourbar shows.";
         plain "orientation" => orientation: ColourbarOrientation =
             "Whether the bar stands upright, with low values at the bottom, or lies flat, with low values at the left.";
         optional "length" => length: f64 =
@@ -1026,7 +1026,7 @@ ir_value! {
     }
 
     InsideColourbar as InsideColourbar {
-        plain "scale" => scale: NodeId = "The colour scale that the colourbar shows.";
+        plain "colour_scale" => colour_scale: NodeId = "The colour scale that the colourbar shows.";
         plain "side" => side: InsideColourbarSide =
             "The edge of the plot area along which the bar lies, which also sets whether it lies flat or stands upright.";
         plain "length" => length: f64 =
@@ -1238,7 +1238,7 @@ ir_tagged! {
             plain "values" => values: NodeId = "The value of each step.";
         }
         Samples {
-            plain "x" => x: NodeId =
+            plain "positions" => positions: NodeId =
                 "The positions of the samples along the category axis, one per value; finite and strictly monotonic.";
             plain "values" => values: NodeId = "The value at each sample.";
             plain "step" => step: StepAt =

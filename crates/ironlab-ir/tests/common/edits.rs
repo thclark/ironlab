@@ -698,18 +698,20 @@ pub fn perturb(value: &Value) -> Value {
         // samples must be, and an invalid perturbation is refused like any other.
         Value::StairsData(StairsData::Edges { values, .. }) => {
             Value::StairsData(StairsData::Samples {
-                x: *values,
+                positions: *values,
                 values: *values,
                 step: StepAt::Post,
             })
         }
-        Value::StairsData(StairsData::Samples { x, values, step }) => {
-            Value::StairsData(StairsData::Samples {
-                x: *x,
-                values: *values,
-                step: next_step(*step),
-            })
-        }
+        Value::StairsData(StairsData::Samples {
+            positions: x,
+            values,
+            step,
+        }) => Value::StairsData(StairsData::Samples {
+            positions: *x,
+            values: *values,
+            step: next_step(*step),
+        }),
         Value::StepAt(step) => Value::StepAt(next_step(*step)),
         // Unit edges fit any number of cells, so explicit edges become unit edges; there is
         // no array to give unit edges, which are left as they are.
@@ -1357,14 +1359,14 @@ pub fn sample_values() -> Vec<Value> {
             values: vec![-2.0, 0.0, 2.5],
         }),
         Value::PanelColourbar(PanelColourbar {
-            scale: NodeId((1 << 53) + 11),
+            colour_scale: NodeId((1 << 53) + 11),
             orientation: ColourbarOrientation::Horizontal,
             length: Some(0.25),
             title_placement: ColourbarTitlePlacement::Above,
         }),
         Value::ColourbarOrientation(ColourbarOrientation::Horizontal),
         Value::InsideColourbar(InsideColourbar {
-            scale: NodeId(12),
+            colour_scale: NodeId(12),
             side: InsideColourbarSide::West,
             length: 0.625,
             title_placement: ColourbarTitlePlacement::Above,
@@ -1385,7 +1387,7 @@ pub fn sample_values() -> Vec<Value> {
             excluded_out_of_range: (1 << 53) + 19,
         }),
         Value::StairsData(StairsData::Samples {
-            x: NodeId(5),
+            positions: NodeId(5),
             values: NodeId((1 << 53) + 15),
             step: StepAt::Mid,
         }),

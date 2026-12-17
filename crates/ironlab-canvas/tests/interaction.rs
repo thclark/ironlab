@@ -2259,7 +2259,7 @@ fn a_datatip_on_a_series_coloured_by_data_reports_the_colour_value_of_its_point(
             vec![0.0, 1.0, 2.0],
             vec![0.0, 1.0, 0.0],
             Series {
-                colour_data: Some(array_id(2)),
+                colour: Some(array_id(2)),
                 colour_scale: Some(NodeId(90)),
                 line: ironlab_ir::LineStyle {
                     colour: ironlab_ir::ColourSpec::Colourmapped,
