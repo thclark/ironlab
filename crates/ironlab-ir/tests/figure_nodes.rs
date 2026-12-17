@@ -1006,14 +1006,11 @@ fn the_json_form_of_node_and_data_edits_is_documented() {
                         "title_align": "left",
                         "content": {
                             "type": "legend",
-                            "value": {
-                                "boxed": true,
+                            "boxed": true,
                                 "layout": {
                                     "columns": { "type": "auto" },
                                     "order": "column_major"
-                                }
-                            }
-                        }
+                                }}
                     }
                 }
             },

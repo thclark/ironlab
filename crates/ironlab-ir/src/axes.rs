@@ -4,6 +4,7 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use crate::artist::Artist;
+use crate::flat;
 use crate::ids::NodeId;
 use crate::layout::Cell;
 use crate::legend::Legend;
@@ -122,7 +123,7 @@ pub enum InsideColourbarSide {
 /// On a logarithmic axis the data unit is one decade, so `Equal` on log–log axes draws a
 /// decade of x and a decade of y at the same length. A 2D axes uses the ratio of y alone.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
-#[serde(tag = "type", content = "value", rename_all = "snake_case")]
+#[serde(tag = "type", rename_all = "snake_case")]
 pub enum Aspect {
     /// The plot area, or the box of a 3D axes, keeps its own shape and the limits are those
     /// of the data, whatever the ratio of their lengths.
@@ -339,7 +340,7 @@ pub struct SphericalView {
 
 /// The data units of an angle.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
-#[serde(tag = "type", content = "value", rename_all = "snake_case")]
+#[serde(tag = "type", rename_all = "snake_case")]
 pub enum AngleUnits {
     /// 360 to a turn; tick labels carry a degree sign.
     #[default]
@@ -348,6 +349,8 @@ pub enum AngleUnits {
     Radians,
     /// The given number to a turn, which is finite and positive: for example the number of
     /// categories of a radar chart, 24 hours or 12 months.
+    #[serde(with = "flat::per_turn")]
+    #[schemars(with = "flat::per_turn::Property<f64>")]
     PerTurn(f64),
 }
 
@@ -524,7 +527,7 @@ fn is_level(angle: &f64) -> bool {
 /// Ticks never change the limits of an axis: automatic limits are computed as they are
 /// for automatic ticks, and a tick that lies outside the limits is not drawn.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
-#[serde(tag = "type", content = "value", rename_all = "snake_case")]
+#[serde(tag = "type", rename_all = "snake_case")]
 pub enum Ticks {
     /// The ticks are chosen at round values from the limits and the length of the axis.
     #[default]
@@ -539,12 +542,14 @@ pub enum Ticks {
     },
     /// A tick at each of the given values that lies within the limits; every value is
     /// finite, and positive on a logarithmic axis.
+    #[serde(with = "flat::values")]
+    #[schemars(with = "flat::values::Property<Vec<f64>>")]
     Values(Vec<f64>),
 }
 
 /// What is written at the major ticks of an axis.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
-#[serde(tag = "type", content = "value", rename_all = "snake_case")]
+#[serde(tag = "type", rename_all = "snake_case")]
 pub enum TickLabels {
     /// Each tick is labelled with its value, formatted for the scale of the axis.
     #[default]
@@ -553,6 +558,8 @@ pub enum TickLabels {
     Hidden,
     /// Each tick is labelled with the text at the same position in the list. Valid only
     /// with [`Ticks::Values`] holding as many values as there are texts.
+    #[serde(with = "flat::labels")]
+    #[schemars(with = "flat::labels::Property<Vec<Text>>")]
     Text(Vec<Text>),
 }
 

@@ -554,7 +554,7 @@ fn image_artists_are_written_in_the_documented_json_form() {
     let scales = &value["colour_scales"];
     let category = |policy: Value, show_key: bool, label: Value| json!({"policy": policy, "show_key": show_key, "label": label});
     assert_eq!(
-        scales[0]["kind"]["value"]["outside"],
+        scales[0]["kind"]["outside"],
         category(json!({"type": "strict"}), false, Value::Null)
     );
     assert_eq!(
@@ -562,11 +562,11 @@ fn image_artists_are_written_in_the_documented_json_form() {
         category(json!({"type": "transparent"}), false, Value::Null)
     );
     assert_eq!(
-        scales[1]["kind"]["value"]["below"],
+        scales[1]["kind"]["below"],
         category(json!({"type": "transparent"}), false, Value::Null)
     );
     assert_eq!(
-        scales[1]["kind"]["value"]["above"],
+        scales[1]["kind"]["above"],
         category(
             json!({"type": "clamp"}),
             true,
@@ -646,8 +646,8 @@ fn image_artists_default_to_visible_unnamed_on_the_floor_with_transparent_polici
     let scale = &value["colour_scales"][0];
     assert_eq!(scale["non_finite"], category("transparent"));
     assert_eq!(scale["kind"]["type"], "continuous");
-    assert_eq!(scale["kind"]["value"]["below"], category("clamp"));
-    assert_eq!(scale["kind"]["value"]["above"], category("clamp"));
+    assert_eq!(scale["kind"]["below"], category("clamp"));
+    assert_eq!(scale["kind"]["above"], category("clamp"));
 }
 
 // Why: the kitchen-sink figure places each image kind on some planes with some
@@ -812,12 +812,12 @@ fn legends_panels_and_layout_weights_are_written_in_the_documented_json_form() {
         json!({
             "rows": 2,
             "cols": 1,
-            "row_weights": [{ "type": "weight", "value": 1.0 }, { "type": "fit" }]
+            "row_weights": [{ "type": "weight", "weight": 1.0 }, { "type": "fit" }]
         })
     );
     assert_eq!(
         value["axes"][0]["legend"],
-        json!({ "type": "panel", "value": 9 })
+        json!({ "type": "panel", "panel": 9 })
     );
     assert_eq!(
         value["panels"],
@@ -829,11 +829,8 @@ fn legends_panels_and_layout_weights_are_written_in_the_documented_json_form() {
             "title_align": "left",
             "content": {
                 "type": "legend",
-                "value": {
-                    "boxed": true,
-                    "layout": { "columns": { "type": "auto" }, "order": "column_major" }
-                }
-            }
+                "boxed": true,
+                    "layout": { "columns": { "type": "auto" }, "order": "column_major" }}
         }])
     );
     assert_eq!(Figure::from_json(&value.to_string()).unwrap(), fig);
@@ -852,12 +849,9 @@ fn legends_panels_and_layout_weights_are_written_in_the_documented_json_form() {
         value["axes"][0]["legend"],
         json!({
             "type": "inside",
-            "value": {
-                "location": "south_west",
+            "location": "south_west",
                 "boxed": false,
-                "layout": { "columns": { "type": "count", "value": 2 }, "order": "row_major" }
-            }
-        })
+                "layout": { "columns": { "type": "count", "count": 2 }, "order": "row_major" }})
     );
     assert_eq!(Figure::from_json(&value.to_string()).unwrap(), fig);
 }
@@ -896,12 +890,11 @@ fn explicit_legend_entries_are_written_in_the_documented_json_form() {
         LegendItem::custom(LegendSample::swatch(orange), Text::new("$x_s$")),
     ];
     let items_json = json!([
-        { "content": { "type": "artist", "value": line.0 }, "full_row": true },
+        { "content": { "type": "artist", "artist": line.0 }, "full_row": true },
         {
             "content": {
                 "type": "custom",
-                "value": {
-                    "label": { "content": "measured", "interpreter": "none" },
+                "label": { "content": "measured", "interpreter": "none" },
                     "sample": {
                         "type": "line",
                         "line": {
@@ -915,19 +908,14 @@ fn explicit_legend_entries_are_written_in_the_documented_json_form() {
                             "face": { "type": "auto" },
                             "edge": { "type": "none" }
                         }
-                    }
-                }
-            },
+                    }},
             "full_row": false
         },
         {
             "content": {
                 "type": "custom",
-                "value": {
-                    "label": { "content": "$x_s$", "interpreter": "latex" },
-                    "sample": { "type": "swatch", "colour": "#e69f00" }
-                }
-            },
+                "label": { "content": "$x_s$", "interpreter": "latex" },
+                    "sample": { "type": "swatch", "colour": "#e69f00" }},
             "full_row": false
         }
     ]);
@@ -938,8 +926,8 @@ fn explicit_legend_entries_are_written_in_the_documented_json_form() {
     }));
     let value: Value = serde_json::from_str(&fig.to_json()).unwrap();
     assert_eq!(
-        value["axes"][0]["legend"]["value"]["entries"],
-        json!({ "type": "explicit", "value": items_json })
+        value["axes"][0]["legend"]["entries"],
+        json!({ "type": "explicit", "items": items_json })
     );
     assert_eq!(Figure::from_json(&value.to_string()).unwrap(), fig);
 
@@ -960,8 +948,8 @@ fn explicit_legend_entries_are_written_in_the_documented_json_form() {
     });
     let value: Value = serde_json::from_str(&fig.to_json()).unwrap();
     assert_eq!(
-        value["panels"][0]["content"]["value"]["entries"],
-        json!({ "type": "explicit", "value": items_json })
+        value["panels"][0]["content"]["entries"],
+        json!({ "type": "explicit", "items": items_json })
     );
     assert_eq!(Figure::from_json(&value.to_string()).unwrap(), fig);
 
@@ -971,10 +959,10 @@ fn explicit_legend_entries_are_written_in_the_documented_json_form() {
     panel_legend_mut(&mut fig.panels[0]).entries = LegendEntries::Explicit(vec![]);
     let mut value: Value = serde_json::from_str(&fig.to_json()).unwrap();
     assert_eq!(
-        value["panels"][0]["content"]["value"]["entries"],
-        json!({ "type": "explicit", "value": [] })
+        value["panels"][0]["content"]["entries"],
+        json!({ "type": "explicit", "items": [] })
     );
-    value["panels"][0]["content"]["value"]["entries"] = json!({ "type": "auto" });
+    value["panels"][0]["content"]["entries"] = json!({ "type": "auto" });
     let read = Figure::from_json(&value.to_string()).unwrap();
     assert_eq!(panel_legend(&read.panels[0]).entries, LegendEntries::Auto);
 }

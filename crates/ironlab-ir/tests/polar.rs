@@ -199,7 +199,7 @@ fn the_angular_projections_are_written_in_the_documented_json_form() {
         json!({
             "type": "polar",
             "polar": {
-                "angle_units": { "type": "per_turn", "value": 12.0 },
+                "angle_units": { "type": "per_turn", "per_turn": 12.0 },
                 "zero_deg": 90.0,
                 "hole": 0.25,
                 "radial_axis_angle": null

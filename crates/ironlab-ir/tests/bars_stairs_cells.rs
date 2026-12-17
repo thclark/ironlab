@@ -351,9 +351,9 @@ fn a_default_bar_series_is_written_in_the_documented_json_form() {
             "orientation": "vertical",
             "positions": 10,
             "values": 11,
-            "base": { "type": "constant", "value": 0.0 },
-            "width": { "type": "pitch", "value": 0.55 },
-            "offset": { "type": "widths", "value": 0.0 },
+            "base": { "type": "constant", "constant": 0.0 },
+            "width": { "type": "pitch", "pitch": 0.55 },
+            "offset": { "type": "widths", "widths": 0.0 },
             "face": { "type": "auto" },
             "colour": null,
             "colour_scale": null,
@@ -404,11 +404,14 @@ fn the_variants_of_a_bar_series_are_written_in_the_documented_json_form() {
     ]);
     let first = &artists[0];
     assert_eq!(first["orientation"], json!("horizontal"));
-    assert_eq!(first["base"], json!({ "type": "data", "value": 12 }));
-    assert_eq!(first["width"], json!({ "type": "constant", "value": 0.5 }));
+    assert_eq!(first["base"], json!({ "type": "data", "data": 12 }));
+    assert_eq!(
+        first["width"],
+        json!({ "type": "constant", "constant": 0.5 })
+    );
     assert_eq!(
         first["offset"],
-        json!({ "type": "absolute", "value": -0.25 })
+        json!({ "type": "absolute", "absolute": -0.25 })
     );
     assert_eq!(first["face"], json!({ "type": "colourmapped" }));
     assert_eq!(first["colour"], json!(14));
@@ -420,10 +423,10 @@ fn the_variants_of_a_bar_series_are_written_in_the_documented_json_form() {
     for gone in ["colours", "slot", "gap", "group"] {
         assert_eq!(first.get(gone), None, "{gone} is written: {first}");
     }
-    assert_eq!(artists[1]["width"], json!({ "type": "data", "value": 13 }));
+    assert_eq!(artists[1]["width"], json!({ "type": "data", "data": 13 }));
     assert_eq!(
         artists[1]["offset"],
-        json!({ "type": "widths", "value": -1.5 })
+        json!({ "type": "widths", "widths": -1.5 })
     );
     for opacity in ["face_opacity", "edge_opacity"] {
         assert_eq!(
@@ -512,7 +515,7 @@ fn binning_records_are_written_in_the_documented_json_form_and_survive_a_round_t
     assert_eq!(
         artists[0]["binning"],
         json!({
-            "bins": { "type": "edges", "value": [0.0, 1.0, 3.0, 6.0] },
+            "bins": { "type": "edges", "edges": [0.0, 1.0, 3.0, 6.0] },
             "edges": 14,
             "range": [0.0, 6.0],
             "normalisation": "density",
@@ -523,7 +526,7 @@ fn binning_records_are_written_in_the_documented_json_form_and_survive_a_round_t
     );
     assert_eq!(
         artists[1]["binning"]["bins"],
-        json!({ "type": "rule", "value": "freedman_diaconis" })
+        json!({ "type": "rule", "rule": "freedman_diaconis" })
     );
     assert_eq!(artists[1]["binning"]["range"], json!(null));
     assert_eq!(
@@ -533,8 +536,8 @@ fn binning_records_are_written_in_the_documented_json_form_and_survive_a_round_t
     assert_eq!(
         artists[2]["binning"],
         json!({
-            "x_bins": { "type": "count", "value": 4 },
-            "y_bins": { "type": "width", "value": 0.5 },
+            "x_bins": { "type": "count", "count": 4 },
+            "y_bins": { "type": "width", "width": 0.5 },
             "x_edges": 15,
             "y_edges": 16,
             "x_range": [-1.0, 1.0],
@@ -656,7 +659,7 @@ fn cells_are_written_in_the_documented_json_form() {
             "visible": true,
             "values": 10,
             "columns": { "type": "unit" },
-            "rows": { "type": "edges", "value": 11 },
+            "rows": { "type": "edges", "edges": 11 },
             "gap": { "x": 0.25, "y": 0.0 },
             "edge": { "colour": { "type": "none" }, "width_pt": 0.5, "dash": "solid" },
             "colour_scale": 20
@@ -691,9 +694,9 @@ fn bars_stairs_and_cells_that_leave_out_their_defaulted_properties_load() {
         {
             "type": "bar", "id": 3, "label": null, "visible": true,
             "orientation": "vertical", "positions": 10, "values": 11,
-            "base": { "type": "constant", "value": 0.0 },
-            "width": { "type": "pitch", "value": 0.55 },
-            "offset": { "type": "widths", "value": 0.0 },
+            "base": { "type": "constant", "constant": 0.0 },
+            "width": { "type": "pitch", "pitch": 0.55 },
+            "offset": { "type": "widths", "widths": 0.0 },
             "face": { "type": "auto" },
             "edge": { "colour": { "type": "rgba", "colour": "#000000" }, "width_pt": 0.5, "dash": "solid" },
             "margin": 0.05

@@ -164,13 +164,13 @@ fn the_json_form_of_a_colour_scale_tags_its_kind_colourmap_levels_and_norm() {
             &json!("continuous"),
         ]
     );
-    let magma = &scales[0]["kind"]["value"];
+    let magma = &scales[0]["kind"];
     assert_eq!(magma["colourmap"]["type"], json!("named"));
     assert_eq!(magma["colourmap"]["name"], json!("magma"));
     assert_eq!(magma["colourmap"]["reverse"], json!(true));
     assert_eq!(magma["norm"], json!("linear"));
     assert_eq!(magma["below"]["show_key"], json!(true));
-    let listed = &scales[1]["kind"]["value"];
+    let listed = &scales[1]["kind"];
     assert_eq!(listed["colourmap"]["type"], json!("listed"));
     assert_eq!(
         listed["colourmap"]["colours"].as_array().map(Vec::len),
@@ -178,11 +178,11 @@ fn the_json_form_of_a_colour_scale_tags_its_kind_colourmap_levels_and_norm() {
     );
     assert_eq!(listed["norm"], json!("log"));
     assert_eq!(
-        scales[2]["kind"]["value"]["levels"],
+        scales[2]["kind"]["levels"],
         json!({"type": "explicit", "values": [0.0, 2.5, 5.0, 12.0]})
     );
-    assert_eq!(scales[3]["kind"]["value"]["levels"]["type"], json!("auto"));
-    assert_eq!(scales[3]["kind"]["value"]["levels"]["count"], json!(5));
+    assert_eq!(scales[3]["kind"]["levels"]["type"], json!("auto"));
+    assert_eq!(scales[3]["kind"]["levels"]["count"], json!(5));
 }
 
 // Why: a categorical key shows every category's label, so the type itself must refuse a category without one.
@@ -195,7 +195,7 @@ fn a_category_without_a_label_cannot_be_read() {
         ..ColourScale::default()
     });
     let mut value: JsonValue = serde_json::from_str(&fig.to_json()).unwrap();
-    let categories = &mut value["colour_scales"][0]["kind"]["value"]["categories"];
+    let categories = &mut value["colour_scales"][0]["kind"]["categories"];
     categories[1]
         .as_object_mut()
         .expect("a category is an object")

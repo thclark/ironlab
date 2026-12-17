@@ -68,7 +68,7 @@
 //!     /// lies across the legend; it is validated whatever the kind or the row.
 //!     ColourScale { scale: NodeId, rows: u32 },       // was ColourScale(NodeId)
 //! }
-//! // JSON: {"type": "colour_scale", "value": {"colour_scale": <id>, "rows": 5}}, the form of the
+//! // JSON: {"type": "colour_scale", "colour_scale": <id>, "rows": 5}, the form of the
 //! // struct variant `Custom`.
 //! impl LegendItem {
 //!     pub fn colour_scale(scale: NodeId) -> Self;     // rows 5, as before
@@ -305,13 +305,10 @@ fn the_json_forms_of_the_layout_choices_are_documented_snake_case() {
         value["panels"][0]["content"],
         json!({
             "type": "colourbar",
-            "value": {
-                "colour_scale": l.speed.0,
+            "colour_scale": l.speed.0,
                 "orientation": "vertical",
                 "length": null,
-                "title_placement": "along"
-            }
-        })
+                "title_placement": "along"})
     );
     assert!(value["panels"][0]["title"].is_null(), "an untitled panel");
     assert_eq!(value["panels"][0]["title_align"], json!("left"));
@@ -320,9 +317,9 @@ fn the_json_forms_of_the_layout_choices_are_documented_snake_case() {
         json!({ "colour_scale": l.speed.0, "side": "south", "length": 0.8, "title_placement": "along" })
     );
     assert_eq!(
-        value["panels"][1]["content"]["value"]["entries"]["value"][0],
+        value["panels"][1]["content"]["entries"]["items"][0],
         json!({
-            "content": { "type": "colour_scale", "value": { "colour_scale": l.speed.0, "rows": 5 } },
+            "content": { "type": "colour_scale", "colour_scale": l.speed.0, "rows": 5},
             "full_row": false
         })
     );
@@ -334,7 +331,7 @@ fn the_json_forms_of_the_layout_choices_are_documented_snake_case() {
     let mut fig = l.fig.clone();
     panel_colourbar_mut(&mut fig, l.bar).length = Some(0.5);
     let value: JsonValue = serde_json::from_str(&fig.to_json()).unwrap();
-    assert_eq!(value["panels"][0]["content"]["value"]["length"], json!(0.5));
+    assert_eq!(value["panels"][0]["content"]["length"], json!(0.5));
     // The documented forms are read back.
     assert_eq!(Figure::from_json(&fig.to_json()).unwrap(), fig);
 }
