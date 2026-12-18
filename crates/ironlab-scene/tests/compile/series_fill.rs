@@ -9,8 +9,8 @@
 //! side is its diameter), never from the compiler's own mapping.
 
 use ironlab_ir::{
-    Colour, ColourSpec, Coords, DashStyle, Limits, MarkerShape, NodeId, PolarView, Projection,
-    Scale, Series,
+    Colour, ColourSpec, Coords, DashStyle, Label, Limits, MarkerShape, NodeId, PolarView,
+    Projection, Scale, Series,
 };
 use ironlab_scene::display::{PathSegment, Point, Rect, Rgba};
 use ironlab_scene::hit::LegendOwner;
@@ -573,14 +573,14 @@ fn sample_beside(scene: &Scene, source: NodeId, label: &str) -> Vec<Leaf> {
 fn a_filled_series_is_keyed_by_a_swatch_of_its_fill_behind_its_line() {
     let (scene, panel) = keyed(|fx, ax| {
         fx.line(ax, &[0.0, 1.0], &[1.0, 2.0], None, |s| {
-            s.label = text("Filled");
+            s.label = text("Filled").map(Label::new);
             s.base = Some(0.0);
             s.fill.visible = true;
             s.fill.colour = ColourSpec::Rgba { colour: BLUE };
             s.line.colour = ColourSpec::Rgba { colour: RED };
         });
         fx.line(ax, &[0.0, 1.0], &[2.0, 3.0], None, |s| {
-            s.label = text("Open");
+            s.label = text("Open").map(Label::new);
             s.line.colour = ColourSpec::Rgba { colour: RED };
         });
     });

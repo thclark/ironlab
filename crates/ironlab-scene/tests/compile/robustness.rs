@@ -1,6 +1,6 @@
 //! Warnings, degenerate figures and determinism.
 
-use ironlab_ir::{Legend, Levels, NodeId, View3d};
+use ironlab_ir::{Label, Legend, Levels, NodeId, Title, View3d};
 use ironlab_scene::Scene;
 
 use crate::common::{Fx, compile_figure, linspace, range, text, xy};
@@ -212,7 +212,7 @@ fn unsupported_latex_in_a_label_is_reported_as_a_scene_warning() {
     let mut fx = Fx::new();
     let ax = fx.axes2d(0, 0);
     fx.line(ax, &[0.0, 1.0], &[0.0, 1.0], None, |_| {});
-    fx.ax(ax).x.label = text("Distance $\\frobnicate{x}$");
+    fx.ax(ax).x.label = text("Distance $\\frobnicate{x}$").map(Label::new);
     let scene = compile_figure(&fx.build());
     assert!(
         scene.warnings.iter().any(|w| w.node == Some(ax)),
@@ -226,10 +226,10 @@ fn unsupported_latex_in_a_label_is_reported_as_a_scene_warning() {
 #[test]
 fn text_warnings_name_the_figure_or_artist_that_owns_the_text() {
     let mut fx = Fx::new();
-    fx.fig.title = text("Summary $\\frobnicate{x}$");
+    fx.fig.title = text("Summary $\\frobnicate{x}$").map(Title::new);
     let ax = fx.axes2d(0, 0);
     let line = fx.line(ax, &[0.0, 1.0], &[0.0, 1.0], None, |l| {
-        l.label = text("Series $\\frobnicate{y}$")
+        l.label = text("Series $\\frobnicate{y}$").map(Label::new)
     });
     fx.ax(ax).legend = Some(Legend::default());
     let figure_id = fx.fig.id;
@@ -263,11 +263,15 @@ fn empty_axes_compile_with_unit_limits() {
 fn compilation_is_deterministic() {
     let mut fx = Fx::new();
     fx.fig.layout.cols = 2;
-    fx.fig.title = text("Determinism");
+    fx.fig.title = text("Determinism").map(Title::new);
     let left = fx.axes2d(0, 0);
     let x = linspace(0.0, 1.0, 20);
-    fx.line(left, &x, &x, None, |l| l.label = text("$y = x$"));
-    fx.scatter(left, &x, &x, None, |s, _| s.label = text("Points"));
+    fx.line(left, &x, &x, None, |l| {
+        l.label = text("$y = x$").map(Label::new)
+    });
+    fx.scatter(left, &x, &x, None, |s, _| {
+        s.label = text("Points").map(Label::new)
+    });
     fx.ax(left).legend = Some(Legend::default());
     let right = fx.axes2d(0, 1);
     let g = linspace(-1.0, 1.0, 12);
@@ -301,7 +305,7 @@ fn compilation_is_deterministic() {
         vec![1, 2, 3],
         vec![255u8, 0, 0, 0, 0, 255],
         xy(None, None),
-        |i| i.label = text("Pixels"),
+        |i| i.label = text("Pixels").map(Label::new),
     );
     let figure = fx.build();
     assert_eq!(compile_figure(&figure), compile_figure(&figure));

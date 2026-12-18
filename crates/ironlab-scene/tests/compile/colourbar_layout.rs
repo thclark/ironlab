@@ -3,7 +3,7 @@
 //! bar item of a legend fills and where its out-of-range keys go, and where the title of a panel is drawn. These
 //! tests own what the compiler draws for those choices; the model of the choices belongs to
 //! `crates/ironlab-ir/tests/colourbar_layout.rs`, whose header sketches the IR assumed here (`ColourbarTitlePlacement`,
-//! `PanelColourbar::{length, title_placement}`, `InsideColourbar::title_placement`, `Panel::{title, title_align}`,
+//! `PanelColourbar::{length, title_placement}`, `InsideColourbar::title_placement`, `Panel::title`, `Title::align`,
 //! `LegendItemContent::ColourScale { scale, rows }` and `LegendItem::with_rows`).
 //!
 //! Positions are asserted as relationships (a title centred on its bar, a gap equal to another gap, a track that
@@ -62,7 +62,7 @@ use ironlab_ir::{
     ColourbarTitlePlacement, ContinuousColourScale, FigureSize, InsideColourbar,
     InsideColourbarSide, LegendEntries, LegendEntryColumns, LegendEntryLayout, LegendEntryOrder,
     LegendItem, LegendSample, Limits, MarkerShape, NodeId, OutOfRange, Panel, PanelColourbar,
-    PanelContent, PanelLocation, Text, TitleAlign, TrackSize,
+    PanelContent, PanelLocation, Text, Title, TitleAlign, TrackSize,
 };
 use ironlab_scene::Scene;
 use ironlab_scene::display::{Point, Rect, Rgba};
@@ -142,7 +142,6 @@ fn colourbar_panel(
         cell,
         align: PanelLocation::Centre,
         title: None,
-        title_align: TitleAlign::Left,
         content: PanelContent::Colourbar(PanelColourbar {
             colour_scale: scale,
             orientation,
@@ -225,7 +224,7 @@ fn inside_bar(side: InsideColourbarSide, placement: ColourbarTitlePlacement) -> 
     let mut fx = Fx::new();
     let ax = fx.axes2d(0, 0);
     let scale = fx.colour_scale(viridis(0.0, 10.0));
-    fx.scale_mut(scale).title = Some(Text::plain(SPEED));
+    fx.scale_mut(scale).title = Some(Title::new(Text::plain(SPEED)));
     fx.scalar_image(
         ax,
         vec![2, 2],
@@ -659,7 +658,7 @@ fn every_bar_is_three_quarters_of_the_font_size_thick() {
 #[test]
 fn along_a_standing_panel_bar_the_title_reads_upwards_beyond_its_tick_labels_centred_on_the_bar() {
     let (mut fx, _, scale, panel) = column_beside_stack(2, TrackSize::Fit);
-    fx.scale_mut(scale).title = Some(Text::plain(SPEED));
+    fx.scale_mut(scale).title = Some(Title::new(Text::plain(SPEED)));
     let scene = compile_figure(&fx.build());
     let hit = bar_of(&scene, ColourbarOwner::Panel(panel));
     let title = text_box(&scene, panel, SPEED);
@@ -691,7 +690,7 @@ fn along_a_standing_panel_bar_the_title_reads_upwards_beyond_its_tick_labels_cen
 fn a_title_along_a_standing_bar_leaves_the_plots_where_they_were() {
     let (mut fx, axes, scale, panel) = column_beside_stack(2, TrackSize::Fit);
     let untitled = compile_figure(&fx.fig.clone());
-    fx.scale_mut(scale).title = Some(Text::plain(SPEED));
+    fx.scale_mut(scale).title = Some(Title::new(Text::plain(SPEED)));
     let scene = compile_figure(&fx.build());
     let top = axes_hit(&scene, axes[0]).plot_rect;
     assert_close(top.y, axes_hit(&untitled, axes[0]).plot_rect.y, EXACT);
@@ -709,7 +708,7 @@ fn a_title_along_a_standing_bar_widens_its_fitted_column_by_its_line_height_and_
     let long = "Velocity magnitude in the wake (m/s)";
     let (mut fx, axes, scale, panel) = column_beside_stack(1, TrackSize::Fit);
     let narrow = panel_rect(&compile_figure(&fx.fig.clone()), panel).width;
-    fx.scale_mut(scale).title = Some(Text::plain(long));
+    fx.scale_mut(scale).title = Some(Title::new(Text::plain(long)));
     let scene = compile_figure(&fx.build());
     let area = panel_rect(&scene, panel);
     let hit = bar_of(&scene, ColourbarOwner::Panel(panel));
@@ -736,7 +735,7 @@ fn a_title_along_a_standing_bar_widens_its_fitted_column_by_its_line_height_and_
 #[test]
 fn along_a_lying_panel_bar_the_title_lies_below_its_tick_labels_centred_on_the_bar() {
     let (mut fx, _, scale, panel) = row_over_bar(TrackSize::Fit);
-    fx.scale_mut(scale).title = Some(Text::plain(SPEED));
+    fx.scale_mut(scale).title = Some(Title::new(Text::plain(SPEED)));
     let scene = compile_figure(&fx.build());
     let hit = bar_of(&scene, ColourbarOwner::Panel(panel));
     let title = text_box(&scene, panel, SPEED);
@@ -762,7 +761,7 @@ fn along_a_lying_panel_bar_the_title_lies_below_its_tick_labels_centred_on_the_b
 fn a_title_along_a_lying_bar_deepens_its_fitted_row_by_its_line_height_and_a_gap() {
     let (mut fx, _, scale, panel) = row_over_bar(TrackSize::Fit);
     let shallow = panel_rect(&compile_figure(&fx.fig.clone()), panel).height;
-    fx.scale_mut(scale).title = Some(Text::plain(SPEED));
+    fx.scale_mut(scale).title = Some(Title::new(Text::plain(SPEED)));
     let scene = compile_figure(&fx.build());
     let area = panel_rect(&scene, panel);
     let hit = bar_of(&scene, ColourbarOwner::Panel(panel));
@@ -793,7 +792,7 @@ fn a_title_along_its_bar_is_two_thirds_as_far_from_the_tick_labels_as_a_title_ab
             row_over_bar(TrackSize::Fit)
         };
         bar_mut(&mut fx, panel).title_placement = placement;
-        fx.scale_mut(scale).title = Some(Text::plain(SPEED));
+        fx.scale_mut(scale).title = Some(Title::new(Text::plain(SPEED)));
         let scene = compile_figure(&fx.build());
         let hit = bar_of(&scene, ColourbarOwner::Panel(panel));
         let text = text_box(&scene, panel, SPEED).rect;
@@ -856,6 +855,176 @@ fn along_a_standing_inside_bar_the_title_reads_upwards_beyond_its_tick_labels_to
             inside(title.rect, backdrop, SAME),
             "{side:?}: {title:?} lies in the box {backdrop:?}"
         );
+    }
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// The alignment of the title of a scale
+// ---------------------------------------------------------------------------------------------------------------
+
+/// The three alignments, with the centred one first.
+const ALIGNMENTS: [TitleAlign; 3] = [TitleAlign::Centre, TitleAlign::Left, TitleAlign::Right];
+
+/// Asserts that a title in `title` is aligned as `align` says with the interval from `lo` to `hi` of what it heads,
+/// given the interval that the title covers in the same direction.
+#[track_caller]
+fn assert_aligned(align: TitleAlign, title: (f64, f64), (lo, hi): (f64, f64)) {
+    match align {
+        TitleAlign::Centre => assert_close((title.0 + title.1) / 2.0, (lo + hi) / 2.0, TEXT),
+        TitleAlign::Left => assert_close(title.0, lo, TEXT),
+        TitleAlign::Right => assert_close(title.1, hi, TEXT),
+    }
+}
+
+// Why: a title along a standing bar reads upwards, so its start is the bottom end of the bar: aligned left it starts
+// there, as the rotated label of a y axis would, and aligned right it ends at the top end. Centred, the default, it
+// stays where every such title has been drawn. This holds for a bar in a panel and for one inside a plot area.
+#[test]
+fn along_a_standing_bar_the_title_is_aligned_with_the_ends_of_the_bar_as_it_reads() {
+    for align in ALIGNMENTS {
+        let (mut fx, _, scale, panel) = column_beside_stack(2, TrackSize::Fit);
+        fx.scale_mut(scale).title = Some(Title::new(Text::plain(SPEED)).with_align(align));
+        let scene = compile_figure(&fx.build());
+        let hit = bar_of(&scene, ColourbarOwner::Panel(panel));
+        let title = text_box(&scene, panel, SPEED);
+        assert!(title.upwards, "{align:?}: {title:?}");
+        // The title reads upwards, so it starts at its bottom edge.
+        match align {
+            TitleAlign::Centre => assert_close(centre(title.rect).y, centre(hit.bar).y, TEXT),
+            TitleAlign::Left => assert_close(title.rect.bottom(), hit.bar.bottom(), TEXT),
+            TitleAlign::Right => assert_close(title.rect.y, hit.bar.y, TEXT),
+        }
+
+        let (mut fx, ax) = inside_bar(InsideColourbarSide::East, ColourbarTitlePlacement::Along);
+        fx.fig.colour_scales[0].title = Some(Title::new(Text::plain(SPEED)).with_align(align));
+        let scene = compile_figure(&fx.build());
+        let hit = bar_of(&scene, ColourbarOwner::Axes(ax));
+        let title = text_box(&scene, ax, SPEED);
+        assert!(title.upwards, "{align:?}: {title:?}");
+        assert!(
+            title.rect.height < hit.bar.height,
+            "the fixture's title is shorter than its bar, so that its alignment shows"
+        );
+        match align {
+            TitleAlign::Centre => assert_close(centre(title.rect).y, centre(hit.bar).y, TEXT),
+            TitleAlign::Left => assert_close(title.rect.bottom(), hit.bar.bottom(), TEXT),
+            TitleAlign::Right => assert_close(title.rect.y, hit.bar.y, TEXT),
+        }
+    }
+}
+
+// Why: beside a lying bar the title is upright wherever it is placed, so aligned left it starts at the left end of
+// the bar and aligned right it ends at the right end, along the bar and above it, in a panel and inside a plot
+// area on either edge; centred, the default, it stays where every such title has been drawn.
+#[test]
+fn beside_a_lying_bar_the_title_is_aligned_with_the_ends_of_the_bar() {
+    for align in ALIGNMENTS {
+        for placement in [
+            ColourbarTitlePlacement::Along,
+            ColourbarTitlePlacement::Above,
+        ] {
+            let (mut fx, _, scale, panel) = row_over_bar(TrackSize::Fit);
+            fx.scale_mut(scale).title = Some(Title::new(Text::plain(SPEED)).with_align(align));
+            bar_mut(&mut fx, panel).title_placement = placement;
+            let scene = compile_figure(&fx.build());
+            let bar = bar_of(&scene, ColourbarOwner::Panel(panel)).bar;
+            let title = text_box(&scene, panel, SPEED);
+            assert!(title.upright, "{align:?}, {placement:?}: {title:?}");
+            assert!(
+                title.rect.width < bar.width,
+                "the title is shorter than the bar"
+            );
+            assert_aligned(
+                align,
+                (title.rect.x, title.rect.right()),
+                (bar.x, bar.right()),
+            );
+
+            for side in [InsideColourbarSide::South, InsideColourbarSide::North] {
+                let (mut fx, ax) = inside_bar(side, placement);
+                fx.fig.colour_scales[0].title =
+                    Some(Title::new(Text::plain(SPEED)).with_align(align));
+                let scene = compile_figure(&fx.build());
+                let hit = bar_of(&scene, ColourbarOwner::Axes(ax));
+                let title = text_box(&scene, ax, SPEED);
+                assert!(title.upright, "{align:?}, {placement:?}, {side:?}");
+                assert!(title.rect.width < hit.bar.width);
+                assert_aligned(
+                    align,
+                    (title.rect.x, title.rect.right()),
+                    (hit.bar.x, hit.bar.right()),
+                );
+                let backdrop = hit.backdrop.expect("an inside bar is boxed");
+                assert!(inside(title.rect, backdrop, SAME), "{align:?}, {side:?}");
+            }
+        }
+    }
+}
+
+/// A title short enough to be narrower than a standing bar with its tick labels.
+const SHORT: &str = "v";
+
+// Why: a heading above a standing bar heads the bar and its tick labels, which together are little wider than a
+// short title, so aligned left the heading starts at the left edge of the bar and aligned right it ends at the
+// right edge of the tick labels; centred, the default, it stays over the bar, where every such heading has been
+// drawn. The heading stays upright and above the bar whatever its alignment.
+#[test]
+fn above_a_standing_panel_bar_the_title_is_aligned_with_the_bar_and_its_tick_labels() {
+    let mut lefts = Vec::new();
+    for align in ALIGNMENTS {
+        let (mut fx, _, scale, panel) = column_beside_stack(2, TrackSize::Fit);
+        fx.scale_mut(scale).title = Some(Title::new(Text::plain(SHORT)).with_align(align));
+        bar_mut(&mut fx, panel).title_placement = ColourbarTitlePlacement::Above;
+        let scene = compile_figure(&fx.build());
+        let hit = bar_of(&scene, ColourbarOwner::Panel(panel));
+        let title = text_box(&scene, panel, SHORT);
+        let band = union_of(tick_boxes(&drawn_by(&scene, panel), &hit));
+        assert!(title.upright, "{align:?}: {title:?}");
+        assert!(title.rect.bottom() <= hit.bar.y + EXACT, "{align:?}");
+        assert!(
+            title.rect.width < band.right() - hit.bar.x,
+            "the fixture's title is narrower than the bar and its labels"
+        );
+        match align {
+            TitleAlign::Centre => assert_close(centre(title.rect).x, centre(hit.bar).x, TEXT),
+            TitleAlign::Left => assert_close(title.rect.x, hit.bar.x, TEXT),
+            TitleAlign::Right => assert_close(title.rect.right(), band.right(), SAME),
+        }
+        lefts.push(title.rect.x);
+    }
+    assert!(lefts[1] < lefts[2], "left of right: {lefts:?}");
+}
+
+// Why: the heading of a standing bar inside a plot area lies in the box of the bar, whose content is the bar and its
+// tick labels, so aligned left it starts at the left edge of that content and aligned right it ends at its right
+// edge, and it never leaves the box; centred, the default, it stays over the bar as far as the box allows.
+#[test]
+fn above_a_standing_inside_bar_the_title_is_aligned_with_the_content_of_its_box() {
+    for side in [InsideColourbarSide::East, InsideColourbarSide::West] {
+        let placed = |align: TitleAlign| {
+            let (mut fx, ax) = inside_bar(side, ColourbarTitlePlacement::Above);
+            fx.fig.colour_scales[0].title = Some(Title::new(Text::plain(SHORT)).with_align(align));
+            let scene = compile_figure(&fx.build());
+            let hit = bar_of(&scene, ColourbarOwner::Axes(ax));
+            let title = text_box(&scene, ax, SHORT);
+            let band = union_of(tick_boxes(&drawn_by(&scene, ax), &hit));
+            let backdrop = hit.backdrop.expect("an inside bar is boxed");
+            assert!(title.upright, "{side:?}, {align:?}");
+            assert!(inside(title.rect, backdrop, SAME), "{side:?}, {align:?}");
+            (title.rect, union(hit.bar, band))
+        };
+        let (centred, _) = placed(TitleAlign::Centre);
+        let (left, content) = placed(TitleAlign::Left);
+        let (right, _) = placed(TitleAlign::Right);
+        assert_close(left.x, content.x, SAME);
+        assert_close(right.right(), content.right(), SAME);
+        assert!(left.x < right.x, "{side:?}: {left:?}, {right:?}");
+        assert!(
+            left.x <= centred.x + EXACT && centred.x <= right.x + EXACT,
+            "{side:?}: the centred title lies between the others"
+        );
+        assert_close(left.y, centred.y, EXACT);
+        assert_close(right.y, centred.y, EXACT);
     }
 }
 
@@ -1139,7 +1308,7 @@ fn a_bar_item_s_title_reads_upwards_beside_its_tick_labels_and_adds_no_row() {
     let plain = between(5);
     let untitled = compile_figure(&plain.fx.fig.clone());
     let mut b = between(5);
-    b.fx.scale_mut(b.scale).title = Some(Text::plain(SPEED));
+    b.fx.scale_mut(b.scale).title = Some(Title::new(Text::plain(SPEED)));
     let scene = compile_figure(&b.fx.fig.clone());
     let owner = ColourbarOwner::Legend(LegendOwner::Panel(b.panel));
     let hit = bar_of(&scene, owner);
@@ -1199,7 +1368,7 @@ fn a_standing_bar_item_is_centred_on_the_samples_of_the_entries_in_its_column() 
 fn a_titled_bar_item_widens_its_fitted_column_by_the_title_s_line_height_and_a_gap() {
     let (mut fx, scale, panel) = bar_item_in_fitted_column();
     let narrow = panel_rect(&compile_figure(&fx.fig.clone()), panel).width;
-    fx.scale_mut(scale).title = Some(Text::plain(SPEED));
+    fx.scale_mut(scale).title = Some(Title::new(Text::plain(SPEED)));
     let scene = compile_figure(&fx.build());
     let area = panel_rect(&scene, panel);
     let hit = bar_of(&scene, ColourbarOwner::Legend(LegendOwner::Panel(panel)));
@@ -1369,7 +1538,7 @@ fn a_bar_item_on_a_row_of_its_own_ignores_its_rows_and_is_titled_below_its_tick_
         let (mut fx, ax, panel) = axes_over_key();
         let line = fx.named_line(ax, "Alpha series with a long label", |_| {});
         let scale = fx.colour_scale(viridis(0.0, 10.0));
-        fx.scale_mut(scale).title = Some(Text::plain(SPEED));
+        fx.scale_mut(scale).title = Some(Title::new(Text::plain(SPEED)));
         fx.legend_mut(panel).entries = LegendEntries::Explicit(vec![
             LegendItem::artist(line),
             LegendItem {
@@ -1416,7 +1585,8 @@ fn block(scene: &Scene, panel: NodeId) -> Rect {
 #[test]
 fn a_boxed_legend_panel_s_title_lies_inside_its_border_above_its_entries() {
     let (mut fx, panel) = legend_under_two_axes(TrackSize::Fit);
-    fx.panel_mut(panel).title = Some(Text::plain("Boundaries"));
+    fx.panel_mut(panel).title =
+        Some(Title::new(Text::plain("Boundaries")).with_align(TitleAlign::Left));
     let scene = compile_figure(&fx.build());
     let title = text_box(&scene, panel, "Boundaries");
     assert!(title.upright, "{title:?}");
@@ -1442,7 +1612,8 @@ fn a_boxed_legend_panel_s_title_lies_inside_its_border_above_its_entries() {
 fn an_unboxed_legend_panel_s_title_lies_above_its_entries() {
     let (mut fx, panel) = legend_under_two_axes(TrackSize::Fit);
     fx.legend_mut(panel).boxed = false;
-    fx.panel_mut(panel).title = Some(Text::plain("Boundaries"));
+    fx.panel_mut(panel).title =
+        Some(Title::new(Text::plain("Boundaries")).with_align(TitleAlign::Left));
     let scene = compile_figure(&fx.build());
     let title = text_box(&scene, panel, "Boundaries");
     let entries = block(&scene, panel);
@@ -1464,8 +1635,7 @@ fn an_unboxed_legend_panel_s_title_lies_above_its_entries() {
 fn a_panel_title_is_aligned_with_the_left_edge_centre_or_right_edge_of_its_content() {
     for align in [TitleAlign::Left, TitleAlign::Centre, TitleAlign::Right] {
         let (mut fx, panel) = legend_under_two_axes(TrackSize::Fit);
-        fx.panel_mut(panel).title = Some(Text::plain("Key"));
-        fx.panel_mut(panel).title_align = align;
+        fx.panel_mut(panel).title = Some(Title::new(Text::plain("Key")).with_align(align));
         let scene = compile_figure(&fx.build());
         let title = text_box(&scene, panel, "Key").rect;
         let entries = block(&scene, panel);
@@ -1477,8 +1647,7 @@ fn a_panel_title_is_aligned_with_the_left_edge_centre_or_right_edge_of_its_conte
         assert_close(t, c, SAME);
 
         let (mut fx, _, _, bar_panel) = column_beside_stack(1, TrackSize::Fit);
-        fx.panel_mut(bar_panel).title = Some(Text::plain("Key"));
-        fx.panel_mut(bar_panel).title_align = align;
+        fx.panel_mut(bar_panel).title = Some(Title::new(Text::plain("Key")).with_align(align));
         let scene = compile_figure(&fx.build());
         let title = text_box(&scene, bar_panel, "Key").rect;
         let hit = bar_of(&scene, ColourbarOwner::Panel(bar_panel));
@@ -1501,8 +1670,8 @@ fn a_panel_title_is_aligned_with_the_left_edge_centre_or_right_edge_of_its_conte
 #[test]
 fn a_panel_title_heads_a_standing_bar_which_keeps_the_span_of_its_plots() {
     let (mut fx, axes, scale, panel) = column_beside_stack(2, TrackSize::Fit);
-    fx.panel_mut(panel).title = Some(Text::plain("Key"));
-    fx.scale_mut(scale).title = Some(Text::plain(SPEED));
+    fx.panel_mut(panel).title = Some(Title::new(Text::plain("Key")).with_align(TitleAlign::Left));
+    fx.scale_mut(scale).title = Some(Title::new(Text::plain(SPEED)));
     bar_mut(&mut fx, panel).title_placement = ColourbarTitlePlacement::Above;
     let scene = compile_figure(&fx.build());
     let bar = bar_of(&scene, ColourbarOwner::Panel(panel)).bar;
@@ -1535,7 +1704,8 @@ fn a_panel_title_adds_to_the_size_of_a_fitted_track() {
             legend_under_two_axes(TrackSize::Fit)
         };
         if titled {
-            fx.panel_mut(panel).title = Some(Text::plain("Key"));
+            fx.panel_mut(panel).title =
+                Some(Title::new(Text::plain("Key")).with_align(TitleAlign::Left));
         }
         let scene = compile_figure(&fx.build());
         let height = panel_rect(&scene, panel).height;
@@ -1556,7 +1726,7 @@ fn a_panel_title_adds_to_the_size_of_a_fitted_track() {
     let (mut fx, _, panel) = bar_item_in_fitted_column();
     let narrow = panel_rect(&compile_figure(&fx.fig.clone()), panel).width;
     let long = "A heading far wider than the bar beneath it";
-    fx.panel_mut(panel).title = Some(Text::plain(long));
+    fx.panel_mut(panel).title = Some(Title::new(Text::plain(long)).with_align(TitleAlign::Left));
     let scene = compile_figure(&fx.build());
     let area = panel_rect(&scene, panel);
     let title = text_box(&scene, panel, long).rect;

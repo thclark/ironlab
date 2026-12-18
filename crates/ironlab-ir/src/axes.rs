@@ -10,7 +10,7 @@ use crate::layout::Cell;
 use crate::legend::Legend;
 use crate::panel::ColourbarTitlePlacement;
 use crate::style::{is_shown, shown};
-use crate::text::Text;
+use crate::text::{Label, Text, Title};
 
 /// A plotting region placed in one or more cells of the figure's tile layout.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
@@ -21,11 +21,9 @@ pub struct Axes {
     pub cell: Cell,
     /// Whether the axes is two- or three-dimensional, with its 3D view.
     pub projection: Projection,
-    /// The title drawn above the axes.
-    pub title: Option<Text>,
-    /// How the title is aligned with the plot area: centred over it, or with its left or
-    /// right edge on the left or right edge of the plot area.
-    pub title_align: TitleAlign,
+    /// The title drawn above the axes, aligned with the plot area, or `None` for no
+    /// title. A new title is centred.
+    pub title: Option<Title>,
     /// The horizontal axis in 2D, or the first horizontal axis in 3D.
     pub x: Axis,
     /// The vertical axis in 2D, or the second horizontal axis in 3D.
@@ -60,7 +58,6 @@ impl Default for Axes {
             cell: Cell::default(),
             projection: Projection::TwoD,
             title: None,
-            title_align: TitleAlign::Centre,
             x: Axis::default(),
             y: Axis::default(),
             z: Axis::default(),
@@ -177,20 +174,6 @@ pub enum AspectAdjust {
     /// limits of the axes that are too short for it are widened symmetrically about their
     /// centres. Manual limits are the least range shown.
     Limits,
-}
-
-/// How a title is aligned with what it heads: the title of an axes with its plot area, and
-/// the title of a panel with the panel's content.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
-#[serde(rename_all = "snake_case")]
-pub enum TitleAlign {
-    /// The title is centred over the plot area or the content.
-    #[default]
-    Centre,
-    /// The left edge of the title is on the left edge of the plot area or the content.
-    Left,
-    /// The right edge of the title is on the right edge of the plot area or the content.
-    Right,
 }
 
 /// The projection of an axes.
@@ -449,8 +432,8 @@ pub struct Axis {
     pub tick_labels: TickLabels,
     /// The grid lines drawn across the plot at the major ticks of the axis.
     pub grid: GridLines,
-    /// The axis label.
-    pub label: Option<Text>,
+    /// The label of the axis, or `None` for no label.
+    pub label: Option<Label>,
 }
 
 /// The line of an axis: the line that belongs to that axis alone, along which its tick

@@ -31,7 +31,10 @@ fn aspect_adjustment_and_title_alignment_set_their_own_fields() {
     let a = axes(&fig, id);
     assert_eq!(a.aspect, Aspect::ratio(2.0));
     assert_eq!(a.aspect_adjust, AspectAdjust::Limits);
-    assert_eq!(a.title_align, TitleAlign::Left);
+    assert_eq!(
+        a.title.as_ref().map(|title| title.align),
+        Some(TitleAlign::Left)
+    );
     assert!(fig.validate().is_valid());
 }
 
@@ -44,7 +47,11 @@ fn a_new_axes_has_an_automatic_aspect_and_a_centred_title() {
     let a = axes(&fig, id);
     assert_eq!(a.aspect, Aspect::Auto);
     assert_eq!(a.aspect_adjust, AspectAdjust::Box);
-    assert_eq!(a.title_align, TitleAlign::Centre);
+    assert_eq!(a.title, None);
+    // The alignment belongs to the title, so it is read from the title a new axes is given.
+    fig.axes(0, 0).title("Section");
+    let title = axes(&fig, id).title.as_ref();
+    assert_eq!(title.map(|title| title.align), Some(TitleAlign::Centre));
 }
 
 // WHY: a ratio that is not a finite positive number cannot be drawn, and the builder must not panic on it; the user

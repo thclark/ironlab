@@ -1206,7 +1206,6 @@ mod colourbars {
                 },
                 align: PanelLocation::Centre,
                 title: None,
-                title_align: ironlab_ir::TitleAlign::Left,
                 content: PanelContent::Colourbar(PanelColourbar {
                     colour_scale: SCALE,
                     orientation: ColourbarOrientation::Vertical,

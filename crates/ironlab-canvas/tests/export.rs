@@ -29,8 +29,8 @@ use ironlab_canvas::{
     with_shared_renderer,
 };
 use ironlab_ir::{
-    Artist, Axes, Axis, Cell, Colour, ColourSpec, Embolden, Figure, FillStyle, Grid, Limits,
-    LineStyle, NdArray, NodeId, Projection, Series, Surface, Text, TileLayout, View3d,
+    Artist, Axes, Axis, Cell, Colour, ColourSpec, Embolden, Figure, FillStyle, Grid, Label, Limits,
+    LineStyle, NdArray, NodeId, Projection, Series, Surface, Text, TileLayout, Title, View3d,
 };
 use ironlab_pdf::{
     DepthPolicy, ExportWarning, ExportWarningKind, PdfOptions, RasterImage, RasterOptions,
@@ -187,13 +187,13 @@ fn surface_figure_of(
             id: NodeId(2),
             cell: Cell::default(),
             projection,
-            title: Some(Text::plain("Amplitude")),
+            title: Some(Title::new(Text::plain("Amplitude"))),
             x: Axis {
-                label: Some(Text::plain("Streamwise")),
+                label: Some(Label::new(Text::plain("Streamwise"))),
                 ..Axis::default()
             },
             y: Axis {
-                label: Some(Text::plain("Spanwise")),
+                label: Some(Label::new(Text::plain("Spanwise"))),
                 ..Axis::default()
             },
             z: Axis {

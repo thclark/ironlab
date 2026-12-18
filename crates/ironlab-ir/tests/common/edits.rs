@@ -182,18 +182,21 @@ pub fn representative_figures() -> Vec<Figure> {
         colour: Colour::rgb(0.0, 114.0 / 255.0, 178.0 / 255.0),
     };
     for (k, axes) in full.axes.iter_mut().enumerate() {
+        // Every axes takes a title, on the right, so that an alignment the kitchen-sink
+        // figure leaves at its default is set.
         axes.title
-            .get_or_insert_with(|| Text::new(format!("axes {k}")));
+            .get_or_insert_with(|| Title::new(format!("axes {k}")))
+            .align = TitleAlign::Right;
         for axis in [&mut axes.x, &mut axes.y, &mut axes.z] {
-            axis.label.get_or_insert_with(|| Text::plain("label"));
+            axis.label
+                .get_or_insert_with(|| Label::new(Text::plain("label")));
         }
         axes.legend.get_or_insert_with(Legend::default);
-        // Every axes takes a fixed ratio of y and of z, kept by its limits and with its title
-        // on the right, so that the ratio's values and the variants the kitchen-sink figure
-        // leaves at their defaults are set.
+        // Every axes takes a fixed ratio of y and of z, kept by its limits, so that the
+        // ratio's values and the variants the kitchen-sink figure leaves at their defaults
+        // are set.
         axes.aspect = Aspect::Ratio { y: 2.0, z: 0.5 };
         axes.aspect_adjust = AspectAdjust::Limits;
-        axes.title_align = TitleAlign::Right;
         // Every axis takes the kind of ticks it does not have in the kitchen-sink figure, so
         // that between the two figures every variant of the ticks of every axis is set:
         // automatic ticks become explicit values with explicit labels, explicit values a
@@ -300,7 +303,7 @@ pub fn representative_figures() -> Vec<Figure> {
             }
             match artist {
                 Artist::Series(a) => {
-                    a.label.get_or_insert_with(|| Text::new("series"));
+                    a.label.get_or_insert_with(|| Label::new("series"));
                     a.line.colour = fixed;
                     a.marker.face = ironlab_ir::FillStyle {
                         visible: true,
@@ -314,34 +317,34 @@ pub fn representative_figures() -> Vec<Figure> {
                     };
                 }
                 Artist::Contour(a) => {
-                    a.label.get_or_insert_with(|| Text::new("contour"));
+                    a.label.get_or_insert_with(|| Label::new("contour"));
                     a.line.colour = fixed;
                 }
                 Artist::Quiver(a) => {
-                    a.label.get_or_insert_with(|| Text::new("quiver"));
+                    a.label.get_or_insert_with(|| Label::new("quiver"));
                     a.line.colour = fixed;
                 }
                 Artist::Surface(a) => {
-                    a.label.get_or_insert_with(|| Text::new("surface"));
+                    a.label.get_or_insert_with(|| Label::new("surface"));
                     a.face.colour = fixed;
                     a.edge.colour = fixed;
                 }
                 Artist::Image(a) => {
-                    a.label.get_or_insert_with(|| Text::new("image"));
+                    a.label.get_or_insert_with(|| Label::new("image"));
                     fill_placement(&mut a.placement);
                 }
                 Artist::ScalarImage(a) => {
-                    a.label.get_or_insert_with(|| Text::new("scalar image"));
+                    a.label.get_or_insert_with(|| Label::new("scalar image"));
                     fill_placement(&mut a.placement);
                 }
                 Artist::Bar(a) => {
-                    a.label.get_or_insert_with(|| Text::new("bar"));
+                    a.label.get_or_insert_with(|| Label::new("bar"));
                     a.face.colour = fixed;
                     a.edge.colour = fixed;
                 }
                 // A fill needs a base, so every stairs gains one before it is filled.
                 Artist::Stairs(a) => {
-                    a.label.get_or_insert_with(|| Text::new("stairs"));
+                    a.label.get_or_insert_with(|| Label::new("stairs"));
                     a.line.colour = fixed;
                     a.base.get_or_insert(0.0);
                     a.fill = FillStyle {
@@ -350,7 +353,7 @@ pub fn representative_figures() -> Vec<Figure> {
                     };
                 }
                 Artist::Cells(a) => {
-                    a.label.get_or_insert_with(|| Text::new("cells"));
+                    a.label.get_or_insert_with(|| Label::new("cells"));
                     a.edge.visible = true;
                     a.edge.colour = fixed;
                 }
@@ -361,7 +364,9 @@ pub fn representative_figures() -> Vec<Figure> {
         }
     }
     for scale in &mut full.colour_scales {
-        scale.title.get_or_insert_with(|| Text::plain("scale"));
+        scale
+            .title
+            .get_or_insert_with(|| Title::new(Text::plain("scale")));
         let paint = |category: &mut ColourScaleOutOfRange| {
             category.policy = painted;
             category.label.get_or_insert_with(|| Text::plain("key"));
@@ -423,8 +428,10 @@ pub fn representative_figures() -> Vec<Figure> {
     // every colourbar the length and the title placement it does not have there, so that
     // between the two figures every value of the panel's layout properties is set.
     for panel in &mut full.panels {
-        panel.title.get_or_insert_with(|| Text::plain("panel"));
-        panel.title_align = match panel.title_align {
+        let title = panel
+            .title
+            .get_or_insert_with(|| Title::new(Text::plain("panel")).with_align(TitleAlign::Left));
+        title.align = match title.align {
             TitleAlign::Left => TitleAlign::Centre,
             TitleAlign::Centre => TitleAlign::Right,
             TitleAlign::Right => TitleAlign::Left,
@@ -622,6 +629,14 @@ pub fn perturb(value: &Value) -> Value {
         Value::Text(text) => Value::Text(Text {
             content: format!("{} (edited)", text.content),
             interpreter: text.interpreter,
+        }),
+        Value::Title(title) => Value::Title(Title {
+            visible: !title.visible,
+            ..title.clone()
+        }),
+        Value::Label(label) => Value::Label(Label {
+            visible: !label.visible,
+            ..label.clone()
         }),
         Value::Interpreter(Interpreter::Latex) => Value::Interpreter(Interpreter::None),
         Value::Interpreter(Interpreter::None) => Value::Interpreter(Interpreter::Latex),
@@ -1054,7 +1069,7 @@ fn other_orientation(orientation: ColourbarOrientation) -> ColourbarOrientation 
 ///
 /// There is no `Value::DataId`: a reference to a data array is a [`Value::NodeId`] like
 /// any other reference to a node.
-pub const VALUE_VARIANTS: usize = 93;
+pub const VALUE_VARIANTS: usize = 95;
 
 /// Returns a distinct index from zero for each variant of [`Value`].
 ///
@@ -1156,6 +1171,8 @@ pub fn value_variant(value: &Value) -> usize {
         Value::TickMarks(_) => 90,
         Value::TickLabelText(_) => 91,
         Value::GridLines(_) => 92,
+        Value::Title(_) => 93,
+        Value::Label(_) => 94,
     }
 }
 
@@ -1243,7 +1260,7 @@ pub fn sample_values() -> Vec<Value> {
         Value::PolarAngle(PolarAngle::Inclination),
         Value::AxisSide(AxisSide::Centre),
         Value::Axis(Axis {
-            label: Some(Text::new("$t$")),
+            label: Some(Label::new("$t$")),
             scale: Scale::Log,
             limits: manual(1.0, 100.0),
             reverse: true,
@@ -1278,6 +1295,12 @@ pub fn sample_values() -> Vec<Value> {
             labels: vec![Text::plain("lower surface"), Text::new("$y/c$")],
         }),
         Value::GridLines(GridLines { visible: true }),
+        Value::Title(
+            Title::new("Wake of $u_\\infty$")
+                .with_align(TitleAlign::Right)
+                .hidden(),
+        ),
+        Value::Label(Label::new(Text::plain("upper surface")).hidden()),
         Value::Aspect(Aspect::Ratio { y: 0.25, z: 3.0 }),
         Value::AspectAdjust(AspectAdjust::Limits),
         Value::TitleAlign(TitleAlign::Left),

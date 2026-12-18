@@ -1,6 +1,6 @@
 //! Legends: entry selection and order, placement, LaTeX names and hidden artists.
 
-use ironlab_ir::{Artist, InsideLegend, Legend, LegendLocation, Limits, NodeId};
+use ironlab_ir::{Artist, InsideLegend, Label, Legend, LegendLocation, Limits, NodeId};
 use ironlab_scene::Scene;
 use ironlab_scene::display::Rect;
 use ironlab_scene::hit::LegendHit;
@@ -16,11 +16,11 @@ fn legend_axes() -> (Fx, NodeId, [NodeId; 3]) {
     let mut fx = Fx::new();
     let ax = fx.axes2d(0, 0);
     let first = fx.line(ax, &[0.0, 1.0], &[0.0, 0.2], None, |l| {
-        l.label = text("Alpha")
+        l.label = text("Alpha").map(Label::new)
     });
     let unnamed = fx.line(ax, &[0.0, 1.0], &[0.1, 0.3], None, |_| {});
     let third = fx.line(ax, &[0.0, 1.0], &[0.2, 0.4], None, |l| {
-        l.label = text("$\\beta^2$")
+        l.label = text("$\\beta^2$").map(Label::new)
     });
     let axes = fx.ax(ax);
     axes.y.limits = Limits::Manual { min: 0.0, max: 2.0 };
@@ -101,7 +101,7 @@ fn the_sample_of_a_line_is_stroked_with_its_dash_pattern() {
         let mut fx = Fx::new();
         let ax = fx.axes2d(0, 0);
         let line = fx.line(ax, &[0.0, 1.0], &[0.0, 0.2], None, |l| {
-            l.label = text("design point");
+            l.label = text("design point").map(Label::new);
             l.line.dash = style;
         });
         fx.ax(ax).legend = Some(Legend::Inside(InsideLegend::default()));
@@ -267,32 +267,44 @@ fn legend_lists_named_artists_of_every_kind_in_artist_order() {
     let g = linspace(0.0, 1.0, 4);
     let mut ids = vec![
         fx.line(ax, &[0.0, 1.0], &[0.0, 1.0], None, |l| {
-            l.label = text("Line")
+            l.label = text("Line").map(Label::new)
         }),
         fx.scatter(ax, &[0.2, 0.8], &[0.5, 0.5], None, |s, _| {
-            s.label = text("Scatter")
+            s.label = text("Scatter").map(Label::new)
         }),
-        fx.contour(ax, &g, &g, |x, y| x + y, |c| c.label = text("Contour")),
+        fx.contour(
+            ax,
+            &g,
+            &g,
+            |x, y| x + y,
+            |c| c.label = text("Contour").map(Label::new),
+        ),
     ];
     let quiver = fx.quiver(ax, &[0.5], &[0.5], None, &[0.1], &[0.1], None);
     if let Some(Artist::Quiver(q)) = fx.ax(ax).artists.last_mut() {
-        q.label = text("Quiver");
+        q.label = text("Quiver").map(Label::new);
     }
     ids.push(quiver);
     ids.extend([
-        fx.surface(ax, &g, &g, |x, y| x - y, |s| s.label = text("Surface")),
+        fx.surface(
+            ax,
+            &g,
+            &g,
+            |x, y| x - y,
+            |s| s.label = text("Surface").map(Label::new),
+        ),
         fx.image(
             ax,
             vec![1, 2, 3],
             vec![255u8, 0, 0, 0, 0, 255],
             xy(None, None),
-            |i| i.label = text("Image"),
+            |i| i.label = text("Image").map(Label::new),
         ),
         fx.indexed_image(ax, vec![1, 2], vec![0u8, 255], xy(None, None), |i| {
-            i.label = text("Indexed")
+            i.label = text("Indexed").map(Label::new)
         }),
         fx.imagesc(ax, vec![1, 2], vec![0.0, 1.0], xy(None, None), |m| {
-            m.label = text("Mapped")
+            m.label = text("Mapped").map(Label::new)
         }),
     ]);
     fx.ax(ax).legend = Some(Legend::default());

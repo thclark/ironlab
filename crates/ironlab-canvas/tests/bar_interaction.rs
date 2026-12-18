@@ -63,8 +63,8 @@ use ironlab_canvas::interaction::{BinReading, Tip};
 use ironlab_canvas::{DATATIP_RADIUS_POINTS, FigureState};
 
 use ironlab_ir::{
-    Artist, Bar, BarOffset, BarWidth, Binning, Bins, Figure, HistNorm, Limits, NdArray, NodeId,
-    Orientation, PerBar, Series, Stairs, StairsData, StepAt, Text, TickLabelText, Ticks,
+    Artist, Bar, BarOffset, BarWidth, Binning, Bins, Figure, HistNorm, Label, Limits, NdArray,
+    NodeId, Orientation, PerBar, Series, Stairs, StairsData, StepAt, Text, TickLabelText, Ticks,
 };
 use ironlab_scene::display::Point;
 use ironlab_scene::hit::{AxesHitKind, HitMap};
@@ -142,7 +142,7 @@ fn the_bar_under_the_pointer_is_named_with_its_index_position_value_and_base() {
     let (state, hit) = compiled(figure_of(
         vec![vec![2.0, 5.0, 8.0], vec![3.0, -1.0, 2.0]],
         vec![Artist::Bar(Bar {
-            label: Some(Text::plain("Revenue")),
+            label: Some(Label::new(Text::plain("Revenue"))),
             ..bar(3, 0, 1)
         })],
     ));
@@ -549,7 +549,7 @@ fn a_step_of_binned_stairs_reports_the_count_and_density_of_its_bin_for_every_no
 fn stairs(data: StairsData) -> Artist {
     Artist::Stairs(Stairs {
         id: NodeId(3),
-        label: Some(Text::plain("Counts")),
+        label: Some(Label::new(Text::plain("Counts"))),
         data,
         ..Stairs::default()
     })

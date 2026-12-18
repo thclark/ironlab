@@ -9,7 +9,7 @@
 
 use ironlab_ir::{
     CategoricalColourScale, Colour, ColourCategory, ColourScaleKind, ColourScaleLevels, Colourmap,
-    ContinuousColourScale, DiscreteColourScale, LegendEntryColumns, LegendEntryLayout,
+    ContinuousColourScale, DiscreteColourScale, Label, LegendEntryColumns, LegendEntryLayout,
     LegendEntryOrder, Limits, NodeId, OutOfRange, Text,
 };
 use ironlab_scene::Scene;
@@ -47,11 +47,11 @@ fn keyed_beside_an_image(
     let scale = fx.colour_scale(kind);
     let n = values.len();
     fx.cells(ax, vec![1, n], values.clone(), Some(scale), |c, fx| {
-        c.label = text("Cells");
+        c.label = text("Cells").map(Label::new);
         edit_cells(c, fx);
     });
     fx.scalar_image(ax, vec![1, n], values, Some(scale), xy(None, None), |i| {
-        i.label = text("Image");
+        i.label = text("Image").map(Label::new);
         edit_image(i);
     });
     (compile_figure(&fx.build()), panel)

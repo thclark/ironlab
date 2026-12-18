@@ -9,8 +9,8 @@ use std::sync::{Arc, LazyLock};
 
 use ironlab_canvas::FigureState;
 use ironlab_ir::{
-    Axes, Axis, AxisLink, Dimension, Edit, Figure, Limits, NodeId, Projection, PropertyPath,
-    Transaction, Value, View3d, command,
+    Axes, Axis, AxisLink, Dimension, Edit, Figure, Label, Limits, NodeId, Projection, PropertyPath,
+    Title, Transaction, Value, View3d, command,
 };
 use ironlab_scene::display::Rect;
 use ironlab_scene::hit::{AxesHit, AxesHitKind, AxisMap};
@@ -132,11 +132,11 @@ pub fn figure_with_artists() -> Figure {
     ]);
     let flat = Axes {
         id: NodeId(2),
-        title: Some(Text::plain("Speed")),
+        title: Some(Title::new(Text::plain("Speed"))),
         artists: vec![
             Artist::Series(Series {
                 id: NodeId(4),
-                label: Some(Text::plain("Measured")),
+                label: Some(Label::new(Text::plain("Measured"))),
                 x,
                 y,
                 ..Series::default()
@@ -547,7 +547,6 @@ pub fn figure_with_every_artist() -> Figure {
             },
             align: ironlab_ir::PanelLocation::Centre,
             title: None,
-            title_align: ironlab_ir::TitleAlign::Left,
             content: ironlab_ir::PanelContent::Legend(ironlab_ir::PanelLegend::default()),
         }],
         ..Figure::new()
@@ -582,7 +581,7 @@ pub fn figure_with_many_axes() -> Figure {
             artists.push(if plot.is_multiple_of(2) {
                 Artist::Series(Series {
                     id: artist,
-                    label: Some(name),
+                    label: Some(Label::new(name)),
                     x,
                     y,
                     ..Series::default()
@@ -590,7 +589,7 @@ pub fn figure_with_many_axes() -> Figure {
             } else {
                 Artist::Series(Series {
                     id: artist,
-                    label: Some(name),
+                    label: Some(Label::new(name)),
                     x,
                     y,
                     ..markers()
@@ -598,7 +597,7 @@ pub fn figure_with_many_axes() -> Figure {
             });
         }
         all.push(Axes {
-            title: Some(Text::plain(format!("Axes {index}"))),
+            title: Some(Title::new(Text::plain(format!("Axes {index}")))),
             cell: Cell {
                 row: index / 3,
                 col: index % 3,
@@ -660,7 +659,7 @@ pub fn figure_with_named_image(ny: usize, nx: usize) -> Figure {
     let mut figure = figure_with_scalar_image(ny, nx);
     match figure.artist_mut(NodeId(3)) {
         Some(Artist::ScalarImage(image)) => {
-            image.label = Some(Text::plain("Temperature"));
+            image.label = Some(Label::new(Text::plain("Temperature")));
         }
         other => panic!("node 3 is the scalar image, not {other:?}"),
     }
@@ -685,7 +684,7 @@ pub fn figure_with_dense_scatter(n: usize) -> Figure {
             id: NodeId(2),
             artists: vec![Artist::Series(Series {
                 id: NodeId(3),
-                label: Some(Text::plain("Samples")),
+                label: Some(Label::new(Text::plain("Samples"))),
                 x: xi,
                 y: yi,
                 ..markers()

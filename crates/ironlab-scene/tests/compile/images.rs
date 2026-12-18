@@ -9,7 +9,7 @@
 //! definition of a logarithmic axis.
 
 use ironlab_ir::{
-    Colour, ColourScaleKind, ColourSpec, ColourmapName, Dimension, ImagePlane, InsideLegend,
+    Colour, ColourScaleKind, ColourSpec, ColourmapName, Dimension, ImagePlane, InsideLegend, Label,
     Legend, LegendLocation, Limits, NodeId, OutOfRange, Scale, View3d,
 };
 use ironlab_scene::Scene;
@@ -3081,14 +3081,14 @@ fn a_named_image_has_a_legend_entry_and_a_true_colour_image_is_keyed_by_its_mean
     fx.axes_scale_mut(ax).colourmap = ColourmapName::Magma.into();
     fx.palette_mut(ax).colours = palette_colours(&MAGMA);
     let mapped_image = fx.imagesc(ax, vec![2, 2], ramp(4), xy(None, None), |m| {
-        m.label = text("Mapped")
+        m.label = text("Mapped").map(Label::new)
     });
     let indexed = fx.indexed_image(
         ax,
         vec![2, 2],
         vec![0u8, 50, 100, 150],
         xy(range(3.0, 4.0), None),
-        |m| m.label = text("Indexed"),
+        |m| m.label = text("Indexed").map(Label::new),
     );
     // Pure red, green and blue, and a pixel with a non-finite component that does not count: the mean is a third of
     // each component.
@@ -3110,7 +3110,7 @@ fn a_named_image_has_a_legend_entry_and_a_true_colour_image_is_keyed_by_its_mean
             1.0,
         ],
         xy(range(6.0, 7.0), None),
-        |m| m.label = text("Pixels"),
+        |m| m.label = text("Pixels").map(Label::new),
     );
     fx.ax(ax).legend = Some(Legend::Inside(InsideLegend {
         location: LegendLocation::NorthEast,
@@ -3177,7 +3177,7 @@ fn the_best_legend_location_keeps_clear_of_an_image() {
                 vec![2, 2],
                 ramp(4),
                 xy(range(first, last), range(9.375, 9.525)),
-                |m| m.label = text("Patch"),
+                |m| m.label = text("Patch").map(Label::new),
             ));
         }
         let axes = fx.ax(ax);

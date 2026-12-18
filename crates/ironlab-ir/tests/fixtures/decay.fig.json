@@ -1,7 +1,10 @@
 {
   "schema_version": "0.11.0",
   "id": 1,
-  "title": { "content": "Decay of $e^{-t}$", "interpreter": "latex" },
+  "title": {
+    "text": { "content": "Decay of $e^{-t}$", "interpreter": "latex" },
+    "align": "centre"
+  },
   "size": { "width_mm": 120.0, "height_mm": 80.0 },
   "font_set": "stix_two",
   "font_size_pt": 9.0,
@@ -17,9 +20,8 @@
       "cell": { "row": 0, "col": 0, "row_span": 1, "col_span": 1 },
       "projection": { "type": "two_d" },
       "title": null,
-      "title_align": "left",
       "x": {
-        "label": { "content": "$t$ (s)", "interpreter": "latex" },
+        "label": { "text": { "content": "$t$ (s)", "interpreter": "latex" } },
         "scale": "linear",
         "limits": { "type": "auto" },
         "reverse": false,
@@ -73,7 +75,7 @@
         {
           "type": "series",
           "id": 3,
-          "label": { "content": "decay, $5", "interpreter": "none" },
+          "label": { "text": { "content": "decay, $5", "interpreter": "none" } },
           "visible": true,
           "x": 0,
           "y": 7,

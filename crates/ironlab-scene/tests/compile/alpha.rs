@@ -11,8 +11,8 @@
 //! and leaves the other parts of the artist exactly as they are.
 
 use ironlab_ir::{
-    Artist, Colour, ColourSpec, InsideLegend, Legend, LegendLocation, Levels, Limits, MarkerShape,
-    NodeId, OutOfRange, View3d,
+    Artist, Colour, ColourSpec, InsideLegend, Label, Legend, LegendLocation, Levels, Limits,
+    MarkerShape, NodeId, OutOfRange, View3d,
 };
 use ironlab_scene::Scene;
 use ironlab_scene::display::ImageItem;
@@ -548,13 +548,13 @@ fn the_legend_sample_of_a_surface_or_image_takes_its_opacity() {
         &Y,
         |x, y| x + y,
         |s| {
-            s.label = text("surface");
+            s.label = text("surface").map(Label::new);
             s.face.colour = ColourSpec::Rgba { colour: RED };
             s.face.opacity = 0.4;
         },
     );
     let image = fx.imagesc(ax, vec![1, 2], vec![1.0, 2.0], xy(None, None), |m| {
-        m.label = text("image");
+        m.label = text("image").map(Label::new);
         m.opacity = 0.25;
     });
     fx.ax(ax).legend = Some(Legend::Inside(InsideLegend {
@@ -583,7 +583,7 @@ fn the_legend_sample_of_a_contour_takes_its_opacities() {
         &Y,
         |x, y| x + y,
         |c| {
-            c.label = text("filled");
+            c.label = text("filled").map(Label::new);
             c.fill.visible = true;
             c.line.colour = ColourSpec::Rgba { colour: HALF_BLUE };
             c.line.opacity = 0.8;
@@ -596,7 +596,7 @@ fn the_legend_sample_of_a_contour_takes_its_opacities() {
         &Y,
         |x, y| x + y,
         |c| {
-            c.label = text("lines");
+            c.label = text("lines").map(Label::new);
             c.fill.visible = false;
             c.line.opacity = 0.25;
             c.fill.opacity = 0.4;
@@ -763,13 +763,13 @@ fn the_legend_sample_of_a_series_or_quiver_takes_the_opacity_of_its_line() {
     let mut fx = Fx::new();
     let ax = fx.axes2d(0, 0);
     let series = fx.line(ax, &[0.0, 1.0], &[0.0, 1.0], None, |s| {
-        s.label = text("series");
+        s.label = text("series").map(Label::new);
         s.line.colour = ColourSpec::Rgba { colour: HALF_BLUE };
         s.line.opacity = 0.5;
     });
     let quiver = fx.quiver(ax, &[0.5], &[0.5], None, &[0.1], &[0.1], None);
     match fx.ax(ax).artists.last_mut() {
-        Some(Artist::Quiver(q)) => q.label = text("quiver"),
+        Some(Artist::Quiver(q)) => q.label = text("quiver").map(Label::new),
         other => panic!("expected a quiver, found {other:?}"),
     }
     quiver_line(&mut fx, ax, |line| {

@@ -32,7 +32,7 @@ fn decay_figure() -> Figure {
     Figure {
         schema_version: "0.11.0".to_owned(),
         id: NodeId(1),
-        title: Some(Text::new("Decay of $e^{-t}$")),
+        title: Some(Title::new("Decay of $e^{-t}$")),
         size: FigureSize {
             width_mm: 120.0,
             height_mm: 80.0,
@@ -54,9 +54,8 @@ fn decay_figure() -> Figure {
             },
             projection: Projection::TwoD,
             title: None,
-            title_align: TitleAlign::Left,
             x: Axis {
-                label: Some(Text::new("$t$ (s)")),
+                label: Some(Label::new("$t$ (s)")),
                 scale: Scale::Linear,
                 limits: Limits::Auto,
                 reverse: false,
@@ -105,7 +104,7 @@ fn decay_figure() -> Figure {
             })),
             artists: vec![Artist::Series(Series {
                 id: NodeId(3),
-                label: Some(Text::plain("decay, $5")),
+                label: Some(Label::new(Text::plain("decay, $5"))),
                 visible: true,
                 x: NodeId(0),
                 y: NodeId(7),
@@ -465,7 +464,7 @@ fn image_artists_are_written_in_the_documented_json_form() {
     fig.axes[0].artists.extend([
         Artist::Image(Image {
             id: NodeId(5),
-            label: Some(Text::plain("photo")),
+            label: Some(Label::new(Text::plain("photo"))),
             visible: false,
             pixels: NodeId(10),
             placement: ImagePlacement {
@@ -518,7 +517,7 @@ fn image_artists_are_written_in_the_documented_json_form() {
         json!({
             "type": "image",
             "id": 5,
-            "label": {"content": "photo", "interpreter": "none"},
+            "label": {"text": {"content": "photo", "interpreter": "none"}},
             "visible": false,
             "pixels": 10,
             "placement": {
@@ -838,7 +837,6 @@ fn legends_panels_and_layout_weights_are_written_in_the_documented_json_form() {
             "cell": { "row": 1, "col": 0, "row_span": 1, "col_span": 1 },
             "align": "centre",
             "title": null,
-            "title_align": "left",
             "content": {
                 "type": "legend",
                 "boxed": true,
@@ -966,7 +964,6 @@ fn explicit_legend_entries_are_written_in_the_documented_json_form() {
         },
         align: PanelLocation::Centre,
         title: None,
-        title_align: TitleAlign::Left,
         content: PanelContent::Legend(PanelLegend {
             entries: LegendEntries::Explicit(items),
             ..PanelLegend::default()

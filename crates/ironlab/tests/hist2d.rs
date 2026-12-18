@@ -25,7 +25,9 @@ mod common;
 use common::{artist, colourbar_span, compile, data, filled_paths, filled_shapes, has_warning};
 use ironlab::IssueKind;
 use ironlab::binning::{BinningError, histogram2d};
-use ironlab::ir::{Artist, Binning2d, CellEdges, CellGap, Cells, Contour, Grid, Levels, NdArray};
+use ironlab::ir::{
+    Artist, Binning2d, CellEdges, CellGap, Cells, Contour, Grid, Label, Levels, NdArray,
+};
 use ironlab::prelude::*;
 
 /// The edges of seven unit bins centred on the integers from −3 to 3.
@@ -586,7 +588,7 @@ fn gap_and_label_write_the_properties_of_the_cells() {
         .id();
     let c = cells(&fig, id);
     assert_eq!(c.gap, CellGap { x: 0.1, y: 0.2 }, "rebinning keeps the gap");
-    assert_eq!(c.label, Some(Text::new("Positions")));
+    assert_eq!(c.label, Some(Label::new("Positions")));
 }
 
 // WHY: the figure does not hold the samples, so the handle is where the author learns how many pairs the histogram
@@ -727,7 +729,7 @@ fn density_contour_setters_write_levels_fill_and_normalisation_and_rebin_cleanly
     let c = contour(&fig, id).clone();
     assert!(c.fill.visible);
     assert_eq!(c.levels, Some(Levels::Auto { count: 6 }));
-    assert_eq!(c.label, Some(Text::new("Joint density")));
+    assert_eq!(c.label, Some(Label::new("Joint density")));
     assert_eq!(c.colour_scale, Some(chosen));
     assert_eq!(
         fig.ir().colour_scales.len(),

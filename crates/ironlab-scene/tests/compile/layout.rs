@@ -1,6 +1,6 @@
 //! Page size, tile layout and placement of titles, labels and tick labels.
 
-use ironlab_ir::{Cell, Colour, Legend, Projection, TrackSize};
+use ironlab_ir::{Cell, Colour, Label, Legend, Projection, Title, TrackSize};
 use ironlab_scene::display::Rect;
 
 use crate::common::{Fx, cell, compile_figure, linspace, rgba, text};
@@ -20,9 +20,9 @@ fn labelled_figure() -> (Fx, ironlab_ir::NodeId) {
     let y: Vec<f64> = x.iter().map(|v| 0.02 + 0.95 * v.sin()).collect();
     fx.line(ax, &x, &y, None, |_| {});
     let axes = fx.ax(ax);
-    axes.title = text("Overview");
-    axes.x.label = text("Horizontal");
-    axes.y.label = text("Vertical");
+    axes.title = text("Overview").map(Title::new);
+    axes.x.label = text("Horizontal").map(Label::new);
+    axes.y.label = text("Vertical").map(Label::new);
     (fx, ax)
 }
 
@@ -175,7 +175,7 @@ fn tiles_2x2() -> (Fx, [ironlab_ir::NodeId; 4]) {
     let ids = [(0, 0), (0, 1), (1, 0), (1, 1)].map(|(r, c)| {
         let ax = fx.axes2d(r, c);
         fx.line(ax, &[0.0, 1.0], &[0.0, 1.0], None, |_| {});
-        fx.ax(ax).title = text(&format!("Tile{r}{c}"));
+        fx.ax(ax).title = text(&format!("Tile{r}{c}")).map(Title::new);
         ax
     });
     (fx, ids)
@@ -248,7 +248,7 @@ fn cell_spanning_two_columns_covers_both_columns() {
 #[test]
 fn figure_title_sits_above_all_axes_and_their_titles() {
     let (mut fx, ids) = tiles_2x2();
-    fx.fig.title = text("Summary");
+    fx.fig.title = text("Summary").map(Title::new);
     let scene = compile_figure(&fx.build());
     let leaves = leaves(&scene);
     let sg = text_bbox(&leaves, "Summary").expect("figure title glyphs are drawn");
@@ -274,16 +274,20 @@ fn figure_title_sits_above_all_axes_and_their_titles() {
 fn every_item_lies_within_figure_bounds() {
     let mut fx = Fx::new();
     fx.fig.layout.cols = 2;
-    fx.fig.title = text("Everything");
+    fx.fig.title = text("Everything").map(Title::new);
     let left = fx.axes2d(0, 0);
     let x = linspace(-3.0, 3.0, 31);
     let y: Vec<f64> = x.iter().map(|v| v * v).collect();
-    fx.line(left, &x, &y, None, |l| l.label = text("Parabola"));
-    fx.scatter(left, &x, &y, None, |s, _| s.label = text("$y = x^2$"));
+    fx.line(left, &x, &y, None, |l| {
+        l.label = text("Parabola").map(Label::new)
+    });
+    fx.scatter(left, &x, &y, None, |s, _| {
+        s.label = text("$y = x^2$").map(Label::new)
+    });
     let ax = fx.ax(left);
-    ax.title = text("Left");
-    ax.x.label = text("$x$ position");
-    ax.y.label = text("$y$ value");
+    ax.title = text("Left").map(Title::new);
+    ax.x.label = text("$x$ position").map(Label::new);
+    ax.y.label = text("$y$ value").map(Label::new);
     ax.legend = Some(Legend::default());
     let right = fx.axes2d(0, 1);
     let g = linspace(-1.0, 1.0, 11);
@@ -297,7 +301,7 @@ fn every_item_lies_within_figure_bounds() {
             c.line.visible = false;
         },
     );
-    fx.ax(right).title = text("Right");
+    fx.ax(right).title = text("Right").map(Title::new);
     let scene = compile_figure(&fx.build());
     let page = Rect::new(
         0.0,
@@ -431,7 +435,7 @@ fn axes_over_a_wide_panel() -> (Fx, [ironlab_ir::NodeId; 2], ironlab_ir::NodeId)
     fx.fig.layout.cols = 2;
     let left = fx.axes2d(0, 0);
     let right = fx.axes2d(0, 1);
-    fx.ax(left).y.label = text("A long vertical label");
+    fx.ax(left).y.label = text("A long vertical label").map(Label::new);
     let panel = fx.panel(cell(1, 0, 1, 2));
     for (ax, name) in [(left, "Left series"), (right, "Right series")] {
         fx.named_line(ax, name, |_| {});
@@ -521,8 +525,8 @@ fn axes_beside_a_tall_panel() -> (Fx, [ironlab_ir::NodeId; 2], ironlab_ir::NodeI
     fx.fig.layout.cols = 2;
     let top = fx.axes2d(0, 0);
     let bottom = fx.axes2d(1, 0);
-    fx.ax(top).title = text("A title above the plot");
-    fx.ax(bottom).x.label = text("An x label below the plot");
+    fx.ax(top).title = text("A title above the plot").map(Title::new);
+    fx.ax(bottom).x.label = text("An x label below the plot").map(Label::new);
     let panel = fx.panel(cell(0, 1, 2, 1));
     for (ax, name) in [(top, "Top series"), (bottom, "Bottom series")] {
         fx.named_line(ax, name, |_| {});

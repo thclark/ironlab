@@ -6,8 +6,8 @@
 //! label of their entry, as in `legend_colour_keys`.
 
 use ironlab_ir::{
-    Colour, ColourScaleKind, ColourSpec, Colourmap, ContinuousColourScale, LegendEntryColumns,
-    LegendEntryLayout, LegendEntryOrder, Limits, NodeId, Text,
+    Colour, ColourScaleKind, ColourSpec, Colourmap, ContinuousColourScale, Label,
+    LegendEntryColumns, LegendEntryLayout, LegendEntryOrder, Limits, NodeId, Text,
 };
 use ironlab_scene::display::{Point, Rect, Rgba};
 use ironlab_scene::{Scene, SceneWarningKind};
@@ -146,10 +146,10 @@ fn distance(a: [u8; 3], b: [u8; 3]) -> f64 {
 fn a_bar_series_is_keyed_by_a_swatch_filled_with_its_face_and_outlined_by_its_edge() {
     let (scene, panel) = keyed(|fx, ax| {
         fx.bar(ax, &[0.0, 1.0], &[1.0, 2.0], |b, _| {
-            b.label = text("Automatic");
+            b.label = text("Automatic").map(Label::new);
         });
         fx.bar(ax, &[0.0, 1.0], &[1.0, 2.0], |b, _| {
-            b.label = text("Red on green");
+            b.label = text("Red on green").map(Label::new);
             b.face.colour = ColourSpec::Rgba { colour: RED };
             b.edge.colour = ColourSpec::Rgba { colour: GREEN };
         });
@@ -187,7 +187,7 @@ fn bars_coloured_by_data_are_keyed_by_a_sweep_of_their_scale() {
             ..ContinuousColourScale::default()
         }));
         fx.bar(ax, &[0.0, 1.0], &[1.0, 2.0], |b, fx| {
-            b.label = text("Mapped");
+            b.label = text("Mapped").map(Label::new);
             b.face.colour = ColourSpec::Colourmapped;
             b.colour = Some(fx.vector(&[0.0, 1.0]));
             b.colour_scale = Some(scale);
@@ -230,11 +230,11 @@ fn bar_entries_of_one_name_merge_when_they_look_alike_and_not_otherwise() {
         fx.legend_in(left, panel);
         fx.legend_in(right, panel);
         let a = fx.bar(left, &[0.0], &[1.0], |b, _| {
-            b.label = Some(Text::plain("Model A"));
+            b.label = Some(Label::new(Text::plain("Model A")));
             b.face.colour = ColourSpec::Rgba { colour: RED };
         });
         let b = fx.bar(right, &[0.0], &[1.0], |b, _| {
-            b.label = Some(Text::plain("Model A"));
+            b.label = Some(Label::new(Text::plain("Model A")));
             b.face.colour = ColourSpec::Rgba {
                 colour: second_face,
             };
@@ -281,13 +281,13 @@ fn bar_entries_of_one_name_and_face_merge_whatever_their_widths_offsets_and_base
     fx.legend_in(left, panel);
     fx.legend_in(right, panel);
     let a = fx.bar(left, &[0.0, 1.0], &[1.0, 2.0], |b, _| {
-        b.label = Some(Text::plain("Model A"));
+        b.label = Some(Label::new(Text::plain("Model A")));
         b.face.colour = ColourSpec::Rgba { colour: RED };
         b.width = BarWidth::Pitch(0.4);
         b.offset = BarOffset::Widths(-0.5);
     });
     let b = fx.bar(right, &[0.0, 1.0], &[1.0, 2.0], |b, _| {
-        b.label = Some(Text::plain("Model A"));
+        b.label = Some(Label::new(Text::plain("Model A")));
         b.face.colour = ColourSpec::Rgba { colour: RED };
         b.width = BarWidth::Constant(0.2);
         b.offset = BarOffset::Absolute(0.3);
@@ -319,7 +319,7 @@ fn bar_entries_of_one_name_and_face_merge_whatever_their_widths_offsets_and_base
 fn open_stairs_are_keyed_by_a_line_in_the_colour_of_their_outline() {
     let (scene, panel) = keyed(|fx, ax| {
         fx.stairs(ax, &[0.0, 1.0, 2.0], &[1.0, 2.0], |s| {
-            s.label = text("Outline")
+            s.label = text("Outline").map(Label::new)
         });
     });
     let sample = sample_beside(&scene, panel, "Outline");
@@ -337,7 +337,7 @@ fn open_stairs_are_keyed_by_a_line_in_the_colour_of_their_outline() {
 fn filled_stairs_are_keyed_by_a_patch_in_their_fill_outlined_by_their_line() {
     let (scene, panel) = keyed(|fx, ax| {
         fx.stairs(ax, &[0.0, 1.0, 2.0], &[1.0, 2.0], |s| {
-            s.label = text("Filled");
+            s.label = text("Filled").map(Label::new);
             s.base = Some(0.0);
             s.fill.visible = true;
             s.fill.colour = ColourSpec::Rgba { colour: BLUE };

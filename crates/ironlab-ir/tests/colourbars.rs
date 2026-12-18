@@ -12,7 +12,7 @@
 //! pub enum PanelContent { Legend(PanelLegend), Colourbar(PanelColourbar) }
 //! #[derive(Debug, Clone, Copy, Default, PartialEq, ...)]
 //! pub struct PanelColourbar { pub scale: NodeId, pub orientation: ColourbarOrientation, ... }
-//! // (`length` and `title`, and the panel's `title` and `title_align`, belong to the layout
+//! // (`length` and `title`, and the panel's `title` with its alignment, belong to the layout
 //! // stage; see `colourbar_layout.rs`.)
 //! #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, ...)]
 //! #[serde(rename_all = "snake_case")]
@@ -127,7 +127,6 @@ fn bars() -> Bars {
         },
         align: PanelLocation::Centre,
         title: None,
-        title_align: TitleAlign::Left,
         content: PanelContent::Colourbar(PanelColourbar {
             colour_scale: scale,
             orientation: ColourbarOrientation::Vertical,
@@ -215,7 +214,6 @@ fn colourbars_round_trip_through_json_and_protobuf() {
         },
         align: PanelLocation::SouthWest,
         title: None,
-        title_align: TitleAlign::Left,
         content: PanelContent::Colourbar(PanelColourbar {
             colour_scale: fig.colour_scales[0].id,
             orientation: ColourbarOrientation::Horizontal,
@@ -619,7 +617,6 @@ fn a_colourbar_panel_alone_in_a_fitted_column_is_valid() {
         },
         align: PanelLocation::Centre,
         title: None,
-        title_align: TitleAlign::Left,
         content: PanelContent::Colourbar(PanelColourbar {
             colour_scale: scale,
             orientation: ColourbarOrientation::Horizontal,

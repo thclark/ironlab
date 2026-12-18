@@ -5,7 +5,7 @@
 mod common;
 
 use common::{axes, has_error_at};
-use ironlab::ir::{InsideLegend, IssueKind, Legend, Limits};
+use ironlab::ir::{InsideLegend, IssueKind, Label, Legend, Limits, Title};
 use ironlab::prelude::*;
 
 // WHY: titles and labels are the most common calls in user code; each must reach its
@@ -22,10 +22,10 @@ fn title_and_labels_set_their_own_fields() {
         .zlabel("$w$")
         .id();
     let a = axes(&fig, id);
-    assert_eq!(a.title, Some(Text::new("Response")));
-    assert_eq!(a.x.label, Some(Text::new("$t$ (s)")));
-    assert_eq!(a.y.label, Some(Text::new("$u$")));
-    assert_eq!(a.z.label, Some(Text::new("$w$")));
+    assert_eq!(a.title, Some(Title::new("Response")));
+    assert_eq!(a.x.label, Some(Label::new("$t$ (s)")));
+    assert_eq!(a.y.label, Some(Label::new("$u$")));
+    assert_eq!(a.z.label, Some(Label::new("$w$")));
 }
 
 // WHY: xlim/ylim/zlim fix the range of one dimension each; a mix-up changes the wrong

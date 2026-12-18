@@ -12,8 +12,8 @@ use std::sync::{Arc, LazyLock};
 use image::{Rgb, RgbImage};
 use ironlab_canvas::{FigureState, RenderError, RenderedImage};
 use ironlab_ir::{
-    Axes, Axis, AxisLink, Dimension, Edit, Figure, Limits, NodeId, Projection, PropertyPath,
-    Transaction, Value, View3d, command,
+    Axes, Axis, AxisLink, Dimension, Edit, Figure, Label, Limits, NodeId, Projection, PropertyPath,
+    Title, Transaction, Value, View3d, command,
 };
 use ironlab_scene::display::{
     GlyphsItem, ImageItem, Item, ItemKind, PlacedGlyph, Point, Rect, Rgba, Transform,
@@ -192,11 +192,11 @@ pub fn figure_with_artists() -> Figure {
     ]);
     let flat = Axes {
         id: NodeId(2),
-        title: Some(Text::plain("Speed")),
+        title: Some(Title::new(Text::plain("Speed"))),
         artists: vec![
             Artist::Series(Series {
                 id: NodeId(4),
-                label: Some(Text::plain("Measured")),
+                label: Some(Label::new(Text::plain("Measured"))),
                 x,
                 y,
                 ..Series::default()
@@ -477,7 +477,7 @@ pub fn figure_with_named_image(ny: usize, nx: usize) -> Figure {
     let mut figure = figure_with_scalar_image(ny, nx);
     match figure.artist_mut(NodeId(3)) {
         Some(Artist::ScalarImage(image)) => {
-            image.label = Some(Text::plain("Temperature"));
+            image.label = Some(Label::new(Text::plain("Temperature")));
         }
         other => panic!("node 3 is the scalar image, not {other:?}"),
     }
@@ -502,7 +502,7 @@ pub fn figure_with_dense_scatter(n: usize) -> Figure {
             id: NodeId(2),
             artists: vec![Artist::Series(Series {
                 id: NodeId(3),
-                label: Some(Text::plain("Samples")),
+                label: Some(Label::new(Text::plain("Samples"))),
                 x: xi,
                 y: yi,
                 line: ironlab_ir::LineStyle {

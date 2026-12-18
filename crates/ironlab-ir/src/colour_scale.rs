@@ -33,7 +33,7 @@ use crate::data::Values;
 use crate::figure::Figure;
 use crate::ids::NodeId;
 use crate::style::{Colour, ColourSpec};
-use crate::text::Text;
+use crate::text::{Text, Title};
 
 /// A colour scale: a node of the figure that turns numbers into colours, which
 /// colour-mapped artists name by its identifier.
@@ -44,9 +44,10 @@ use crate::text::Text;
 pub struct ColourScale {
     /// The node identifier of the scale, unique within the figure.
     pub id: NodeId,
-    /// The title drawn with the scale: above a colourbar that shows it, and as the label
-    /// of a bar item that shows it in a legend.
-    pub title: Option<Text>,
+    /// The title drawn with the scale beside every colourbar that shows it, and beside a
+    /// bar item that shows it in a legend, or `None` for no title. It is aligned with the
+    /// bar, and a new title is centred.
+    pub title: Option<Title>,
     /// How values become colours and how the scale is drawn.
     pub kind: ColourScaleKind,
     /// What is drawn for a value that is NaN or infinite, on every kind of scale. The

@@ -442,7 +442,7 @@ pub(super) fn candidates<'a>(
             Some(Candidate {
                 axes: axes.id,
                 artist: p.artist.id(),
-                name: p.artist.label(),
+                name: p.artist.shown_label(),
                 sample: sample(p.artist, data, colour, scales.of(p.artist)),
                 visible: p.artist.visible(),
             })
@@ -779,7 +779,7 @@ pub(super) fn draw_panel(
         (area.width - 2.0 * inset).max(0.0),
         (area.height - 2.0 * inset - part).max(0.0),
     );
-    let aligned = |lo: f64, hi: f64, inner: f64| match panel.title_align {
+    let aligned = |lo: f64, hi: f64, inner: f64| match panel::heading_align(panel) {
         TitleAlign::Left => lo,
         TitleAlign::Centre => lo + (hi - lo - inner) / 2.0,
         TitleAlign::Right => hi - inner,

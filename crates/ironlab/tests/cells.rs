@@ -19,7 +19,7 @@ mod common;
 
 use common::{artist, axes, data, has_error, has_warning};
 use ironlab::IssueKind;
-use ironlab::ir::{Artist, CellEdges, CellGap, Cells, ColourScaleKind, NdArray};
+use ironlab::ir::{Artist, CellEdges, CellGap, Cells, ColourScaleKind, Label, NdArray};
 use ironlab::prelude::*;
 
 const GREEN: Colour = Colour::rgb(0.0, 0.6, 0.3);
@@ -129,7 +129,7 @@ fn cells_setters_write_the_properties_they_name() {
         .edge_opacity(0.5)
         .id();
     let c = cells(&fig, id).clone();
-    assert_eq!(c.label, Some(Text::new("Counts")));
+    assert_eq!(c.label, Some(Label::new("Counts")));
     let CellEdges::Edges(columns) = c.columns else {
         panic!("explicit column edges are data, not {:?}", c.columns);
     };

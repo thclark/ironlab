@@ -41,7 +41,7 @@ mod common;
 
 use common::has_error_at;
 use ironlab::IssueKind;
-use ironlab::ir::{InsideColourbar, Panel, PanelColourbar, PanelContent};
+use ironlab::ir::{InsideColourbar, Panel, PanelColourbar, PanelContent, Title};
 use ironlab::prelude::*;
 
 /// Returns the panel with the given identifier.
@@ -110,8 +110,11 @@ fn bars_and_panels_built_through_the_facade_have_the_settled_defaults() {
         ColourbarTitlePlacement::Along
     );
     assert_eq!(panel(&fig, bar).title, None);
-    assert_eq!(panel(&fig, bar).title_align, TitleAlign::Left);
     assert!(fig.validate().is_valid(), "{:?}", fig.validate());
+    // The alignment belongs to the title, so it is read from the title the panel is given.
+    fig.panel(0, 1).title("Key");
+    let title = panel(&fig, bar).title.as_ref();
+    assert_eq!(title.map(|title| title.align), Some(TitleAlign::Left));
 }
 
 // PROMISE: the length and the title placement of a panel bar are set on the handle the call
@@ -188,14 +191,12 @@ fn a_panel_title_is_the_panel_s_and_survives_a_change_of_content() {
         .title_align(TitleAlign::Right)
         .legend()
         .id();
-    assert_eq!(panel(&fig, id).title, Some(Text::from("Key")));
-    assert_eq!(panel(&fig, id).title_align, TitleAlign::Right);
+    let title = Some(Title::new("Key").with_align(TitleAlign::Right));
+    assert_eq!(panel(&fig, id).title, title);
     fig.panel(0, 1).colourbar(s);
-    assert_eq!(panel(&fig, id).title, Some(Text::from("Key")));
-    assert_eq!(panel(&fig, id).title_align, TitleAlign::Right);
+    assert_eq!(panel(&fig, id).title, title);
     fig.panel(0, 1).legend();
-    assert_eq!(panel(&fig, id).title, Some(Text::from("Key")));
-    assert_eq!(panel(&fig, id).title_align, TitleAlign::Right);
+    assert_eq!(panel(&fig, id).title, title);
 }
 
 // PROMISE: a bar item of other than five rows is an item like any other, built with

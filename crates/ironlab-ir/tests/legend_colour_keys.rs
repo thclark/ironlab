@@ -109,7 +109,7 @@ fn keys() -> Keys {
     let data = b.matrix(2, 2, |j, i| (j * 2 + i) as f64);
     let image = b.scalar_image(axes, data, Some(speed));
     if let Some(Artist::ScalarImage(image)) = b.axes(axes).artists.last_mut() {
-        image.label = Some(Text::plain("Speed"));
+        image.label = Some(Label::new(Text::plain("Speed")));
     }
     let panel = b.node();
     b.fig.panels.push(legend_panel(

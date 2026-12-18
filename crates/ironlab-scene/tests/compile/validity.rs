@@ -1,8 +1,8 @@
 //! The validity guarantees of the display list, checked on a figure that exercises every artist.
 
 use ironlab_ir::{
-    ColourSpec, DashStyle, ImagePlane, Legend, Levels, Limits, MarkerShape, PolarView, Projection,
-    Scale, View3d,
+    ColourSpec, DashStyle, ImagePlane, Label, Legend, Levels, Limits, MarkerShape, PolarView,
+    Projection, Scale, Title, View3d,
 };
 use ironlab_scene::display::Item;
 use ironlab_scene::display::{ImageGeometry, ItemKind, PathSegment, Point, Rect, Rgba, Transform};
@@ -16,14 +16,14 @@ fn gallery_like() -> ironlab_ir::Figure {
     let mut fx = Fx::new();
     fx.fig.layout.rows = 2;
     fx.fig.layout.cols = 3;
-    fx.fig.title = text("Gallery $\\alpha$");
+    fx.fig.title = text("Gallery $\\alpha$").map(Title::new);
 
     let lines = fx.axes2d(0, 0);
     let x = linspace(0.0, 6.0, 25);
     let mut y: Vec<f64> = x.iter().map(|v| v.sin()).collect();
     y[7] = f64::NAN;
     fx.line(lines, &x, &y, None, |l| {
-        l.label = text("$\\sin x$");
+        l.label = text("$\\sin x$").map(Label::new);
         l.line.dash = DashStyle::DashDot;
         l.marker = ironlab_ir::MarkerStyle {
             visible: true,
@@ -32,7 +32,7 @@ fn gallery_like() -> ironlab_ir::Figure {
         };
     });
     fx.scatter(lines, &x, &x, None, |s, fx| {
-        s.label = text("Scatter");
+        s.label = text("Scatter").map(Label::new);
         s.colour = Some(fx.vector(&linspace(-1.0, 1.0, 25)));
         s.line.colour = ColourSpec::Colourmapped;
         s.marker.face = ironlab_ir::FillStyle {
@@ -43,8 +43,8 @@ fn gallery_like() -> ironlab_ir::Figure {
     });
     let ax = fx.ax(lines);
     ax.legend = Some(Legend::default());
-    ax.x.label = text("$x$ (m)");
-    ax.y.label = text("$y$");
+    ax.x.label = text("$x$ (m)").map(Label::new);
+    ax.y.label = text("$y$").map(Label::new);
     ax.x.grid.visible = true;
 
     let g = linspace(-1.5, 1.5, 15);
@@ -145,7 +145,7 @@ fn gallery_like() -> ironlab_ir::Figure {
         ),
         |_| {},
     );
-    fx.ax(surf).z.label = text("$z$");
+    fx.ax(surf).z.label = text("$z$").map(Label::new);
 
     let mesh = fx.axes3d(
         1,
@@ -447,7 +447,7 @@ fn polar_like() -> ironlab_ir::Figure {
     let ax = fx.ax(lines);
     ax.x.grid.visible = true;
     ax.y.grid.visible = true;
-    ax.title = text("Full turn");
+    ax.title = text("Full turn").map(Title::new);
 
     let fields = fx.axes_in(cell(0, 1, 1, 1), polar(90.0, 0.25));
     let a = linspace(-60.0, 60.0, 13);

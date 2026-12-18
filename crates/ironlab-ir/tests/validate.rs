@@ -3060,7 +3060,7 @@ fn a_legend_panel_with_no_entries_has_nothing_to_draw() {
     );
 
     // Naming the artist gives the panel an entry.
-    line_mut(&mut fig).label = Some(Text::new("Named"));
+    line_mut(&mut fig).label = Some(Label::new("Named"));
     let report = fig.validate();
     assert_eq!(report.warnings, vec![], "a panel with an entry");
 }
@@ -3142,7 +3142,7 @@ fn an_axes_in_fitted_rows_or_fitted_columns_alone_is_an_error() {
     let (mut fig, axes, panel) = figure_with_a_legend_panel();
     fig.layout.col_weights = vec![TrackSize::Weight(1.0), TrackSize::Fit];
     fig.axes[0].legend = Some(Legend::Panel(panel));
-    line_mut(&mut fig).label = Some(Text::new("Named"));
+    line_mut(&mut fig).label = Some(Label::new("Named"));
     let report = fig.validate();
     assert_eq!(report.errors, vec![], "a panel in a fitted column");
     assert!(!has_error(
@@ -3167,7 +3167,7 @@ fn two_axes_and_a_panel() -> (Figure, [NodeId; 2], [NodeId; 2], NodeId) {
             axes[k],
             Artist::Series(Series {
                 id: lines[k],
-                label: Some(Text::plain(format!("line {k}"))),
+                label: Some(Label::new(Text::plain(format!("line {k}")))),
                 x,
                 y: x,
                 ..Series::default()
@@ -3375,7 +3375,7 @@ fn an_explicit_item_naming_an_artist_without_a_label_is_a_warning() {
         "an inside legend naming an unnamed artist: {report:?}"
     );
 
-    line_mut(&mut fig).label = Some(Text::new("Named"));
+    line_mut(&mut fig).label = Some(Label::new("Named"));
     assert_eq!(fig.validate().warnings, vec![], "a named artist");
 }
 
@@ -3478,7 +3478,7 @@ fn cell(row: u32, col: u32, row_span: u32, col_span: u32) -> Cell {
 fn an_axes_and_a_legend_panel_in_the_same_tile_are_a_warning_naming_both() {
     let (mut fig, axes, panel) = figure_with_a_legend_panel();
     fig.axes[0].legend = Some(Legend::Panel(panel));
-    line_mut(&mut fig).label = Some(Text::new("Named"));
+    line_mut(&mut fig).label = Some(Label::new("Named"));
     fig.panels[0].cell = Cell::default();
     let report = fig.validate();
     assert!(report.is_valid(), "{report:?}");

@@ -1,7 +1,7 @@
 //! Tick placement and tick labels: automatic ticks on short axes, regular steps, explicit values, explicit labels and
 //! hidden labels, and the space the layout reserves for them.
 
-use ironlab_ir::{Limits, NodeId, Scale, Text, TickLabelText, TickLabels, Ticks, TrackSize};
+use ironlab_ir::{Label, Limits, NodeId, Scale, Text, TickLabelText, TickLabels, Ticks, TrackSize};
 use ironlab_scene::Scene;
 use ironlab_scene::display::Rect;
 use ironlab_text::FontId;
@@ -276,7 +276,7 @@ fn hidden_tick_labels_keep_the_ticks_and_give_their_space_to_the_plot() {
 #[test]
 fn an_axis_label_moves_in_beside_the_plot_when_the_tick_labels_are_hidden() {
     let (mut fx, ax) = unit_axes();
-    fx.ax(ax).y.label = Some(Text::plain("thickness"));
+    fx.ax(ax).y.label = Some(Label::new(Text::plain("thickness")));
     let shown = compile_figure(&fx.fig.clone());
     fx.ax(ax).y.tick_labels.visible = false;
     let hidden = compile_figure(&fx.build());
@@ -533,7 +533,7 @@ fn stacked_rows_have_plot_areas_of_equal_height_when_only_the_bottom_shows_x_lab
         if k < 2 {
             fx.ax(*ax).x.tick_labels.visible = false;
         } else {
-            fx.ax(*ax).x.label = Some(Text::plain("chordwise position"));
+            fx.ax(*ax).x.label = Some(Label::new(Text::plain("chordwise position")));
         }
     }
     let scene = compile_figure(&fx.build());

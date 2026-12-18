@@ -1,6 +1,8 @@
 //! Three-dimensional axes: surfaces, painter's ordering, 3D artists and box decorations.
 
-use ironlab_ir::{Colour, ColourSpec, ContourPlacement, Levels, Limits, NodeId, Scale, View3d};
+use ironlab_ir::{
+    Colour, ColourSpec, ContourPlacement, Label, Levels, Limits, NodeId, Scale, View3d,
+};
 use ironlab_scene::Scene;
 use ironlab_scene::display::Point;
 use ironlab_scene::hit::AxesHitKind;
@@ -485,9 +487,9 @@ fn decorated_3d(grid: GridOn) -> (Scene, NodeId) {
         min: -95.0,
         max: -15.0,
     };
-    axes.x.label = crate::common::text("East");
-    axes.y.label = crate::common::text("North");
-    axes.z.label = crate::common::text("Height");
+    axes.x.label = crate::common::text("East").map(Label::new);
+    axes.y.label = crate::common::text("North").map(Label::new);
+    axes.z.label = crate::common::text("Height").map(Label::new);
     axes.x.grid.visible = matches!(grid, GridOn::XOnly);
     (compile_figure(&fx.build()), ax)
 }

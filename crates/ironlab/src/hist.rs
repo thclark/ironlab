@@ -11,7 +11,8 @@
 
 use ironlab_ir::{
     Artist, Bar, BarOffset, BarWidth, Binning, Binning2d, CellEdges, CellGap, Cells, ColourSpec,
-    Contour, Figure, Grid, Levels, NdArray, NodeId, Orientation, PerBar, Stairs, StairsData, Text,
+    Contour, Figure, Grid, Label, Levels, NdArray, NodeId, Orientation, PerBar, Stairs, StairsData,
+    Text,
 };
 
 use crate::artists::{BarColumns, BarMut, BarsColumn, data_ids, release_data};
@@ -287,11 +288,26 @@ impl HistMut<'_> {
 
     /// Sets the label of the histogram, drawn beside its sample in a legend.
     pub fn label(&mut self, label: impl Into<Text>) -> &mut Self {
-        let label = Some(label.into());
+        let label = Some(Label::new(label));
         match self.fig.artist_mut(self.id) {
             Some(Artist::Bar(b)) => b.label = label,
             Some(Artist::Stairs(s)) => s.label = label,
             _ => unreachable!("a histogram handle always refers to bars or stairs"),
+        }
+        self
+    }
+
+    /// Shows or hides the label, keeping its text. A histogram whose label is hidden is
+    /// listed in no legend, as one without a label is, and the viewer still names it by
+    /// the text. A histogram without a label is left as it is.
+    pub fn label_visible(&mut self, visible: bool) -> &mut Self {
+        let label = match self.fig.artist_mut(self.id) {
+            Some(Artist::Bar(b)) => &mut b.label,
+            Some(Artist::Stairs(s)) => &mut s.label,
+            _ => unreachable!("a histogram handle always refers to bars or stairs"),
+        };
+        if let Some(label) = label {
+            label.visible = visible;
         }
         self
     }
@@ -312,7 +328,7 @@ impl HistMut<'_> {
 
     /// Returns the label, the visibility and the orientation of the stored artist, which a
     /// rebuilt artist keeps.
-    fn kept(&self) -> (Option<Text>, bool, Orientation) {
+    fn kept(&self) -> (Option<Label>, bool, Orientation) {
         match self.fig.artist(self.id) {
             Some((_, Artist::Bar(b))) => (b.label.clone(), b.visible, b.orientation),
             Some((_, Artist::Stairs(s))) => (s.label.clone(), s.visible, s.orientation),
@@ -357,7 +373,7 @@ impl HistMut<'_> {
     /// Bins the sample under the current settings, stores the binned arrays, and returns
     /// the artist of the current style that draws them and records how they were binned,
     /// with the given label, visibility and orientation.
-    fn build(&mut self, label: Option<Text>, visible: bool, orientation: Orientation) -> Artist {
+    fn build(&mut self, label: Option<Label>, visible: bool, orientation: Orientation) -> Artist {
         let binned = histogram(
             &self.sample,
             self.weights.as_deref(),
@@ -664,7 +680,7 @@ impl HistsMut<'_> {
         // Empty arrays stand in until `update` stores the binned ones and releases these.
         let values = store(self.fig, Vec::new());
         let bar = Bar {
-            label: Some(label),
+            label: Some(Label::new(label)),
             ..binned_bars(self.fig, id, &[], values, Orientation::Vertical)
         };
         self.fig
@@ -946,7 +962,17 @@ macro_rules! binning_2d_setters {
 
             /// Sets the label of the artist, drawn beside its sample in a legend.
             pub fn label(&mut self, label: impl Into<Text>) -> &mut Self {
-                self.artist().label = Some(label.into());
+                self.artist().label = Some(Label::new(label));
+                self
+            }
+
+            /// Shows or hides the label, keeping its text. An artist whose label is hidden is
+            /// listed in no legend, as an artist without a label is, and the viewer still names
+            /// the artist by the text. An artist without a label is left as it is.
+            pub fn label_visible(&mut self, visible: bool) -> &mut Self {
+                if let Some(label) = &mut self.artist().label {
+                    label.visible = visible;
+                }
                 self
             }
 

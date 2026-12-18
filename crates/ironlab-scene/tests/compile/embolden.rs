@@ -12,8 +12,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use ironlab_ir::{
-    Colour, ColourSpec, DashStyle, Embolden, Figure, InsideColourbar, InsideLegend, Legend,
-    LineStyle, MarkerShape, MarkerStyle, NodeId, View3d,
+    Colour, ColourSpec, DashStyle, Embolden, Figure, InsideColourbar, InsideLegend, Label, Legend,
+    LineStyle, MarkerShape, MarkerStyle, NodeId, Title, View3d,
 };
 use ironlab_scene::display::ItemKind;
 use ironlab_scene::{CompileOptions, Scene, compile, compile_with};
@@ -56,7 +56,7 @@ fn many_kinds() -> (Figure, Kinds) {
     let mut fx = Fx::new();
     fx.fig.layout.rows = 2;
     fx.fig.layout.cols = 2;
-    fx.fig.title = text("Pressure field");
+    fx.fig.title = text("Pressure field").map(Title::new);
 
     let line_axes = fx.axes2d(0, 0);
     let xs = linspace(0.0, 4.0, 9);
@@ -66,7 +66,7 @@ fn many_kinds() -> (Figure, Kinds) {
         &xs.iter().map(|x| x * 0.5).collect::<Vec<_>>(),
         None,
         |s| {
-            s.label = text("Lift $C_L$");
+            s.label = text("Lift $C_L$").map(Label::new);
             s.line.width_pt = 1.25;
             s.marker = MarkerStyle {
                 visible: true,
@@ -82,7 +82,7 @@ fn many_kinds() -> (Figure, Kinds) {
         &xs.iter().map(|x| 1.0 + x * 0.1).collect::<Vec<_>>(),
         None,
         |s| {
-            s.label = text("\\textbf{Envelope}");
+            s.label = text("\\textbf{Envelope}").map(Label::new);
             s.line.width_pt = 3.5;
             s.marker = MarkerStyle {
                 visible: true,
@@ -98,24 +98,24 @@ fn many_kinds() -> (Figure, Kinds) {
         &xs.iter().map(|x| 2.0 - x * 0.25).collect::<Vec<_>>(),
         None,
         |s| {
-            s.label = text("Drag");
+            s.label = text("Drag").map(Label::new);
             s.line.dash = DashStyle::Dashed;
             s.line.width_pt = 0.75;
         },
     );
     let bar = fx.bar(line_axes, &[0.5, 1.5, 2.5], &[1.0, 0.4, 0.7], |b, _| {
-        b.label = text("Count");
+        b.label = text("Count").map(Label::new);
         b.edge.width_pt = 0.6;
     });
     let stairs = fx.stairs(line_axes, &[0.0, 1.0, 2.0, 3.0], &[0.2, 0.9, 0.5], |s| {
-        s.label = text("$\\bar{u}$");
+        s.label = text("$\\bar{u}$").map(Label::new);
     });
     {
         let axes = fx.ax(line_axes);
         axes.x.grid.visible = true;
         axes.y.grid.visible = true;
-        axes.x.label = text("Time (s)");
-        axes.y.label = text("$\\Delta p$ (kPa)");
+        axes.x.label = text("Time (s)").map(Label::new);
+        axes.y.label = text("$\\Delta p$ (kPa)").map(Label::new);
         axes.legend = Some(Legend::Inside(InsideLegend {
             boxed: true,
             ..InsideLegend::default()

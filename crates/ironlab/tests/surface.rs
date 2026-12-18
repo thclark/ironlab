@@ -3,7 +3,7 @@
 mod common;
 
 use common::{axes, data, has_error_at, is_3d, parent, small_grid, surface};
-use ironlab::ir::{ColourSpec, Grid, IssueKind, NdArray, Projection, View3d};
+use ironlab::ir::{ColourSpec, Grid, IssueKind, Label, NdArray, Projection, View3d};
 use ironlab::prelude::*;
 
 // WHY: surf's look is defined by colourmapped faces with black edges (MATLAB `shading
@@ -105,7 +105,7 @@ fn surface_setters_map_to_ir_fields() {
         stored,
         &NdArray::from_shape(vec![3, 4], c.into_values()).unwrap()
     );
-    assert_eq!(s.label, Some(Text::new("field")));
+    assert_eq!(s.label, Some(Label::new("field")));
 }
 
 // WHY: a height matrix that does not match the grid vectors must be reported, not

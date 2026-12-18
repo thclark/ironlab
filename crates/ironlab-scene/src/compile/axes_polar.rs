@@ -504,7 +504,7 @@ fn draw_labels(ctx: &mut Ctx, input: &AxesInput, g: &Geometry, out: &mut Vec<Ite
     if let Some(title) = &decor.title {
         let bottom = f.y - along - s.title_gap;
         let origin = Point::new(
-            title_left(axes.title_align, f, title.width()),
+            title_left(decor.title_align, f, title.width()),
             bottom - title.depth(),
         );
         title.draw_on_page(ctx, origin, INK, id, out);

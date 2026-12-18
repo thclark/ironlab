@@ -3,7 +3,7 @@
 use ironlab_ir::{
     Artist, Aspect, AspectAdjust, Axes, Axis, AxisSide, Bar, CellGap, Cells, Colour, ColourSpec,
     Contour, ContourPlacement, Coords, Dimension, FillStyle, Image, InsideColourbar,
-    InsideColourbarSide, InsideLegend, IrError, Legend, LegendEntries, LegendEntryColumns,
+    InsideColourbarSide, InsideLegend, IrError, Label, Legend, LegendEntries, LegendEntryColumns,
     LegendEntryOrder, LegendLocation, Limits, LineStyle, MarkerShape, NdArray, NodeId, Orientation,
     Projection, Quiver, ScalarImage, Scale, Series, Stairs, StairsData, StepAt, Surface, Text,
     TickLabelText, Ticks, TitleAlign, View3d,
@@ -17,6 +17,7 @@ use crate::binning::Bins;
 use crate::colour_scale::{self, ColourScaleMut};
 use crate::colourbar::InsideColourbarMut;
 use crate::data::{DataSource, store_grid};
+use crate::figure::{set_title, set_title_align, set_title_visible};
 use crate::hist::{DensityContourMut, Hist2dMut, HistMut, HistsMut};
 
 /// The colour of a reference line drawn by [`hline`](AxesMut::hline) or
@@ -1007,7 +1008,15 @@ impl AxesMut<'_> {
 
     /// Sets the title drawn above the axes.
     pub fn title(&mut self, title: impl Into<Text>) -> &mut Self {
-        self.axes().title = Some(title.into());
+        set_title(&mut self.axes().title, title.into(), TitleAlign::Centre);
+        self
+    }
+
+    /// Shows or hides the title, keeping its text and its alignment. A hidden title takes
+    /// no room, so the plot area is the one of an axes without a title, and the viewer
+    /// still names the axes by the text. An axes without a title is left as it is.
+    pub fn title_visible(&mut self, visible: bool) -> &mut Self {
+        set_title_visible(&mut self.axes().title, visible);
         self
     }
 
@@ -1018,7 +1027,7 @@ impl AxesMut<'_> {
     /// A long title that names the varied and the fixed parameters of a panel reads best
     /// aligned on the left.
     pub fn title_align(&mut self, align: TitleAlign) -> &mut Self {
-        self.axes().title_align = align;
+        set_title_align(&mut self.axes().title, align);
         self
     }
 
@@ -1069,19 +1078,57 @@ impl AxesMut<'_> {
 
     /// Sets the label of the x axis.
     pub fn xlabel(&mut self, label: impl Into<Text>) -> &mut Self {
-        self.axes().x.label = Some(label.into());
+        self.axes().x.label = Some(Label::new(label));
+        self
+    }
+
+    /// Shows or hides the label of the x axis, keeping its text. A hidden label takes no
+    /// room, so the plot area is the one of an axis without a label. An axis without a
+    /// label is left as it is.
+    ///
+    /// ```
+    /// use ironlab::prelude::*;
+    ///
+    /// let mut fig = Figure::new();
+    /// let mut ax = fig.axes(0, 0);
+    /// ax.plot(&[0.0, 1.0, 2.0], &[1.0, 3.0, 2.0]);
+    /// ax.xlabel("$x/c$").xlabel_visible(false);
+    /// assert!(fig.validate().is_valid());
+    /// ```
+    pub fn xlabel_visible(&mut self, visible: bool) -> &mut Self {
+        if let Some(label) = &mut self.axes().x.label {
+            label.visible = visible;
+        }
         self
     }
 
     /// Sets the label of the y axis.
     pub fn ylabel(&mut self, label: impl Into<Text>) -> &mut Self {
-        self.axes().y.label = Some(label.into());
+        self.axes().y.label = Some(Label::new(label));
+        self
+    }
+
+    /// Shows or hides the label of the y axis; see
+    /// [`xlabel_visible`](AxesMut::xlabel_visible).
+    pub fn ylabel_visible(&mut self, visible: bool) -> &mut Self {
+        if let Some(label) = &mut self.axes().y.label {
+            label.visible = visible;
+        }
         self
     }
 
     /// Sets the label of the z axis, which is drawn only by three-dimensional axes.
     pub fn zlabel(&mut self, label: impl Into<Text>) -> &mut Self {
-        self.axes().z.label = Some(label.into());
+        self.axes().z.label = Some(Label::new(label));
+        self
+    }
+
+    /// Shows or hides the label of the z axis; see
+    /// [`xlabel_visible`](AxesMut::xlabel_visible).
+    pub fn zlabel_visible(&mut self, visible: bool) -> &mut Self {
+        if let Some(label) = &mut self.axes().z.label {
+            label.visible = visible;
+        }
         self
     }
 

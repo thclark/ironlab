@@ -72,7 +72,7 @@ fn every_figure_has_a_title() {
         let figure = (entry.build)();
         let title = figure.ir().title.as_ref();
         assert!(
-            title.is_some_and(|t| !t.content.trim().is_empty()),
+            title.is_some_and(|t| !t.text.content.trim().is_empty()),
             "{} has no figure title",
             entry.slug
         );

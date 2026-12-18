@@ -47,5 +47,6 @@ mod stairs;
 mod surfaces_2d;
 mod three_d;
 mod ticks;
+mod title_label_parts;
 mod titles;
 mod validity;

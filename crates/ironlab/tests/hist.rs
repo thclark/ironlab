@@ -35,7 +35,8 @@ use common::{
 use ironlab::IssueKind;
 use ironlab::binning::{BinningError, bin_edges, histogram};
 use ironlab::ir::{
-    Artist, BarOffset, BarWidth, Binning, ColourSpec, NdArray, Orientation, PerBar, StairsData,
+    Artist, BarOffset, BarWidth, Binning, ColourSpec, Label, NdArray, Orientation, PerBar,
+    StairsData,
 };
 use ironlab::prelude::*;
 use ironlab_scene::hit::{AxesHitKind, AxisMap};
@@ -748,7 +749,7 @@ fn switching_the_style_keeps_the_identifier_position_label_colour_and_record() {
         "the switched histogram keeps its place among its siblings"
     );
     let s = stairs(&fig, id);
-    assert_eq!(s.label, Some(Text::new("switched")));
+    assert_eq!(s.label, Some(Label::new("switched")));
     assert_eq!(
         s.line.colour,
         ColourSpec::Rgba { colour: RED },
@@ -1403,7 +1404,7 @@ fn the_members_of_hists_are_labelled_coloured_apart_and_clean() {
         .ids();
     for (id, label) in ids.iter().zip(["before", "after"]) {
         let b = bar(&fig, *id);
-        assert_eq!(b.label, Some(Text::new(label)));
+        assert_eq!(b.label, Some(Label::new(label)));
         assert_eq!(
             b.face.colour,
             ColourSpec::Auto,
@@ -2088,7 +2089,7 @@ fn hist_counts_draws_counts_binned_beforehand_as_touching_bars() {
     let (edges, values) = drawn_bins(&fig, id);
     assert_close(&edges, &[0.0, 1.0, 3.0, 4.0], "edges");
     assert_eq!(values, [2.0, 5.0, 1.0]);
-    assert_eq!(bar(&fig, id).label, Some(Text::new("binned")));
+    assert_eq!(bar(&fig, id).label, Some(Label::new("binned")));
     let report = fig.validate();
     assert!(report.is_valid(), "{report:?}");
     assert!(report.warnings.is_empty(), "{report:?}");

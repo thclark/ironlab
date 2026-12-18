@@ -380,7 +380,7 @@ pub fn colour_scale_variants_figure() -> Figure {
         },
         tick_labels: TickLabels::default(),
     }));
-    b.scale(magma).title = Some(Text::new("$T$ (K)"));
+    b.scale(magma).title = Some(Title::new("$T$ (K)"));
     b.scale(magma).non_finite = ColourScaleOutOfRange {
         policy: OutOfRange::Rgba { colour: grey },
         show_key: true,
@@ -422,7 +422,7 @@ pub fn colour_scale_variants_figure() -> Figure {
             ..TickLabels::default()
         },
     }));
-    b.scale(bands).title = Some(Text::plain("bands"));
+    b.scale(bands).title = Some(Title::new(Text::plain("bands")));
 
     let log_bands = b.colour_scale(ColourScaleKind::Discrete(DiscreteColourScale {
         colourmap: Colourmap::Listed {
@@ -533,7 +533,7 @@ pub fn colour_scale_variants_figure() -> Figure {
         flat,
         Artist::ScalarImage(ScalarImage {
             id,
-            label: Some(Text::plain("temperature")),
+            label: Some(Label::new(Text::plain("temperature"))),
             visible: true,
             values: field,
             colour_scale: Some(magma),
@@ -848,7 +848,6 @@ pub fn legend_panel(id: NodeId, cell: Cell) -> Panel {
         cell,
         align: PanelLocation::Centre,
         title: None,
-        title_align: TitleAlign::Left,
         content: PanelContent::Legend(PanelLegend::default()),
     }
 }
@@ -961,7 +960,7 @@ pub fn limits_of(fig: &Figure, axes: NodeId, dimension: Dimension) -> Limits {
 /// [`add_bars_stairs_and_cells`]), with a hidden x axis and rotated y tick labels.
 pub fn kitchen_sink_figure() -> Figure {
     let mut b = FigureBuilder::new();
-    b.fig.title = Some(Text::new(r"Every artist, $\alpha^2$"));
+    b.fig.title = Some(Title::new(r"Every artist, $\alpha^2$"));
     b.fig.size = FigureSize {
         width_mm: 180.5,
         height_mm: 120.25,
@@ -1064,7 +1063,7 @@ pub fn kitchen_sink_figure() -> Figure {
     b.fig.colour_scales = vec![
         ColourScale {
             id: scatter_scale,
-            title: Some(Text::new("colour $c$")),
+            title: Some(Title::new("colour $c$")),
             kind: ColourScaleKind::Continuous(ContinuousColourScale {
                 colourmap: Colourmap::Named {
                     name: ColourmapName::Cividis,
@@ -1124,7 +1123,7 @@ pub fn kitchen_sink_figure() -> Figure {
         },
         ColourScale {
             id: surface_scale,
-            title: Some(Text::plain("height")),
+            title: Some(Title::new(Text::plain("height"))),
             kind: ColourScaleKind::Discrete(DiscreteColourScale {
                 colourmap: named(ColourmapName::Coolwarm),
                 levels: ColourScaleLevels::Auto {
@@ -1194,7 +1193,7 @@ pub fn kitchen_sink_figure() -> Figure {
         },
         ColourScale {
             id: west_scale,
-            title: Some(Text::new("$T$ (K)")),
+            title: Some(Title::new("$T$ (K)")),
             kind: ColourScaleKind::Continuous(ContinuousColourScale {
                 colourmap: Colourmap::Listed {
                     colours: vec![Colour::BLACK, blue, Colour::WHITE],
@@ -1221,7 +1220,7 @@ pub fn kitchen_sink_figure() -> Figure {
         },
         ColourScale {
             id: status_scale,
-            title: Some(Text::plain("status")),
+            title: Some(Title::new(Text::plain("status"))),
             kind: ColourScaleKind::Categorical(CategoricalColourScale {
                 categories: vec![
                     ColourCategory {
@@ -1287,9 +1286,9 @@ pub fn kitchen_sink_figure() -> Figure {
     let lines = b.axes2d(0, 0);
     {
         let a = b.axes(lines);
-        a.title = Some(Text::plain("Lines, $5 literal"));
+        a.title = Some(Title::new(Text::plain("Lines, $5 literal")));
         a.x = Axis {
-            label: Some(Text::new("$t$ (s)")),
+            label: Some(Label::new("$t$ (s)")),
             scale: Scale::Log,
             limits: Limits::Manual {
                 min: 0.5,
@@ -1329,7 +1328,7 @@ pub fn kitchen_sink_figure() -> Figure {
             lines,
             Artist::Series(Series {
                 id,
-                label: Some(Text::new(format!("series ${k}$"))),
+                label: Some(Label::new(format!("series ${k}$"))),
                 visible: k % 2 == 0,
                 x: t,
                 y: t_nan,
@@ -1548,7 +1547,7 @@ pub fn kitchen_sink_figure() -> Figure {
             },
         };
         a.z = Axis {
-            label: Some(Text::new("$z$")),
+            label: Some(Label::new("$z$")),
             scale: Scale::Log,
             limits: Limits::Auto,
             reverse: true,
@@ -1643,7 +1642,7 @@ pub fn kitchen_sink_figure() -> Figure {
         surfaces,
         Artist::Surface(Surface {
             id,
-            label: Some(Text::plain("surf")),
+            label: Some(Label::new(Text::plain("surf"))),
             grid: Grid::Rectilinear { x: gx, y: gy },
             z: field,
             colour: Some(cx),
@@ -1656,7 +1655,7 @@ pub fn kitchen_sink_figure() -> Figure {
         surfaces,
         Artist::Surface(Surface {
             id,
-            label: Some(Text::plain("mesh")),
+            label: Some(Label::new(Text::plain("mesh"))),
             visible: false,
             grid: Grid::Curvilinear { x: cx, y: cy },
             z: field,
@@ -1709,7 +1708,7 @@ pub fn kitchen_sink_figure() -> Figure {
         surfaces,
         Artist::ScalarImage(ScalarImage {
             id,
-            label: Some(Text::plain("classes")),
+            label: Some(Label::new(Text::plain("classes"))),
             values: cx,
             colour_scale: Some(classes_scale),
             placement: ImagePlacement {
@@ -1762,7 +1761,7 @@ pub fn kitchen_sink_figure() -> Figure {
         east,
         Artist::Image(Image {
             id,
-            label: Some(Text::plain("photo")),
+            label: Some(Label::new(Text::plain("photo"))),
             pixels: rgb_pixels,
             ..Image::default()
         }),
@@ -1799,7 +1798,7 @@ pub fn kitchen_sink_figure() -> Figure {
         west,
         Artist::ScalarImage(ScalarImage {
             id,
-            label: Some(Text::new("$T$ (K)")),
+            label: Some(Label::new("$T$ (K)")),
             values: field,
             colour_scale: Some(west_scale),
             placement: ImagePlacement {
@@ -1865,7 +1864,7 @@ pub fn kitchen_sink_figure() -> Figure {
             axes,
             Artist::Series(Series {
                 id,
-                label: Some(Text::plain(name)),
+                label: Some(Label::new(Text::plain(name))),
                 x: t,
                 y: t_nan,
                 ..Series::default()
@@ -1885,8 +1884,7 @@ pub fn kitchen_sink_figure() -> Figure {
             align: PanelLocation::SouthWest,
             // A titled legend panel whose title is aligned with the right edge of its
             // entries.
-            title: Some(Text::new(r"Key, $\beta$")),
-            title_align: TitleAlign::Right,
+            title: Some(Title::new(r"Key, $\beta$").with_align(TitleAlign::Right)),
             content: PanelContent::Legend(PanelLegend {
                 boxed: true,
                 layout: LegendEntryLayout {
@@ -1906,7 +1904,6 @@ pub fn kitchen_sink_figure() -> Figure {
             },
             align: PanelLocation::Centre,
             title: None,
-            title_align: TitleAlign::Left,
             content: PanelContent::Legend(PanelLegend {
                 boxed: false,
                 layout: LegendEntryLayout {
@@ -1995,8 +1992,7 @@ pub fn kitchen_sink_figure() -> Figure {
             align: PanelLocation::West,
             // A centred panel title over a bar of automatic length whose scale title is a
             // heading above it.
-            title: Some(Text::plain("Grey level")),
-            title_align: TitleAlign::Centre,
+            title: Some(Title::new(Text::plain("Grey level"))),
             content: PanelContent::Colourbar(PanelColourbar {
                 colour_scale: grey_scale,
                 orientation: ColourbarOrientation::Vertical,
@@ -2014,7 +2010,6 @@ pub fn kitchen_sink_figure() -> Figure {
             },
             align: PanelLocation::North,
             title: None,
-            title_align: TitleAlign::Left,
             // Three quarters of the span, with the scale's title along the bar.
             content: PanelContent::Colourbar(PanelColourbar {
                 colour_scale: status_scale,
@@ -2138,7 +2133,7 @@ fn add_bars_stairs_and_cells(b: &mut FigureBuilder, axes: NodeId, bytes: NodeId,
             axes,
             Artist::Bar(Bar {
                 id,
-                label: Some(Text::new(format!("model ${k}$"))),
+                label: Some(Label::new(format!("model ${k}$"))),
                 positions: categories,
                 values,
                 width: BarWidth::Pitch(0.8 / 3.0),
@@ -2219,7 +2214,7 @@ fn add_bars_stairs_and_cells(b: &mut FigureBuilder, axes: NodeId, bytes: NodeId,
         axes,
         Artist::Stairs(Stairs {
             id,
-            label: Some(Text::plain("histogram")),
+            label: Some(Label::new(Text::plain("histogram"))),
             data: StairsData::Edges {
                 edges,
                 values: first,
@@ -2278,7 +2273,7 @@ fn add_bars_stairs_and_cells(b: &mut FigureBuilder, axes: NodeId, bytes: NodeId,
     let scale = NodeId(910);
     b.fig.colour_scales.push(ColourScale {
         id: scale,
-        title: Some(Text::plain("cells")),
+        title: Some(Title::new(Text::plain("cells"))),
         ..ColourScale::default()
     });
     let matrix_x_edges = b.vector(&[0.0, 1.0, 2.0, 3.0]);
@@ -2288,7 +2283,7 @@ fn add_bars_stairs_and_cells(b: &mut FigureBuilder, axes: NodeId, bytes: NodeId,
         axes,
         Artist::Cells(Cells {
             id,
-            label: Some(Text::plain("matrix")),
+            label: Some(Label::new(Text::plain("matrix"))),
             values: field,
             columns: CellEdges::Edges(falling),
             rows: CellEdges::Unit,

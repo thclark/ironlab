@@ -6,6 +6,7 @@ use ironlab_ir::{
 };
 
 use crate::colourbar::PanelColourbarMut;
+use crate::figure::{set_title, set_title_align, set_title_visible};
 
 /// A handle to one panel of a figure, returned by [`Figure::panel`](crate::Figure::panel)
 /// and [`Figure::panel_span`](crate::Figure::panel_span), through which its placement and
@@ -79,7 +80,15 @@ impl PanelMut<'_> {
     /// fig.panel(0, 1).title("Key").legend();
     /// ```
     pub fn title(&mut self, title: impl Into<Text>) -> &mut Self {
-        self.panel().title = Some(title.into());
+        set_title(&mut self.panel().title, title.into(), Panel::TITLE_ALIGN);
+        self
+    }
+
+    /// Shows or hides the title, keeping its text and its alignment. A hidden title takes
+    /// no room, so the panel is laid out as it is without a title, and the viewer still
+    /// names the panel by the text. A panel without a title is left as it is.
+    pub fn title_visible(&mut self, visible: bool) -> &mut Self {
+        set_title_visible(&mut self.panel().title, visible);
         self
     }
 
@@ -93,7 +102,7 @@ impl PanelMut<'_> {
     /// fig.panel(0, 1).title("Key").title_align(TitleAlign::Centre);
     /// ```
     pub fn title_align(&mut self, align: TitleAlign) -> &mut Self {
-        self.panel().title_align = align;
+        set_title_align(&mut self.panel().title, align);
         self
     }
 

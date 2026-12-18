@@ -46,7 +46,7 @@
 
 use ironlab_ir::{
     Colour, ColourScaleKind, ColourSpec, Colourmap, ContinuousColourScale, DashStyle, Figure,
-    FigureSize, Legend, Limits, MarkerShape, NodeId, View3d,
+    FigureSize, Label, Legend, Limits, MarkerShape, NodeId, View3d,
 };
 use ironlab_scene::Scene;
 use ironlab_scene::display::{Depth, Point, Rect, Rgba};
@@ -717,7 +717,7 @@ fn size_data_sizes_each_marker_and_the_marker_size_sizes_the_legend_key() {
         };
         s.marker.size_pt = 5.0;
         s.size_pt = Some(fx.vector(&sizes));
-        s.label = text("Sized");
+        s.label = text("Sized").map(Label::new);
     });
     fx.ax(ax).legend = Some(Legend::default());
     let scene = compile_figure(&fx.build());
@@ -1307,7 +1307,7 @@ fn the_legend_sample_of_a_series_draws_its_line_its_marker_or_both() {
     let ax = fx.axes2d(0, 0);
     let add = |fx: &mut Fx, name: &str, lined: bool, shape: Option<MarkerShape>| {
         fx.series(ax, &[0.0, 1.0], &[0.0, 1.0], None, |s, _| {
-            s.label = text(name);
+            s.label = text(name).map(Label::new);
             s.line.visible = lined;
             s.marker.visible = shape.is_some();
             s.marker.shape = shape.unwrap_or(s.marker.shape);

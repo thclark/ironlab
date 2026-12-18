@@ -4,7 +4,7 @@
 //! them by stroking their outlines. The stroke must be drawn in the run's colour, must leave the text selectable and
 //! searchable in the PDF, and must not darken translucent text where it overlaps the fill.
 
-use ironlab_ir::{Artist, Axes, Axis, Embolden, Figure, FigureSize, NdArray, Series, Text};
+use ironlab_ir::{Artist, Axes, Axis, Embolden, Figure, FigureSize, Label, NdArray, Series, Title};
 use ironlab_pdf::export_pdf;
 use ironlab_scene::display::{DisplayList, ItemKind, Point, Rect, Rgba};
 
@@ -165,7 +165,7 @@ fn labelled_figure(step: Embolden) -> Figure {
         height_mm: 60.0,
     };
     figure.embolden = step;
-    figure.title = Some(Text::new("Damped oscillation"));
+    figure.title = Some(Title::new("Damped oscillation"));
     let t: Vec<f64> = (0..50).map(|i| f64::from(i) * 0.2).collect();
     let y: Vec<f64> = t
         .iter()
@@ -178,11 +178,11 @@ fn labelled_figure(step: Embolden) -> Figure {
     figure.axes.push(Axes {
         id: axes_id,
         x: Axis {
-            label: Some(Text::new("Time (s)")),
+            label: Some(Label::new("Time (s)")),
             ..Axis::default()
         },
         y: Axis {
-            label: Some(Text::new(r"$\Delta p$ (kPa)")),
+            label: Some(Label::new(r"$\Delta p$ (kPa)")),
             ..Axis::default()
         },
         artists: vec![Artist::Series(Series {

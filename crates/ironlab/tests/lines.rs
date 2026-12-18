@@ -4,8 +4,8 @@ mod common;
 
 use common::{axes, data, has_error_at, is_3d, parent, series};
 use ironlab::ir::{
-    ColourSpec, DashStyle, Interpreter, IssueKind, LineStyle, MarkerShape, MarkerStyle, NdArray,
-    Scale,
+    ColourSpec, DashStyle, Interpreter, IssueKind, Label, LineStyle, MarkerShape, MarkerStyle,
+    NdArray, Scale,
 };
 use ironlab::prelude::*;
 
@@ -88,7 +88,7 @@ fn line_setters_map_to_ir_fields() {
         .id();
 
     let l = series(&fig, id);
-    assert_eq!(l.label, Some(Text::new("measured")));
+    assert_eq!(l.label, Some(Label::new("measured")));
     assert_eq!(l.line.colour, ColourSpec::Rgba { colour: red });
     assert_eq!(l.line.width_pt, 1.75);
     assert_eq!(l.line.dash, DashStyle::Dashed);
@@ -135,7 +135,7 @@ fn label_interpreter_follows_text_conversion() {
     let owned = ax.plot([0.0], [0.0]).label(String::from("$x^2$")).id();
     let literal = ax.plot([0.0], [0.0]).label(Text::plain("costs $5")).id();
 
-    let name = |id| series(&fig, id).label.clone().unwrap();
+    let name = |id| series(&fig, id).label.clone().unwrap().text;
     assert_eq!(name(math).content, "$\\sin x$");
     assert_eq!(name(math).interpreter, Interpreter::Latex);
     assert_eq!(name(owned).interpreter, Interpreter::Latex);

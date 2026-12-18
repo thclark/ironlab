@@ -10,7 +10,7 @@ mod common;
 
 use common::{data, has_error_at, stairs};
 use ironlab::IssueKind;
-use ironlab::ir::{ColourSpec, DashStyle, NdArray, Orientation, StairsData, StepAt};
+use ironlab::ir::{ColourSpec, DashStyle, Label, NdArray, Orientation, StairsData, StepAt};
 use ironlab::prelude::*;
 
 const RED: Colour = Colour::rgb(1.0, 0.0, 0.0);
@@ -89,7 +89,7 @@ fn stairs_setters_write_the_properties_they_name() {
         .orientation(Orientation::Horizontal)
         .id();
     let s = stairs(&fig, id);
-    assert_eq!(s.label, Some(Text::new("Counts")));
+    assert_eq!(s.label, Some(Label::new("Counts")));
     assert_eq!(s.base, Some(0.0));
     assert_eq!(s.line.colour, ColourSpec::Rgba { colour: RED });
     assert_eq!(s.line.width_pt, 2.0);

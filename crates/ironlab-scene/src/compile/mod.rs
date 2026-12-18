@@ -438,7 +438,8 @@ fn arrange(
 ///   rectangle or its box instead, with a warning naming it. Every axes with a fixed aspect is fitted last, so its ratio is
 ///   exact. A ratio of y or of z that is not finite and positive is drawn as an automatic aspect with a warning.
 /// - **Titles.** An axes title is centred over the plot rectangle, or has its left or right edge on the left or right
-///   edge of the plot rectangle, as `title_align` says.
+///   edge of the plot rectangle, as its alignment says. The figure title is aligned in the same way with the page
+///   inside its padding. A hidden title or axis label is drawn, and takes room, as none does.
 /// - **Text beyond the page.** A title, axis label, tick label or common exponent label whose box extends beyond the
 ///   page raises one [`SceneWarningKind::TextOutsidePage`] for each node and text.
 /// - **Ticks.** Automatic ticks are chosen by [`crate::maths::ticks`] from the limits and a target count of intervals
@@ -523,7 +524,7 @@ fn arrange(
 ///   whole area when those tracks hold no axes; the bar, keys included, is its `length` of that span (the whole span
 ///   standing and half of it lying when the length is automatic), and is placed along the span and across the area by
 ///   the panel's alignment; a standing bar's labels lie to its right and a lying bar's below it. A title placed along
-///   the bar lies one title gap beyond the band of its labels, centred on the bar, turned to read upwards beside a
+///   the bar lies one title gap beyond the band of its labels, aligned with the bar, turned to read upwards beside a
 ///   standing bar. A title placed above heads a lying bar inside the panel's area, and lies in the margin above the
 ///   area of a standing bar, which widens the top margin of the first row the panel spans to the largest that any
 ///   cell of that row needs; the title of the panel lies above both. In a fitted track, a panel colourbar takes its

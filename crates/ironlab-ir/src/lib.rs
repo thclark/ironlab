@@ -35,8 +35,8 @@
 //! - A figure is 160 mm wide and 100 mm high, uses the STIX Two font set at a base
 //!   size of 9 pt on a white background, and has a single-cell tile layout.
 //! - An axes is two-dimensional with a full box, an automatic aspect (kept, when it is
-//!   fixed, by shrinking the plot area), a title centred over the plot area and no
-//!   legend. Each of its axes is linear, has automatic limits, automatic ticks, a visible
+//!   fixed, by shrinking the plot area), no title and no legend. A new title or label
+//!   is visible, and a new title is centred on what it heads. Each of its axes is linear, has automatic limits, automatic ticks, a visible
 //!   line, visible tick marks and visible, level, automatic tick labels, runs in the
 //!   usual direction (left to right, bottom to top) and has hidden grid lines.
 //! - A three-dimensional view has an azimuth of −37.5°, an elevation of 30°, a zoom
@@ -96,7 +96,7 @@ pub use artist::{
 pub use axes::{
     AngleUnits, Aspect, AspectAdjust, Axes, Axis, AxisLine, AxisSide, ColourmapName, GridLines,
     InsideColourbar, InsideColourbarSide, Limits, PolarAngle, PolarView, Projection, Scale,
-    SphericalView, TickLabelText, TickLabels, TickMarks, Ticks, TitleAlign, View3d,
+    SphericalView, TickLabelText, TickLabels, TickMarks, Ticks, View3d,
 };
 pub use colour_scale::{
     CategoricalColourScale, ColourCategory, ColourMapping, ColourScale, ColourScaleClass,
@@ -125,7 +125,7 @@ pub use panel::{
     PanelLocation,
 };
 pub use style::{Colour, ColourSpec, DashStyle, FillStyle, LineStyle, MarkerShape, MarkerStyle};
-pub use text::{Interpreter, Text};
+pub use text::{Interpreter, Label, Text, Title, TitleAlign};
 pub use validate::{IssueKind, ValidationIssue, ValidationReport};
 
 use std::path::PathBuf;

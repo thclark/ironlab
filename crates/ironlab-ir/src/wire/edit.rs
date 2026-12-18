@@ -310,6 +310,10 @@ proto_file! {
             TickMarks(ValueTickMarks) tick_marks_value = 100;
             /// The grid lines drawn at the major ticks of an axis.
             GridLines(ValueGridLines) grid_lines_value = 101;
+            /// A title of a figure, an axes, a panel or a colour scale.
+            Title(ValueTitle) title_value = 102;
+            /// A label of an axis or an artist.
+            Label(ValueLabel) label_value = 103;
         }
         /// The number and name of the reference to a data array, which is now a
         /// reference to a node.
@@ -597,6 +601,18 @@ proto_file! {
     message ValueTickLabels {
         /// The tick labels; it must be present.
         message TickLabels value = 1;
+    }
+
+    /// A title value.
+    message ValueTitle {
+        /// The title; it must be present.
+        message Title value = 1;
+    }
+
+    /// A label value.
+    message ValueLabel {
+        /// The label; it must be present.
+        message Label value = 1;
     }
 
     /// A tick label text value.

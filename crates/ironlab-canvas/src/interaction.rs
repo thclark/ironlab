@@ -1045,7 +1045,7 @@ impl FigureState {
         Some(Datatip {
             axes: drawn.axes,
             artist: drawn.artist,
-            label: artist.label().map(|text| text.content.clone()),
+            label: artist.label_text().map(|text| text.content.clone()),
             index,
             position: sample.position,
             x: data(x, coords[0])?,
@@ -1084,7 +1084,7 @@ impl FigureState {
         Some(PixelDatatip {
             axes: drawn.axes,
             artist: drawn.artist,
-            label: artist.label().map(|text| text.content.clone()),
+            label: artist.label_text().map(|text| text.content.clone()),
             row,
             column,
             x: pixel_centre(placement.columns, drawn.columns, column),
@@ -1130,7 +1130,7 @@ impl FigureState {
         Some(CellDatatip {
             axes: drawn.axes,
             artist: drawn.artist,
-            label: artist.label().map(|text| text.content.clone()),
+            label: artist.label_text().map(|text| text.content.clone()),
             row: drawn.row,
             column: drawn.column,
             position: drawn.anchor,
@@ -1196,7 +1196,7 @@ impl FigureState {
         Some(BarDatatip {
             axes: drawn.axes,
             artist: drawn.artist,
-            label: artist.label().map(|text| text.content.clone()),
+            label: artist.label_text().map(|text| text.content.clone()),
             index: drawn.index,
             position: drawn.anchor,
             rect: drawn.area.bounds(),
@@ -1222,7 +1222,7 @@ impl FigureState {
         Some(StepDatatip {
             axes: drawn.axes,
             artist: drawn.artist,
-            label: artist.label().map(|text| text.content.clone()),
+            label: artist.label_text().map(|text| text.content.clone()),
             index: drawn.index,
             position: drawn.nearest(at),
             edges: drawn.edges,
@@ -1307,7 +1307,7 @@ impl FigureState {
         Some(ColourbarTip {
             owner: bar.owner,
             scale: bar.scale,
-            title: scale.title.as_ref().map(|title| title.content.clone()),
+            title: scale.title.as_ref().map(|title| title.text.content.clone()),
             position,
             piece,
             reading,

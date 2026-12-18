@@ -45,7 +45,7 @@ fn shared_figure() -> Shared {
             axes[k],
             Artist::Series(Series {
                 id: lines[k],
-                label: Some(Text::plain(format!("run {k}"))),
+                label: Some(Label::new(Text::plain(format!("run {k}")))),
                 x,
                 y,
                 ..Series::default()
@@ -899,11 +899,11 @@ fn an_artist_label_is_written_as_label_and_never_as_display_name() {
     let artist = &value["axes"][0]["artists"][0];
     assert_eq!(
         artist["label"],
-        json!({ "content": "run 0", "interpreter": "none" })
+        json!({ "text": { "content": "run 0", "interpreter": "none" } })
     );
     assert!(artist.get("display_name").is_none(), "{artist}");
     assert_eq!(
-        s.fig.artist(s.lines[0]).unwrap().1.label(),
+        s.fig.artist(s.lines[0]).unwrap().1.label_text(),
         Some(&Text::plain("run 0"))
     );
 }
@@ -928,7 +928,7 @@ fn every_kind_of_artist_lists_its_label_and_no_display_name() {
             .iter()
             .map(|p| p.path.to_string())
             .collect();
-        for wanted in ["label", "label.content", "label.interpreter"] {
+        for wanted in ["label", "label.text.content", "label.text.interpreter"] {
             assert!(paths.iter().any(|p| p == wanted), "{kind:?} lacks {wanted}");
         }
         assert!(
@@ -939,7 +939,7 @@ fn every_kind_of_artist_lists_its_label_and_no_display_name() {
             .into_iter()
             .find(|p| p.path.to_string() == "label")
             .unwrap();
-        assert_eq!(label.value_type, ValueType::Text);
+        assert_eq!(label.value_type, ValueType::Label);
         assert!(label.optional);
     }
 }
@@ -1004,7 +1004,6 @@ fn the_json_form_of_node_and_data_edits_is_documented() {
                         "cell": { "row": 0, "col": 0, "row_span": 1, "col_span": 1 },
                         "align": "centre",
                         "title": null,
-                        "title_align": "left",
                         "content": {
                             "type": "legend",
                             "boxed": true,

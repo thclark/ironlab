@@ -60,7 +60,7 @@ use ironlab_canvas::{DATATIP_RADIUS_POINTS, FigureState, cell_datatip_text};
 use ironlab_ir::{
     Artist, Axes, CategoricalColourScale, CellEdges, CellGap, Cells, Colour, ColourCategory,
     ColourScale, ColourScaleKind, ColourScaleLevels, ColourSpec, ContinuousColourScale,
-    DiscreteColourScale, Figure, IndexedColourScale, Limits, NdArray, NodeId, Series, Text,
+    DiscreteColourScale, Figure, IndexedColourScale, Label, Limits, NdArray, NodeId, Series, Text,
     TickLabelText, Ticks,
 };
 use ironlab_scene::display::Point;
@@ -200,7 +200,7 @@ fn the_cell_under_the_pointer_is_named_with_its_row_column_edges_and_value() {
         matrix(2, 3, vec![0.1, 0.2, 0.3, 0.4, 0.5, 0.6]),
         continuous(),
         |cells, _, data| {
-            cells.label = Some(Text::plain("Coverage"));
+            cells.label = Some(Label::new(Text::plain("Coverage")));
             data.push(data_array(
                 array_id(1),
                 NdArray::vector(vec![0.0, 1.0, 3.0, 7.0]),
@@ -561,7 +561,7 @@ fn the_callout_text_names_the_cells_their_row_and_column_and_the_category() {
         matrix(2, 2, vec![0.0, 1.0, 2.0, 1.0]),
         statuses(),
         |cells, axes, _| {
-            cells.label = Some(Text::plain("Branches"));
+            cells.label = Some(Label::new(Text::plain("Branches")));
             name_ticks(&mut axes.x, &["case_a", "case_b"]);
             name_ticks(&mut axes.y, &["psilin", "ggcalc"]);
         },

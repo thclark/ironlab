@@ -3,7 +3,7 @@
 mod common;
 
 use common::{axes, has_error, is_3d};
-use ironlab::ir::{self, IssueKind, Projection, View3d};
+use ironlab::ir::{self, IssueKind, Projection, Title, View3d};
 use ironlab::prelude::*;
 
 // WHY: a new figure must be exactly the IR's MATLAB-like default, so that the facade
@@ -31,7 +31,7 @@ fn figure_builders_set_ir_fields() {
     assert_eq!(ir.size.height_mm, 45.5);
     assert_eq!(ir.font_size_pt, 7.5);
     assert_eq!((ir.layout.rows, ir.layout.cols), (2, 3));
-    assert_eq!(ir.title, Some(Text::new("Overview of $\\alpha$")));
+    assert_eq!(ir.title, Some(Title::new("Overview of $\\alpha$")));
 }
 
 // WHY: users (and gallery pages) re-borrow axes by cell, MATLAB `subplot` style; a
@@ -163,7 +163,7 @@ fn axes3_converts_an_existing_2d_axes_in_place() {
     let a = axes(&fig, id);
     assert!(is_3d(a));
     assert_eq!(a.artists.len(), 1);
-    assert_eq!(a.title, Some(Text::new("kept")));
+    assert_eq!(a.title, Some(Title::new("kept")));
     assert_eq!(fig.ir().axes.len(), 1);
 }
 

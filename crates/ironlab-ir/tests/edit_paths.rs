@@ -697,9 +697,13 @@ fn a_path_through_an_absent_optional_value_is_an_absent_value() {
     let unnamed = fig.axes[1].artists[0].id(); // no label
     let image = fig.axes[6].artists[0].id(); // no pixel ranges
     for (node, at, value) in [
-        (untitled, "title.content", Value::String("t".to_owned())),
+        (
+            untitled,
+            "title.text.content",
+            Value::String("t".to_owned()),
+        ),
         (untitled, "legend.inside.boxed", Value::Bool(true)),
-        (unnamed, "label.content", Value::String("n".to_owned())),
+        (unnamed, "label.text.content", Value::String("n".to_owned())),
         (image, "placement.columns.first", Value::Double(0.0)),
         (image, "placement.rows.last", Value::Double(0.0)),
     ] {
@@ -1013,7 +1017,7 @@ fn unset_clears_an_optional_property_and_a_whole_value_creates_it() {
             set(titled, "title", Value::Unset),
             set(titled, "legend", Value::Unset),
             set(three_d_line, "z", Value::Unset),
-            set(untitled, "title", Value::Text(Text::new("new"))),
+            set(untitled, "title", Value::Title(Title::new("new"))),
         ]),
     )
     .unwrap();
@@ -1024,7 +1028,7 @@ fn unset_clears_an_optional_property_and_a_whole_value_creates_it() {
     };
     assert_eq!(line.z, None);
     assert_eq!(
-        edited.get(untitled, &path("title.content")).unwrap(),
+        edited.get(untitled, &path("title.text.content")).unwrap(),
         Value::String("new".to_owned())
     );
 }
@@ -1193,10 +1197,10 @@ fn the_renamed_paths_are_known_only_by_their_new_names() {
     let (edited, inverse) = applied(
         &fig,
         &tx([
-            set(named, "label", Value::Text(Text::new("$u_\\infty$"))),
+            set(named, "label", Value::Label(Label::new("$u_\\infty$"))),
             set(
                 named,
-                "label.interpreter",
+                "label.text.interpreter",
                 Value::Interpreter(Interpreter::None),
             ),
             set(fig.id, "tags", Value::Strings(vec!["renamed".to_owned()])),
@@ -1204,7 +1208,7 @@ fn the_renamed_paths_are_known_only_by_their_new_names() {
     )
     .unwrap();
     assert_eq!(
-        edited.artist(named).unwrap().1.label(),
+        edited.artist(named).unwrap().1.label_text(),
         Some(&Text::plain("$u_\\infty$"))
     );
     assert_eq!(edited.tags, ["renamed"]);

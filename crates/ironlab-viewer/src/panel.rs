@@ -34,10 +34,10 @@ use std::collections::BTreeMap;
 use ironlab_ir::{
     Axis, AxisLine, CategoricalColourScale, Cell as IrCell, CellGap, Choice, Colour,
     ColourScaleOutOfRange, ContinuousColourScale, DiscreteColourScale, FigureSize, FillStyle,
-    GridLines, ImagePlacement, IndexedColourScale, InsideLegend, LegendEntryLayout, LineStyle,
-    MarkerStyle, NodeId, OutOfRange, PanelLegend, Parameter, PixelRange, PolarView, PropertyPath,
-    SphericalView, Text, TickLabels, TickMarks, TileLayout, TrackSize, Value, ValueType, View3d,
-    choices,
+    GridLines, ImagePlacement, IndexedColourScale, InsideLegend, Label, LegendEntryLayout,
+    LineStyle, MarkerStyle, NodeId, NodeKind, OutOfRange, Panel, PanelLegend, Parameter,
+    PixelRange, PolarView, PropertyPath, SphericalView, Text, TickLabels, TickMarks, TileLayout,
+    Title, TrackSize, Value, ValueType, View3d, choices,
 };
 
 use crate::widgets::{
@@ -860,7 +860,17 @@ fn unset_control(
     name: &str,
 ) -> bool {
     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-        let changed = match default_value(row.value_type) {
+        // A new title of a panel starts on the left, unlike every other title.
+        let panel_title = row.value_type == ValueType::Title
+            && state.figure().node_kind(node) == Some(NodeKind::Panel);
+        let default = if panel_title {
+            Some(Value::Title(
+                Title::default().with_align(Panel::TITLE_ALIGN),
+            ))
+        } else {
+            default_value(row.value_type)
+        };
+        let changed = match default {
             None => false,
             Some(value) => {
                 hint(
@@ -898,6 +908,8 @@ fn default_value(value_type: ValueType) -> Option<Value> {
         ValueType::Strings => Some(Value::Strings(Vec::new())),
         ValueType::Texts => Some(Value::Texts(Vec::new())),
         ValueType::Text => Some(Value::Text(Text::default())),
+        ValueType::Title => Some(Value::Title(Title::default())),
+        ValueType::Label => Some(Value::Label(Label::default())),
         ValueType::Colour => Some(Value::Colour(Colour::BLACK)),
         ValueType::FigureSize => Some(Value::FigureSize(FigureSize::default())),
         ValueType::TileLayout => Some(Value::TileLayout(TileLayout::default())),

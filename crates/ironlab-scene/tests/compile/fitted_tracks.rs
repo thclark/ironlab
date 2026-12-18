@@ -2,8 +2,8 @@
 //! that a key neither clips its entries nor leaves empty space, while the weighted rows and columns share the rest.
 
 use ironlab_ir::{
-    AxisLink, Dimension, LegendEntries, LegendEntryColumns, LegendEntryLayout, LegendEntryOrder,
-    LegendItem, NodeId, Projection, TrackSize,
+    AxisLink, Dimension, Label, LegendEntries, LegendEntryColumns, LegendEntryLayout,
+    LegendEntryOrder, LegendItem, NodeId, Projection, TrackSize,
 };
 use ironlab_scene::display::Rect;
 use ironlab_scene::hit::{LegendHit, LegendOwner};
@@ -176,7 +176,7 @@ fn equal_weight_rows_with_hidden_tick_labels_above_a_fitted_key_have_equal_plot_
     for &ax in &axes[..3] {
         fx.ax(ax).x.tick_labels.visible = false;
     }
-    fx.ax(axes[3]).x.label = Some(ironlab_ir::Text::new("Angle of attack"));
+    fx.ax(axes[3]).x.label = Some(Label::new(ironlab_ir::Text::new("Angle of attack")));
     let scene = compile_figure(&fx.build());
     assert!(!overflows(&scene, panel), "{:?}", scene.warnings);
     let plots: Vec<Rect> = axes

@@ -3,7 +3,7 @@
 
 use std::sync::Arc;
 
-use ironlab_ir::{Colour, ColourSpec, Legend, MarkerShape, NodeId, View3d};
+use ironlab_ir::{Colour, ColourSpec, Label, Legend, MarkerShape, NodeId, View3d};
 use ironlab_scene::Scene;
 use ironlab_scene::display::{MarkerInstance, MarkersItem, PathSegment, Point, Rgba};
 use ironlab_scene::hit::LegendHit;
@@ -641,7 +641,7 @@ fn the_legend_sample_of_a_marked_line_and_of_a_scatter_is_one_instance_in_the_ar
     let mut fx = Fx::new();
     let ax = fx.axes2d(0, 0);
     let line = fx.line(ax, &[0.0, 1.0], &[0.0, 0.2], None, |l| {
-        l.label = text("Line");
+        l.label = text("Line").map(Label::new);
         l.marker = ironlab_ir::MarkerStyle {
             visible: true,
             shape: MarkerShape::Diamond,
@@ -649,7 +649,7 @@ fn the_legend_sample_of_a_marked_line_and_of_a_scatter_is_one_instance_in_the_ar
         };
     });
     let scatter = fx.scatter(ax, &[0.2, 0.8], &[0.5, 0.5], None, |s, _| {
-        s.label = text("Scatter");
+        s.label = text("Scatter").map(Label::new);
     });
     fx.ax(ax).legend = Some(Legend::default());
     let scene = compile_figure(&fx.build());
@@ -841,7 +841,7 @@ fn a_marker_draws_its_face_and_edge_at_their_own_opacities_and_its_edge_at_its_o
     let mut fx = Fx::new();
     let ax = fx.axes2d(0, 0);
     let line = fx.line(ax, &[0.0, 1.0], &[0.0, 1.0], None, |l| {
-        l.label = text("Line");
+        l.label = text("Line").map(Label::new);
         l.line.width_pt = 3.0;
         l.line.opacity = 0.75;
         l.marker = ironlab_ir::MarkerStyle {
@@ -921,7 +921,7 @@ fn markers_and_their_face_and_edge_are_hidden_separately_in_the_plot_and_the_leg
         let mut fx = Fx::new();
         let ax = fx.axes2d(0, 0);
         let line = fx.line(ax, &[0.0, 1.0], &[0.0, 1.0], None, |l| {
-            l.label = text("Line");
+            l.label = text("Line").map(Label::new);
             l.marker.visible = markers;
             l.marker.face = ironlab_ir::FillStyle {
                 visible: face,

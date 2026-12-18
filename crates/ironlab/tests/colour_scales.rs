@@ -46,7 +46,7 @@
 
 use ironlab::ir::{
     self, Artist, ColourScale, ColourScaleKind, ColourScaleLevels, ColourScaleNorm, Limits,
-    OutOfRange, Values,
+    OutOfRange, Title, Values,
 };
 use ironlab::prelude::*;
 
@@ -337,7 +337,7 @@ fn colour_scale_setters_chain_and_set_the_scale() {
         .norm(ColourScaleNorm::Log)
         .id();
     let scale = scale(&fig, s);
-    assert_eq!(scale.title, Some(Text::from("Speed (m/s)")));
+    assert_eq!(scale.title, Some(Title::new("Speed (m/s)")));
     let ColourScaleKind::Continuous(kind) = &scale.kind else {
         panic!("the scale is continuous: {:?}", scale.kind);
     };

@@ -946,7 +946,7 @@ impl<'a> Validator<'a> {
                         format!("legend item {index} names {artist}, which is not {whose}"),
                     );
                 }
-                Some(found) if found.label().is_none() => self.warning(
+                Some(found) if found.shown_label().is_none() => self.warning(
                     Some(legend),
                     IssueKind::UnnamedLegendItem,
                     format!(
@@ -1801,7 +1801,11 @@ impl<'a> Validator<'a> {
             .peekable();
         let message = if axes.peek().is_none() {
             "no axes lists its entries in the panel, so the panel is empty"
-        } else if axes.any(|axes| axes.artists.iter().any(|artist| artist.label().is_some())) {
+        } else if axes.any(|axes| {
+            axes.artists
+                .iter()
+                .any(|artist| artist.shown_label().is_some())
+        }) {
             return;
         } else {
             "no artist of the axes that list their entries in the panel has a label, so the \

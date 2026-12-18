@@ -1,11 +1,12 @@
 //! Colour scales: the handle to a colour scale of the figure, the default scale of an
 //! axes, and the sampling of a colourmap into a palette.
 
+use crate::figure::{set_title, set_title_align, set_title_visible};
 use ironlab_ir::{
     Artist, CategoricalColourScale, Colour, ColourCategory, ColourScale, ColourScaleKey,
     ColourScaleKind, ColourScaleLevels, ColourScaleNorm, ColourScaleOutOfRange, ColourmapName,
     ContinuousColourScale, DiscreteColourScale, IndexedColourScale, Limits, NodeId, OutOfRange,
-    Text, TickLabelText, TickLabels, Ticks,
+    Text, TickLabelText, TickLabels, Ticks, TitleAlign,
 };
 use ironlab_scene::maths::colourmap::{self, Lut};
 
@@ -83,7 +84,40 @@ impl ColourScaleMut<'_> {
     /// beside its bar: along it, beyond its tick labels, or above it as a heading, as the
     /// bar's title placement says.
     pub fn title(&mut self, title: impl Into<Text>) -> &mut Self {
-        self.scale().title = Some(title.into());
+        set_title(&mut self.scale().title, title.into(), TitleAlign::Centre);
+        self
+    }
+
+    /// Sets how the title is aligned with every colourbar that draws it: centred on the
+    /// bar (the default), or aligned with one of its ends.
+    ///
+    /// Along the bar, and as a heading above a lying bar, [`TitleAlign::Left`] starts the
+    /// title at the end of the bar at which it starts to read, which is the left end of a
+    /// lying bar and the bottom end of a standing one, and [`TitleAlign::Right`] ends it at
+    /// the other end. As a heading above a standing bar, the title has its left edge on
+    /// the left edge of the bar and its tick labels, or its right edge on their right edge.
+    ///
+    /// ```
+    /// use ironlab::prelude::*;
+    ///
+    /// let mut fig = Figure::new().tiles(1, 2);
+    /// let speed = fig
+    ///     .colour_scale()
+    ///     .title("Speed (m/s)")
+    ///     .title_align(TitleAlign::Left)
+    ///     .id();
+    /// fig.panel(0, 1).colourbar(speed);
+    /// ```
+    pub fn title_align(&mut self, align: TitleAlign) -> &mut Self {
+        set_title_align(&mut self.scale().title, align);
+        self
+    }
+
+    /// Shows or hides the title, keeping its text and its alignment. A hidden title takes
+    /// no room beside any colourbar, and the viewer still names the scale by the text. A
+    /// scale without a title is left as it is.
+    pub fn title_visible(&mut self, visible: bool) -> &mut Self {
+        set_title_visible(&mut self.scale().title, visible);
         self
     }
 

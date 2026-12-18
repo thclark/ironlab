@@ -47,7 +47,7 @@ use crate::error::ProtobufError;
 use crate::figure::Figure;
 use crate::ids::NodeId;
 use crate::panel::Panel;
-use crate::text::Text;
+use crate::text::{Label, Text};
 use crate::validate::{ArtistUsage, Check, Usage, Validator};
 use crate::wire::{self as w, Decode, Encode};
 
@@ -354,11 +354,24 @@ macro_rules! figure_nodes {
                 }
             }
 
-            /// Returns the label drawn beside the artist in a legend.
-            pub fn label(&self) -> Option<&Text> {
+            /// Returns the label of the artist, visible or hidden.
+            pub fn label(&self) -> Option<&Label> {
                 match self {
                     $( Artist::$artist(artist) => artist.label.as_ref(), )*
                 }
+            }
+
+            /// Returns the text that names the artist: the text of its label, whether or
+            /// not the label is visible. Tools such as the viewer name the artist by it.
+            pub fn label_text(&self) -> Option<&Text> {
+                self.label().map(|label| &label.text)
+            }
+
+            /// Returns the text drawn beside the artist in a legend: the text of a visible
+            /// label, and `None` for an artist whose label is hidden or absent, which no
+            /// legend lists.
+            pub fn shown_label(&self) -> Option<&Text> {
+                self.label().and_then(Label::shown_text)
             }
 
             /// Returns whether the artist is drawn.

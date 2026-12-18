@@ -10,8 +10,8 @@ proto_file! {
         string schema_version = 1;
         /// The node identifier of the figure, unique within the figure.
         optional uint64 id = 2;
-        /// The title drawn above all axes; absent when there is no title.
-        message Text title = 3;
+        /// The number of the title that was a text of its own.
+        reserved 3;
         /// The physical size of the figure.
         message FigureSize size = 4;
         /// The font set used for all text.
@@ -46,6 +46,8 @@ proto_file! {
         repeated message ColourScale colour_scales = 16;
         /// How much heavier than designed the figure is drawn; unspecified means regular.
         enum Embolden embolden = 17;
+        /// The title drawn above all axes; absent when there is no title.
+        message Title title = 18;
     }
 
     /// The physical size of a figure.

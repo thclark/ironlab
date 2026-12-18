@@ -3,11 +3,10 @@
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
-use crate::axes::TitleAlign;
 use crate::ids::NodeId;
 use crate::layout::Cell;
 use crate::legend::PanelLegend;
-use crate::text::Text;
+use crate::text::{Title, TitleAlign};
 
 /// A node of the figure that occupies cells of the tile layout, as an axes does, and
 /// holds one key, such as a legend.
@@ -26,13 +25,20 @@ pub struct Panel {
     pub align: PanelLocation,
     /// A heading drawn at the top of the panel's content, or `None` for no heading. In a
     /// boxed legend it lies inside the border, above the entries; above a standing colourbar
-    /// that spans plots, it lies in the margin above them, as an axes title does.
-    pub title: Option<Text>,
-    /// How the title is aligned with the content it heads: with its left edge, its centre
-    /// or its right edge.
-    pub title_align: TitleAlign,
+    /// that spans plots, it lies in the margin above them, as an axes title does. It is
+    /// aligned with the content it heads, and a new title starts on the left.
+    pub title: Option<Title>,
     /// What the panel holds.
     pub content: PanelContent,
+}
+
+impl Panel {
+    /// The alignment of a new title of a panel, which starts on the left edge of the
+    /// content it heads, unlike every other title, which starts centred. The content of a
+    /// panel that has no visible title is aligned in the same way with a heading of the
+    /// content's own that is wider than it, such as the title of a colour scale above a
+    /// standing colourbar.
+    pub const TITLE_ALIGN: TitleAlign = TitleAlign::Left;
 }
 
 /// The placement of the content of a panel within the panel.

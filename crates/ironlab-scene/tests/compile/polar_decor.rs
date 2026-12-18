@@ -12,7 +12,7 @@
 use std::f64::consts::{FRAC_PI_2, PI, TAU};
 
 use ironlab_ir::{
-    AngleUnits, Figure, Limits, NodeId, PolarView, Projection, Text, TickLabelText, Ticks,
+    AngleUnits, Figure, Limits, NodeId, PolarView, Projection, Text, TickLabelText, Ticks, Title,
 };
 use ironlab_scene::Scene;
 use ironlab_scene::display::{Item, ItemKind, Point, Rect, Sector, Stroke};
@@ -1094,7 +1094,7 @@ fn a_cartesian_axes_still_publishes_two_dimensional_maps() {
     let mut fx = Fx::new();
     let ax = fx.axes2d(0, 0);
     fx.line(ax, &[0.0, 1.0], &[0.0, 1.0], None, |_| {});
-    fx.ax(ax).title = text("Cartesian");
+    fx.ax(ax).title = text("Cartesian").map(Title::new);
     let scene = compile_figure(&fx.build());
     assert!(matches!(
         axes_hit(&scene, ax).kind,
