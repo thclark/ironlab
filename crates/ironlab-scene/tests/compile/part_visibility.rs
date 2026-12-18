@@ -20,8 +20,8 @@ use std::collections::BTreeMap;
 
 use ironlab_ir::{
     Bar, Colour, ColourScaleKind, ColourScaleLevels, ColourSpec, Colourmap, ContinuousColourScale,
-    Contour, DiscreteColourScale, Figure, FillStyle, InsideLegend, Legend, LegendLocation, Levels,
-    Limits, LineStyle, MarkerShape, NodeId, OutOfRange, Series, Stairs, Surface,
+    Contour, DiscreteColourScale, Figure, FillStyle, InsideLegend, Label, Legend, LegendLocation,
+    Levels, Limits, LineStyle, MarkerShape, NodeId, OutOfRange, Series, Stairs, Surface,
 };
 use ironlab_scene::Scene;
 use ironlab_scene::display::Rgba;
@@ -575,7 +575,7 @@ fn best_corner(add: impl FnOnce(&mut Fx, NodeId)) -> &'static str {
     let ax = fx.axes2d(0, 0);
     // The line that is keyed crosses the middle of the plot, clear of every corner.
     fx.line(ax, &[4.0, 6.0], &[5.0, 5.0], None, |s| {
-        s.label = text("Keyed")
+        s.label = text("Keyed").map(Label::new)
     });
     add(&mut fx, ax);
     let axes = fx.ax(ax);

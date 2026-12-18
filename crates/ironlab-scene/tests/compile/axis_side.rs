@@ -6,7 +6,7 @@
 //! view, where the projected box is known without reading the compiler's own mapping. The side of the z axis of
 //! cylindrical axes is tested with the other decorations of curved axes in [`crate::curved3d`].
 
-use ironlab_ir::{AxisSide, Limits, NodeId, Text, Ticks, View3d};
+use ironlab_ir::{AxisSide, Label, Limits, NodeId, Text, Ticks, Title, View3d};
 use ironlab_scene::Scene;
 use ironlab_scene::display::{Point, Rect};
 use ironlab_scene::maths::camera::{Camera, fit_to_rect};
@@ -49,20 +49,20 @@ fn sided_2d_with(
     fx.line(ax, &[5.0, 35.0], &[-0.8, 0.8], None, |_| {});
     let axes = fx.ax(ax);
     axes.box_ = box_;
-    axes.title = Some(Text::plain("Polar curve"));
+    axes.title = Some(Title::new(Text::plain("Polar curve")));
     axes.x.limits = Limits::Manual {
         min: 0.0,
         max: 40.0,
     };
     axes.x.ticks = Ticks::Values(X_TICKS.to_vec());
-    axes.x.label = Some(Text::plain("Chord"));
+    axes.x.label = Some(Label::new(Text::plain("Chord")));
     axes.x.side = x;
     axes.y.limits = Limits::Manual {
         min: -1.0,
         max: 1.0,
     };
     axes.y.ticks = Ticks::Values(Y_TICKS.to_vec());
-    axes.y.label = Some(Text::plain("Lift"));
+    axes.y.label = Some(Label::new(Text::plain("Lift")));
     axes.y.side = y;
     edit(axes);
     (compile_figure(&fx.build()), ax)

@@ -120,6 +120,25 @@ fn wire_text(content: &str, interpreter: wire::Interpreter) -> Option<wire::Text
     })
 }
 
+fn wire_title(
+    content: &str,
+    interpreter: wire::Interpreter,
+    align: wire::TitleAlign,
+) -> Option<wire::Title> {
+    Some(wire::Title {
+        visible: Some(true),
+        text: wire_text(content, interpreter),
+        align: align as i32,
+    })
+}
+
+fn wire_label(content: &str, interpreter: wire::Interpreter) -> Option<wire::Label> {
+    Some(wire::Label {
+        visible: Some(true),
+        text: wire_text(content, interpreter),
+    })
+}
+
 fn wire_colour(r: f32, g: f32, b: f32, a: f32) -> wire::Colour {
     wire::Colour { r, g, b, a }
 }
@@ -166,7 +185,7 @@ fn wire_axis(
     grid: bool,
 ) -> Option<wire::Axis> {
     Some(wire::Axis {
-        label: label.and_then(|l| wire_text(l, wire::Interpreter::Latex)),
+        label: label.and_then(|l| wire_label(l, wire::Interpreter::Latex)),
         scale: scale as i32,
         limits,
         grid: Some(wire::GridLines {
@@ -767,7 +786,11 @@ fn each_wire_field_decodes_into_the_domain_field_that_it_names() {
                       non_finite: Option<wire::ColourScaleOutOfRange>| {
         wire::ColourScale {
             id: Some(id),
-            title,
+            title: title.map(|text| wire::Title {
+                visible: Some(true),
+                text: Some(text),
+                align: wire::TitleAlign::Centre as i32,
+            }),
             kind: Some(wire::ColourScaleKind { kind: Some(kind) }),
             non_finite,
         }
@@ -931,7 +954,11 @@ fn each_wire_field_decodes_into_the_domain_field_that_it_names() {
     let mut wire_figure = wire::Figure {
         schema_version: SCHEMA_VERSION.to_owned(),
         id: Some(1),
-        title: wire_text("figure title", wire::Interpreter::None),
+        title: wire_title(
+            "figure title",
+            wire::Interpreter::None,
+            wire::TitleAlign::Centre,
+        ),
         size: Some(wire::FigureSize {
             width_mm: Some(101.0),
             height_mm: Some(102.0),
@@ -984,8 +1011,11 @@ fn each_wire_field_decodes_into_the_domain_field_that_it_names() {
                         }),
                     })),
                 }),
-                title: wire_text("axes title", wire::Interpreter::Latex),
-                title_align: wire::TitleAlign::Right as i32,
+                title: wire_title(
+                    "axes title",
+                    wire::Interpreter::Latex,
+                    wire::TitleAlign::Right,
+                ),
                 aspect: Some(wire::Aspect {
                     kind: Some(wire::AspectKind::Auto(wire::AspectAuto {})),
                 }),
@@ -1049,7 +1079,7 @@ fn each_wire_field_decodes_into_the_domain_field_that_it_names() {
                 artists: vec![
                     wire_artist(wire::ArtistKind::Series(wire::Series {
                         id: Some(30),
-                        label: wire_text("line", wire::Interpreter::Latex),
+                        label: wire_label("line", wire::Interpreter::Latex),
                         visible: Some(false),
                         x: Some(A),
                         y: Some(B),
@@ -1083,7 +1113,7 @@ fn each_wire_field_decodes_into_the_domain_field_that_it_names() {
                     })),
                     wire_artist(wire::ArtistKind::Series(wire::Series {
                         id: Some(31),
-                        label: wire_text("markers", wire::Interpreter::None),
+                        label: wire_label("markers", wire::Interpreter::None),
                         visible: Some(true),
                         x: Some(B),
                         y: Some(C),
@@ -1143,7 +1173,7 @@ fn each_wire_field_decodes_into_the_domain_field_that_it_names() {
                     })),
                     wire_artist(wire::ArtistKind::Contour(wire::Contour {
                         id: Some(33),
-                        label: wire_text("contour", wire::Interpreter::Latex),
+                        label: wire_label("contour", wire::Interpreter::Latex),
                         visible: Some(false),
                         grid: wire_curvilinear(B, C),
                         z: Some(D),
@@ -1193,7 +1223,7 @@ fn each_wire_field_decodes_into_the_domain_field_that_it_names() {
                     })),
                     wire_artist(wire::ArtistKind::Quiver(wire::Quiver {
                         id: Some(35),
-                        label: wire_text("quiver", wire::Interpreter::Latex),
+                        label: wire_label("quiver", wire::Interpreter::Latex),
                         visible: Some(true),
                         x: Some(A),
                         y: Some(B),
@@ -1247,7 +1277,7 @@ fn each_wire_field_decodes_into_the_domain_field_that_it_names() {
                     })),
                     wire_artist(wire::ArtistKind::Surface(wire::Surface {
                         id: Some(38),
-                        label: wire_text("surface", wire::Interpreter::None),
+                        label: wire_label("surface", wire::Interpreter::None),
                         visible: Some(false),
                         grid: wire_rectilinear(D, A),
                         z: Some(B),
@@ -1285,7 +1315,7 @@ fn each_wire_field_decodes_into_the_domain_field_that_it_names() {
                     })),
                     wire_artist(wire::ArtistKind::Image(wire::Image {
                         id: Some(40),
-                        label: wire_text("image", wire::Interpreter::Latex),
+                        label: wire_label("image", wire::Interpreter::Latex),
                         visible: Some(false),
                         pixels: Some(D),
                         placement: wire_placement(
@@ -1311,7 +1341,7 @@ fn each_wire_field_decodes_into_the_domain_field_that_it_names() {
                     })),
                     wire_artist(wire::ArtistKind::ScalarImage(wire::ScalarImage {
                         id: Some(42),
-                        label: wire_text("mapped", wire::Interpreter::None),
+                        label: wire_label("mapped", wire::Interpreter::None),
                         visible: Some(false),
                         values: Some(B),
                         colour_scale: Some(CONTINUOUS),
@@ -1337,7 +1367,6 @@ fn each_wire_field_decodes_into_the_domain_field_that_it_names() {
                     kind: Some(wire::ProjectionKind::TwoD(wire::ProjectionTwoD {})),
                 }),
                 title: None,
-                title_align: wire::TitleAlign::Left as i32,
                 aspect: Some(wire::Aspect {
                     kind: Some(wire::AspectKind::Ratio(wire::AspectRatio {
                         y: Some(2.5),
@@ -1417,8 +1446,11 @@ fn each_wire_field_decodes_into_the_domain_field_that_it_names() {
                 col_span: Some(8),
             }),
             align: wire::PanelLocation::West as i32,
-            title: wire_text("panel title", wire::Interpreter::Latex),
-            title_align: wire::TitleAlign::Right as i32,
+            title: wire_title(
+                "panel title",
+                wire::Interpreter::Latex,
+                wire::TitleAlign::Right,
+            ),
             content: wire_panel_legend(wire::PanelLegend {
                 boxed: Some(true),
                 layout: wire_columns(9, wire::LegendEntryOrder::RowMajor),
@@ -1516,7 +1548,7 @@ fn each_wire_field_decodes_into_the_domain_field_that_it_names() {
         },
         ColourScale {
             id: NodeId(CONTINUOUS),
-            title: text("scale title", Interpreter::Latex),
+            title: text("scale title", Interpreter::Latex).map(Title::new),
             kind: ColourScaleKind::Continuous(ContinuousColourScale {
                 colourmap: Colourmap::Named {
                     name: ColourmapName::Plasma,
@@ -1597,7 +1629,7 @@ fn each_wire_field_decodes_into_the_domain_field_that_it_names() {
         },
         ColourScale {
             id: NodeId(INDEXED),
-            title: text("indexed title", Interpreter::None),
+            title: text("indexed title", Interpreter::None).map(Title::new),
             kind: ColourScaleKind::Indexed(IndexedColourScale {
                 colours: vec![
                     Colour::rgba(0.0, 0.25, 0.5, 0.75),
@@ -1613,7 +1645,7 @@ fn each_wire_field_decodes_into_the_domain_field_that_it_names() {
     let expected = Figure {
         schema_version: SCHEMA_VERSION.to_owned(),
         id: NodeId(1),
-        title: text("figure title", Interpreter::None),
+        title: text("figure title", Interpreter::None).map(Title::new),
         size: FigureSize {
             width_mm: 101.0,
             height_mm: 102.0,
@@ -1686,12 +1718,12 @@ fn each_wire_field_decodes_into_the_domain_field_that_it_names() {
                         pan_y: 15.0,
                     },
                 },
-                title: text("axes title", Interpreter::Latex),
-                title_align: TitleAlign::Right,
+                title: text("axes title", Interpreter::Latex)
+                    .map(|text| Title::new(text).with_align(TitleAlign::Right)),
                 aspect: Aspect::Auto,
                 aspect_adjust: AspectAdjust::Box,
                 x: Axis {
-                    label: text("x label", Interpreter::Latex),
+                    label: text("x label", Interpreter::Latex).map(Label::new),
                     scale: Scale::Log,
                     limits: Limits::Manual { min: 1.0, max: 2.0 },
                     reverse: true,
@@ -1711,7 +1743,7 @@ fn each_wire_field_decodes_into_the_domain_field_that_it_names() {
                     side: AxisSide::High,
                 },
                 y: Axis {
-                    label: text("y label", Interpreter::Latex),
+                    label: text("y label", Interpreter::Latex).map(Label::new),
                     scale: Scale::Linear,
                     limits: Limits::Manual { min: 3.0, max: 4.0 },
                     reverse: false,
@@ -1765,7 +1797,7 @@ fn each_wire_field_decodes_into_the_domain_field_that_it_names() {
                 artists: vec![
                     Artist::Series(Series {
                         id: NodeId(30),
-                        label: text("line", Interpreter::Latex),
+                        label: text("line", Interpreter::Latex).map(Label::new),
                         visible: false,
                         x: NodeId(A),
                         y: NodeId(B),
@@ -1811,7 +1843,7 @@ fn each_wire_field_decodes_into_the_domain_field_that_it_names() {
                     }),
                     Artist::Series(Series {
                         id: NodeId(31),
-                        label: text("markers", Interpreter::None),
+                        label: text("markers", Interpreter::None).map(Label::new),
                         visible: true,
                         x: NodeId(B),
                         y: NodeId(C),
@@ -1907,7 +1939,7 @@ fn each_wire_field_decodes_into_the_domain_field_that_it_names() {
                     }),
                     Artist::Contour(Contour {
                         id: NodeId(33),
-                        label: text("contour", Interpreter::Latex),
+                        label: text("contour", Interpreter::Latex).map(Label::new),
                         visible: false,
                         grid: Grid::Curvilinear {
                             x: NodeId(B),
@@ -1959,7 +1991,7 @@ fn each_wire_field_decodes_into_the_domain_field_that_it_names() {
                     }),
                     Artist::Quiver(Quiver {
                         id: NodeId(35),
-                        label: text("quiver", Interpreter::Latex),
+                        label: text("quiver", Interpreter::Latex).map(Label::new),
                         visible: true,
                         x: NodeId(A),
                         y: NodeId(B),
@@ -2019,7 +2051,7 @@ fn each_wire_field_decodes_into_the_domain_field_that_it_names() {
                     }),
                     Artist::Surface(Surface {
                         id: NodeId(38),
-                        label: text("surface", Interpreter::None),
+                        label: text("surface", Interpreter::None).map(Label::new),
                         visible: false,
                         grid: Grid::Rectilinear {
                             x: NodeId(D),
@@ -2073,7 +2105,7 @@ fn each_wire_field_decodes_into_the_domain_field_that_it_names() {
                     }),
                     Artist::Image(Image {
                         id: NodeId(40),
-                        label: text("image", Interpreter::Latex),
+                        label: text("image", Interpreter::Latex).map(Label::new),
                         visible: false,
                         pixels: NodeId(D),
                         placement: ImagePlacement {
@@ -2108,7 +2140,7 @@ fn each_wire_field_decodes_into_the_domain_field_that_it_names() {
                     }),
                     Artist::ScalarImage(ScalarImage {
                         id: NodeId(42),
-                        label: text("mapped", Interpreter::None),
+                        label: text("mapped", Interpreter::None).map(Label::new),
                         visible: false,
                         values: NodeId(B),
                         colour_scale: Some(NodeId(CONTINUOUS)),
@@ -2135,7 +2167,6 @@ fn each_wire_field_decodes_into_the_domain_field_that_it_names() {
                 },
                 projection: Projection::TwoD,
                 title: None,
-                title_align: TitleAlign::Left,
                 aspect: Aspect::Ratio { y: 2.5, z: 0.75 },
                 aspect_adjust: AspectAdjust::Limits,
                 x: auto_axis.clone(),
@@ -2174,8 +2205,8 @@ fn each_wire_field_decodes_into_the_domain_field_that_it_names() {
                 col_span: 8,
             },
             align: PanelLocation::West,
-            title: text("panel title", Interpreter::Latex),
-            title_align: TitleAlign::Right,
+            title: text("panel title", Interpreter::Latex)
+                .map(|text| Title::new(text).with_align(TitleAlign::Right)),
             content: PanelContent::Legend(PanelLegend {
                 boxed: true,
                 layout: LegendEntryLayout {
@@ -2318,7 +2349,7 @@ fn each_wire_enum_value_decodes_to_the_domain_variant_of_the_same_name() {
                 }),
                 ..wire::ColourScale::default()
             }],
-            title: wire_text("title", wire::Interpreter::Latex),
+            title: wire_title("title", wire::Interpreter::Latex, wire::TitleAlign::Centre),
             data: vec![wire_data(0, None, wire_floats(vec![0], vec![]))],
             panels: vec![wire::Panel {
                 id: Some(4),
@@ -2329,6 +2360,7 @@ fn each_wire_enum_value_decodes_to_the_domain_variant_of_the_same_name() {
             }],
             axes: vec![wire::Axes {
                 id: Some(2),
+                title: wire_title("axes", wire::Interpreter::Latex, wire::TitleAlign::Centre),
                 x: wire_axis(None, wire::Scale::Linear, wire_auto_limits(), false),
                 legend: wire_inside(
                     wire::LegendLocation::NorthEast,
@@ -2398,8 +2430,8 @@ fn each_wire_enum_value_decodes_to_the_domain_variant_of_the_same_name() {
         check::<wire::FontSetId>(|w, v| w.font_set = v, |f| format!("{:?}", f.font_set)),
         check::<wire::Embolden>(|w, v| w.embolden = v, |f| format!("{:?}", f.embolden)),
         check::<wire::Interpreter>(
-            |w, v| w.title.as_mut().unwrap().interpreter = v,
-            |f| format!("{:?}", f.title.as_ref().unwrap().interpreter),
+            |w, v| w.title.as_mut().unwrap().text.as_mut().unwrap().interpreter = v,
+            |f| format!("{:?}", f.title.as_ref().unwrap().text.interpreter),
         ),
         check::<wire::Scale>(
             |w, v| w.axes[0].x.as_mut().unwrap().scale = v,
@@ -2499,8 +2531,8 @@ fn each_wire_enum_value_decodes_to_the_domain_variant_of_the_same_name() {
             |f| format!("{:?}", inside(&f.axes[0].legend).layout.order),
         ),
         check::<wire::TitleAlign>(
-            |w, v| w.axes[0].title_align = v,
-            |f| format!("{:?}", f.axes[0].title_align),
+            |w, v| w.axes[0].title.as_mut().unwrap().align = v,
+            |f| format!("{:?}", f.axes[0].title.as_ref().unwrap().align),
         ),
         check::<wire::AspectAdjust>(
             |w, v| w.axes[0].aspect_adjust = v,
@@ -2844,7 +2876,6 @@ fn present_values_are_kept_when_they_equal_zero_or_the_default_of_another_contex
             align: wire::PanelLocation::NorthEast as i32,
             // Centred, which is the default of an axes title but not of a panel title.
             title: None,
-            title_align: wire::TitleAlign::Centre as i32,
             content: wire_panel_legend(wire::PanelLegend {
                 boxed: Some(false),
                 layout: wire_columns(1, wire::LegendEntryOrder::ColumnMajor),
@@ -3083,7 +3114,6 @@ fn present_values_are_kept_when_they_equal_zero_or_the_default_of_another_contex
             },
             align: PanelLocation::NorthEast,
             title: None,
-            title_align: TitleAlign::Centre,
             content: PanelContent::Legend(PanelLegend {
                 boxed: false,
                 layout: LegendEntryLayout::default(),
@@ -3155,7 +3185,7 @@ fn present_values_are_kept_when_they_equal_zero_or_the_default_of_another_contex
 #[test]
 fn empty_strings_and_lists_reload_as_empty_rather_than_as_defaults() {
     let (mut fig, axes, _) = single_line_figure();
-    fig.title = Some(Text::new(""));
+    fig.title = Some(Title::new(""));
     fig.provenance = Provenance {
         ironlab_version: String::new(),
         typesetter: String::new(),
@@ -3181,7 +3211,7 @@ fn empty_strings_and_lists_reload_as_empty_rather_than_as_defaults() {
     });
     let contour = Artist::Contour(Contour {
         id: NodeId(50),
-        label: Some(Text::plain("")),
+        label: Some(Label::new(Text::plain(""))),
         levels: Some(Levels::Explicit { values: vec![] }),
         ..Contour::default()
     });
@@ -4419,9 +4449,12 @@ fn hand_encoded_bytes() -> Vec<u8> {
     let limits_manual = |min: f64, max: f64| {
         length_delimited(2, &[double_field(1, min), double_field(2, max)].concat())
     };
+    // A title and a label hold their text in field 2, and leave their visibility (field
+    // 1) absent, which means visible.
+    let part = |text: Vec<u8>| length_delimited(2, &text);
     let axis = |label: Option<Vec<u8>>, scale: u64, limits: Vec<u8>, grid: bool| {
         [
-            label.map_or(vec![], |l| length_delimited(1, &l)),
+            label.map_or(vec![], |l| length_delimited(15, &part(l))),
             varint_field(2, scale),
             length_delimited(3, &limits),
             length_delimited(14, &varint_field(1, u64::from(grid))),
@@ -4447,7 +4480,7 @@ fn hand_encoded_bytes() -> Vec<u8> {
 
     let line = [
         varint_field(1, 3),
-        length_delimited(2, &text("decay, $5", 2)),
+        length_delimited(19, &part(text("decay, $5", 2))),
         varint_field(3, 1),
         varint_field(4, 0),
         varint_field(5, 7),
@@ -4510,7 +4543,7 @@ fn hand_encoded_bytes() -> Vec<u8> {
     // (field 2) from 0 to 1 and no row range, and an opacity of 0.5 (field 6).
     let image = [
         varint_field(1, 4),
-        length_delimited(2, &text("pixels", 2)),
+        length_delimited(7, &part(text("pixels", 2))),
         varint_field(3, 1),
         varint_field(4, 8),
         length_delimited(
@@ -4602,7 +4635,7 @@ fn hand_encoded_bytes() -> Vec<u8> {
     // (field 5) with a labelled key. Non-finite values are strict.
     let continuous_scale = [
         varint_field(1, 31),
-        length_delimited(2, &text("$T$", 1)),
+        length_delimited(5, &part(text("$T$", 1))),
         length_delimited(
             3,
             &length_delimited(
@@ -4686,7 +4719,8 @@ fn hand_encoded_bytes() -> Vec<u8> {
                 ),
             ),
         ),
-        length_delimited(4, &text("Axes", 1)),
+        // The title (field 17), aligned right (field 3, value 3).
+        length_delimited(17, &[part(text("Axes", 1)), varint_field(3, 3)].concat()),
         length_delimited(5, &axis(Some(text("$t$ (s)", 1)), 1, empty(1), false)),
         length_delimited(6, &axis(None, 2, limits_manual(0.1, 1.0), true)),
         length_delimited(
@@ -4741,9 +4775,8 @@ fn hand_encoded_bytes() -> Vec<u8> {
         length_delimited(12, &length_delimited(9, &indexed_image)),
         length_delimited(12, &length_delimited(9, &mapped_image)),
         length_delimited(12, &length_delimited(5, &surface)),
-        // Title aligned right (field 13, value 3), an automatic aspect (field 14, oneof
-        // variant 1) and an aspect kept by the limits (field 15, value 2).
-        varint_field(13, 3),
+        // An automatic aspect (field 14, oneof variant 1) and an aspect kept by the limits
+        // (field 15, value 2).
         length_delimited(14, &length_delimited(1, &[])),
         varint_field(15, 2),
     ]
@@ -4848,7 +4881,7 @@ fn hand_encoded_bytes() -> Vec<u8> {
     [
         length_delimited(1, SCHEMA_VERSION.as_bytes()),
         varint_field(2, 1),
-        length_delimited(3, &text("Decay of $e^{-t}$", 1)),
+        length_delimited(18, &part(text("Decay of $e^{-t}$", 1))),
         length_delimited(4, &[double_field(1, 120.0), double_field(2, 80.0)].concat()),
         varint_field(5, 1),
         double_field(6, 9.5),
@@ -4951,7 +4984,7 @@ fn bytes_encoded_by_hand_from_the_schema_field_numbers_decode_to_the_described_f
     let expected = Figure {
         schema_version: SCHEMA_VERSION.to_owned(),
         id: NodeId(1),
-        title: Some(Text::new("Decay of $e^{-t}$")),
+        title: Some(Title::new("Decay of $e^{-t}$")),
         size: FigureSize {
             width_mm: 120.0,
             height_mm: 80.0,
@@ -5006,7 +5039,7 @@ fn bytes_encoded_by_hand_from_the_schema_field_numbers_decode_to_the_described_f
             },
             ColourScale {
                 id: NodeId(31),
-                title: Some(Text::new("$T$")),
+                title: Some(Title::new("$T$")),
                 kind: ColourScaleKind::Continuous(ContinuousColourScale {
                     colourmap: Colourmap::Named {
                         name: ColourmapName::Coolwarm,
@@ -5048,12 +5081,11 @@ fn bytes_encoded_by_hand_from_the_schema_field_numbers_decode_to_the_described_f
                         pan_y: -0.25,
                     },
                 },
-                title: Some(Text::new("Axes")),
-                title_align: TitleAlign::Right,
+                title: Some(Title::new("Axes").with_align(TitleAlign::Right)),
                 aspect: Aspect::Auto,
                 aspect_adjust: AspectAdjust::Limits,
                 x: Axis {
-                    label: Some(Text::new("$t$ (s)")),
+                    label: Some(Label::new("$t$ (s)")),
                     scale: Scale::Linear,
                     limits: Limits::Auto,
                     grid: GridLines { visible: false },
@@ -5067,7 +5099,7 @@ fn bytes_encoded_by_hand_from_the_schema_field_numbers_decode_to_the_described_f
                     ..Axis::default()
                 },
                 z: Axis {
-                    label: Some(Text::plain("z")),
+                    label: Some(Label::new(Text::plain("z"))),
                     scale: Scale::Linear,
                     limits: Limits::Manual {
                         min: -1.0,
@@ -5096,7 +5128,7 @@ fn bytes_encoded_by_hand_from_the_schema_field_numbers_decode_to_the_described_f
                 artists: vec![
                     Artist::Series(Series {
                         id: NodeId(3),
-                        label: Some(Text::plain("decay, $5")),
+                        label: Some(Label::new(Text::plain("decay, $5"))),
                         visible: true,
                         x: NodeId(0),
                         y: NodeId(7),
@@ -5135,7 +5167,7 @@ fn bytes_encoded_by_hand_from_the_schema_field_numbers_decode_to_the_described_f
                     }),
                     Artist::Image(Image {
                         id: NodeId(4),
-                        label: Some(Text::plain("pixels")),
+                        label: Some(Label::new(Text::plain("pixels"))),
                         visible: true,
                         pixels: NodeId(8),
                         placement: ImagePlacement {
@@ -5233,7 +5265,6 @@ fn bytes_encoded_by_hand_from_the_schema_field_numbers_decode_to_the_described_f
             },
             align: PanelLocation::SouthWest,
             title: None,
-            title_align: TitleAlign::Left,
             content: PanelContent::Legend(PanelLegend {
                 boxed: true,
                 layout: LegendEntryLayout {

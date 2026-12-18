@@ -7,8 +7,9 @@
 //! axis built from the scale's ticks and tick labels, measured by [`decor::axis_ticks`] as an axis's are. Low values
 //! are always at the bottom or the left, and the ends of a bar are flat and never carry an out-of-range colour.
 //!
-//! The title of the scale lies along the bar, beyond its tick labels and centred on the bar (rotated to read upwards
-//! beside a standing bar), or above it as a heading, as the bar's [`ColourbarTitlePlacement`] says.
+//! The title of the scale lies along the bar, beyond its tick labels (rotated to read upwards beside a standing bar),
+//! or above it as a heading, as the bar's [`ColourbarTitlePlacement`] says, and is centred on the bar or aligned with
+//! one of its ends, as the alignment of the title says. A hidden title is drawn as no title is.
 //!
 //! A panel colourbar runs along the span of the drawn plot boxes beside it, which the layout insets by the aligned
 //! margins of the rows or columns it spans, for a fraction of that span (the whole span standing and half of it lying
@@ -26,7 +27,7 @@ use std::borrow::Cow;
 use ironlab_ir::{
     Axes, Axis, ColourScaleDomain, ColourScaleKey, ColourScaleKind, ColourScaleNorm,
     ColourScaleSlot, ColourbarOrientation, ColourbarTitlePlacement, InsideColourbarSide, NodeId,
-    Panel, PanelColourbar, Scale, Text, Ticks, TitleAlign,
+    Panel, PanelColourbar, Scale, Text, Ticks, Title, TitleAlign,
 };
 
 use crate::display::{ImageGeometry, ImageItem, Item, ItemKind, Point, Rect, Rgba};
@@ -121,7 +122,10 @@ pub(super) struct Colourbar<'a> {
     /// Whether the out-of-range keys are drawn as entry rows of a legend rather than as squares along the strip, as
     /// they are beside a standing bar item; the keys are then listed in `keys` but are no pieces of the strip.
     keys_as_rows: bool,
+    /// The title of the scale, when it has one that is visible.
     title: Option<TextBlock>,
+    /// How the title is aligned with the bar.
+    title_align: TitleAlign,
     /// The colour and the measured label of each category of a categorical scale.
     categories: Vec<(Option<Rgba>, TextBlock)>,
     keys: Vec<Key<'a>>,
@@ -174,7 +178,14 @@ impl<'a> Colourbar<'a> {
             .scale
             .title
             .as_ref()
+            .and_then(Title::shown_text)
             .map(|t| measure(ctx, t, fs, source));
+        let title_align = scale
+            .scale
+            .title
+            .as_ref()
+            .map(|title| title.align)
+            .unwrap_or_default();
         let categories: Vec<(Option<Rgba>, TextBlock)> = match &scale.scale.kind {
             ColourScaleKind::Categorical(c) => c
                 .categories
@@ -247,6 +258,7 @@ impl<'a> Colourbar<'a> {
             placement,
             keys_as_rows,
             title,
+            title_align,
             categories,
             keys,
             pieces,
@@ -650,7 +662,7 @@ impl<'a> Colourbar<'a> {
         let title_width = self.title.as_ref().map_or(0.0, TextBlock::width);
         let heading_width = heading.map_or(0.0, TextBlock::width);
         // The start of a part `inner` long within a block from `lo` to `hi`, as the panel's title alignment says.
-        let aligned = |lo: f64, hi: f64, inner: f64| match panel.title_align {
+        let aligned = |lo: f64, hi: f64, inner: f64| match panel::heading_align(panel) {
             TitleAlign::Left => lo,
             TitleAlign::Centre => lo + (hi - lo - inner) / 2.0,
             TitleAlign::Right => hi - inner,
@@ -677,8 +689,10 @@ impl<'a> Colourbar<'a> {
             self.draw_title_along(ctx, &m, &measured, hit.bar, strip, None, out);
             let mut top = block.y;
             if self.titled_above() {
-                // The title is centred over the bar, kept within the block, which is at least as wide as the title.
-                let left = (cross + m.thickness / 2.0 - title_width / 2.0)
+                // The title is aligned over the bar and its labels, kept within the block, which is at least as wide
+                // as the title.
+                let left = self
+                    .heading_left(cross + m.thickness / 2.0, cross, cross + across)
                     .clamp(block.x, block.right() - title_width);
                 self.draw_title(ctx, Point::new(left, top - m.title_gap), false, out);
                 top -= self.title_part(&m);
@@ -706,7 +720,11 @@ impl<'a> Colourbar<'a> {
             let bounds = Some((area.x, area.right()));
             self.draw_title_along(ctx, &m, &measured, hit.bar, strip, bounds, out);
             if self.titled_above() {
-                let left = start + (length - title_width) / 2.0;
+                let left = match self.title_align {
+                    TitleAlign::Centre => start + (length - title_width) / 2.0,
+                    TitleAlign::Left => start,
+                    TitleAlign::Right => start + length - title_width,
+                };
                 self.draw_title(ctx, Point::new(left, block.y + head), true, out);
             }
             (
@@ -729,6 +747,17 @@ impl<'a> Colourbar<'a> {
         hits.colourbars.push(hit);
     }
 
+    /// Returns the left edge of the title as a heading: centred on `centre`, or with its left edge at `lo` or its
+    /// right edge at `hi`, as the alignment of the title says.
+    fn heading_left(&self, centre: f64, lo: f64, hi: f64) -> f64 {
+        let width = self.title.as_ref().map_or(0.0, TextBlock::width);
+        match self.title_align {
+            TitleAlign::Centre => centre - width / 2.0,
+            TitleAlign::Left => lo,
+            TitleAlign::Right => hi - width,
+        }
+    }
+
     /// Draws the title with its left edge at `at.x`, its top at `at.y` when `top`, and its bottom there otherwise.
     fn draw_title(&self, ctx: &mut Ctx, at: Point, top: bool, out: &mut Vec<Item>) {
         let Some(title) = &self.title else {
@@ -742,10 +771,11 @@ impl<'a> Colourbar<'a> {
         title.draw_on_page(ctx, Point::new(at.x, baseline), INK, self.source, out);
     }
 
-    /// Draws a title placed along the bar: one title gap beyond the band of labels on their side of the strip, centred
-    /// on the bar `bar` along its length, and rotated to read upwards beside a standing bar. `bounds`, when given, is
-    /// the interval along the colourbar that the title is kept within. Nothing is drawn unless the title lies along
-    /// the bar.
+    /// Draws a title placed along the bar: one title gap beyond the band of labels on their side of the strip, aligned
+    /// with the bar `bar` along its length, and rotated to read upwards beside a standing bar. The title is centred
+    /// on the bar, or starts at the end of the bar at which it starts to read (the left end of a lying bar and the
+    /// bottom end of a standing one), or ends at the other end. `bounds`, when given, is the interval along the
+    /// colourbar that the title is kept within. Nothing is drawn unless the title lies along the bar.
     #[expect(
         clippy::too_many_arguments,
         reason = "the geometry of one strip, measured once by the caller"
@@ -772,8 +802,15 @@ impl<'a> Colourbar<'a> {
             near - reach
         };
         let half = title.width() / 2.0;
-        let centre = |lo: f64, size: f64| {
-            let at = lo + size / 2.0;
+        // The centre of the title along the bar from `lo`, `size` long, whose end at `lo` is where the title starts to
+        // read unless it is `upwards`.
+        let align = self.title_align;
+        let centre = |lo: f64, size: f64, upwards: bool| {
+            let at = match (align, upwards) {
+                (TitleAlign::Centre, _) => lo + size / 2.0,
+                (TitleAlign::Left, false) | (TitleAlign::Right, true) => lo + half,
+                (TitleAlign::Right, false) | (TitleAlign::Left, true) => lo + size - half,
+            };
             match bounds {
                 Some((a, b)) if b - a >= 2.0 * half => at.clamp(a + half, b - half),
                 _ => at,
@@ -786,7 +823,7 @@ impl<'a> Colourbar<'a> {
             } else {
                 edge - title.depth()
             };
-            let y = centre(bar.y, bar.height) + half;
+            let y = centre(bar.y, bar.height, true) + half;
             title.draw_upwards_on_page(ctx, Point::new(x, y), INK, self.source, out);
         } else {
             let baseline = if strip.outward > 0.0 {
@@ -794,7 +831,7 @@ impl<'a> Colourbar<'a> {
             } else {
                 edge - title.depth()
             };
-            let left = centre(bar.x, bar.width) - half;
+            let left = centre(bar.x, bar.width, false) - half;
             title.draw_on_page(ctx, Point::new(left, baseline), INK, self.source, out);
         }
     }
@@ -1626,22 +1663,25 @@ pub(super) fn draw_inside(
     };
     bar.draw_title_along(ctx, &m, &measured, hit.bar, strip, Some(along_bounds), out);
     if bar.titled_above() {
-        // A title of the title's width centred on `at`, kept within the content of the box across its run.
-        let left_of = |at: f64, lo: f64, hi: f64| {
-            (at - title_width / 2.0).clamp(lo, (hi - title_width).max(lo))
+        // The left edge of the title centred on `at`, or aligned with `from` and `to`, as its alignment says, and
+        // kept within the content of the box across its run.
+        let left_of = |at: f64, from: f64, to: f64| {
+            bar.heading_left(at, from, to)
+                .clamp(content.x, (content.right() - title_width).max(content.x))
         };
         let middle = hit.bar.x + hit.bar.width / 2.0;
         match side {
             // A lying bar's heading lies on the side of the bar away from its labels.
             InsideColourbarSide::South => {
-                let left = left_of(middle, content.x, content.right());
+                let left = left_of(middle, hit.bar.x, hit.bar.right());
                 bar.draw_title(ctx, Point::new(left, cross + t + m.title_gap), true, out);
             }
             InsideColourbarSide::North => {
-                let left = left_of(middle, content.x, content.right());
+                let left = left_of(middle, hit.bar.x, hit.bar.right());
                 bar.draw_title(ctx, Point::new(left, cross - m.title_gap), false, out);
             }
-            // A standing bar's heading lies over its top end, over the bar where the box allows.
+            // A standing bar's heading lies over its top end: over the bar where the box allows, or aligned with
+            // the bar and its labels, which fill the content of the box.
             InsideColourbarSide::East | InsideColourbarSide::West => {
                 let left = left_of(cross + t / 2.0, content.x, content.right());
                 bar.draw_title(ctx, Point::new(left, content.y), true, out);

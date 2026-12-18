@@ -194,7 +194,8 @@ fn removing_and_reinserting_a_node_with_the_same_identifier_clears_the_selection
 // selected, including a rolling window on another line's data.
 #[test]
 fn edits_of_unrelated_data_and_nodes_leave_the_selection_unchanged() {
-    let s = streaming_figure();
+    let mut s = streaming_figure();
+    s.fig.axes_mut(s.other_axes).unwrap().title = Some(Title::new("other"));
     let selection = Selection::points(s.line, [0, 4]);
     let transaction = tx([
         Edit::AppendData {
@@ -214,7 +215,7 @@ fn edits_of_unrelated_data_and_nodes_leave_the_selection_unchanged() {
         },
         set(
             s.other_axes,
-            "title_align",
+            "title.align",
             Value::TitleAlign(TitleAlign::Left),
         ),
         set(s.line, "visible", Value::Bool(false)),

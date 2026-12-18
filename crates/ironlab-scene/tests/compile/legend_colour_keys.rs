@@ -62,9 +62,9 @@ use ironlab_ir::{
     CategoricalColourScale, Cell, Colour, ColourCategory, ColourScaleKind, ColourScaleLevels,
     ColourScaleNorm, ColourScaleOutOfRange, ColourSpec, ColourbarOrientation, Colourmap,
     ColourmapName, ContinuousColourScale, DiscreteColourScale, FigureSize, IndexedColourScale,
-    InsideLegend, Legend, LegendEntries, LegendEntryColumns, LegendEntryLayout, LegendEntryOrder,
-    LegendItem, LegendLocation, LegendSample, Limits, MarkerShape, NodeId, OutOfRange, Panel,
-    PanelColourbar, PanelContent, PanelLocation, Text, Ticks, TitleAlign, TrackSize,
+    InsideLegend, Label, Legend, LegendEntries, LegendEntryColumns, LegendEntryLayout,
+    LegendEntryOrder, LegendItem, LegendLocation, LegendSample, Limits, MarkerShape, NodeId,
+    OutOfRange, Panel, PanelColourbar, PanelContent, PanelLocation, Text, Ticks, Title, TrackSize,
 };
 use ironlab_scene::display::{Point, Rect, Rgba};
 use ironlab_scene::hit::{ColourbarHit, ColourbarOwner, LegendOwner};
@@ -242,7 +242,6 @@ fn colourbar_panel(fx: &mut Fx, cell: Cell, scale: NodeId) -> NodeId {
         cell,
         align: PanelLocation::Centre,
         title: None,
-        title_align: TitleAlign::Left,
         content: PanelContent::Colourbar(PanelColourbar {
             colour_scale: scale,
             orientation: ColourbarOrientation::Vertical,
@@ -804,7 +803,7 @@ fn a_category_entry_merges_with_an_artist_entry_of_the_same_label_and_look() {
         &GRID_Y,
         |x, y| x + y,
         |s| {
-            s.label = Some(Text::plain("alpha"));
+            s.label = Some(Label::new(Text::plain("alpha")));
             s.face.colour = ColourSpec::Rgba { colour: RED };
         },
     );
@@ -1452,7 +1451,7 @@ fn a_fitted_column_holds_a_bar_item_and_its_tick_labels() {
     fx.fig.layout.col_weights = vec![TrackSize::Weight(1.0), TrackSize::Fit];
     fx.axes2d(0, 0);
     let scale = fx.colour_scale(viridis());
-    fx.scale_mut(scale).title = Some(Text::plain("Speed"));
+    fx.scale_mut(scale).title = Some(Title::new(Text::plain("Speed")));
     let panel = fx.panel(cell(0, 1, 1, 1));
     explicit(&mut fx, panel, vec![LegendItem::colour_scale(scale)]);
     let scene = compile_figure(&fx.build());
@@ -1522,7 +1521,7 @@ fn automatic_legends_list_artists_and_never_scales() {
         vec![0.0, 1.0],
         Some(status),
         xy(None, None),
-        |i| i.label = text("Status"),
+        |i| i.label = text("Status").map(Label::new),
     );
     fx.scalar_image(
         other,
@@ -1530,7 +1529,7 @@ fn automatic_legends_list_artists_and_never_scales() {
         vec![0.0, 10.0],
         Some(speed),
         xy(None, None),
-        |i| i.label = text("Speed"),
+        |i| i.label = text("Speed").map(Label::new),
     );
     fx.ax(ax).legend = Some(Legend::default());
     let panel = fx.panel(cell(2, 0, 1, 1));
@@ -1563,7 +1562,7 @@ fn the_sample_of_a_colour_mapped_image_is_a_gradient_from_the_low_to_the_high_en
             vec![0.4, 0.6],
             Some(scale),
             xy(None, None),
-            |i| i.label = text("Mapped"),
+            |i| i.label = text("Mapped").map(Label::new),
         );
     });
     let left = sweep_fill(&scene, panel, "Mapped", 0.08);
@@ -1606,7 +1605,7 @@ fn the_sweep_of_a_reversed_colourmap_starts_with_its_last_colour() {
             vec![0.0, 10.0],
             Some(scale),
             xy(None, None),
-            |i| i.label = text("Mapped"),
+            |i| i.label = text("Mapped").map(Label::new),
         );
     });
     assert_nearer(
@@ -1636,7 +1635,7 @@ fn the_sweep_of_a_discrete_scale_is_a_row_of_its_bands() {
             vec![0.5, 2.5],
             Some(scale),
             xy(None, None),
-            |i| i.label = text("Mapped"),
+            |i| i.label = text("Mapped").map(Label::new),
         );
     });
     let colour = |f: f64| rgb8(sweep_fill(&scene, panel, "Mapped", f));
@@ -1688,7 +1687,7 @@ fn the_sweep_of_an_indexed_or_categorical_scale_is_its_entry_colours_side_by_sid
                 vec![0.0, 1.0, 2.0],
                 Some(scale),
                 xy(None, None),
-                |i| i.label = text("Mapped"),
+                |i| i.label = text("Mapped").map(Label::new),
             );
         });
         for (i, colour) in [RED, GREEN, BLUE].into_iter().enumerate() {
@@ -1714,7 +1713,7 @@ fn contours_and_surfaces_sweep_their_scales() {
             &GRID_Y,
             |x, y| (x + y) / 3.0,
             |c| {
-                c.label = text("Bands");
+                c.label = text("Bands").map(Label::new);
                 c.fill.visible = true;
                 c.line.visible = false;
                 c.colour_scale = Some(scale);
@@ -1726,7 +1725,7 @@ fn contours_and_surfaces_sweep_their_scales() {
             &GRID_Y,
             |x, y| (x + y) / 3.0,
             |c| {
-                c.label = text("Isolines");
+                c.label = text("Isolines").map(Label::new);
                 c.fill.visible = false;
                 c.line.colour = ColourSpec::Colourmapped;
                 c.colour_scale = Some(scale);
@@ -1738,7 +1737,7 @@ fn contours_and_surfaces_sweep_their_scales() {
             &GRID_Y,
             |x, y| (x + y) / 3.0,
             |s| {
-                s.label = text("Surface");
+                s.label = text("Surface").map(Label::new);
                 s.colour_scale = Some(scale);
             },
         );
@@ -1778,7 +1777,7 @@ fn a_series_coloured_per_point_sweeps_its_line_and_colours_its_marker_where_it_s
     let (scene, panel) = swept(|fx, ax| {
         let scale = fx.colour_scale(red_to_blue());
         fx.series(ax, &[0.0, 1.0, 2.0], &[0.0, 1.0, 0.0], None, |s, fx| {
-            s.label = text("Mapped");
+            s.label = text("Mapped").map(Label::new);
             s.colour = Some(fx.vector(&[0.0, 0.5, 1.0]));
             s.colour_scale = Some(scale);
             s.line.colour = ColourSpec::Colourmapped;
@@ -1826,7 +1825,7 @@ fn a_series_coloured_per_segment_sweeps_its_whole_scale_and_not_its_data() {
     let (scene, panel) = swept(|fx, ax| {
         let scale = fx.colour_scale(red_to_blue());
         fx.series(ax, &[0.0, 1.0, 2.0], &[0.0, 1.0, 0.0], None, |s, fx| {
-            s.label = text("Mapped");
+            s.label = text("Mapped").map(Label::new);
             s.colour = Some(fx.vector(&[0.4, 0.6]));
             s.colour_scale = Some(scale);
             s.line.colour = ColourSpec::Colourmapped;
@@ -1859,7 +1858,7 @@ fn a_series_of_markers_coloured_by_data_draws_a_row_of_markers_in_the_sweep() {
     let (scene, panel) = swept(|fx, ax| {
         let scale = fx.colour_scale(red_to_blue());
         fx.series(ax, &[0.0, 1.0, 2.0], &[0.0, 1.0, 0.0], None, |s, fx| {
-            s.label = text("Mapped");
+            s.label = text("Mapped").map(Label::new);
             s.colour = Some(fx.vector(&[0.0, 0.5, 1.0]));
             s.colour_scale = Some(scale);
             s.line.visible = false;
@@ -1909,7 +1908,7 @@ fn a_sweep_takes_the_artist_s_opacity_but_not_its_alpha() {
             Some(scale),
             xy(None, None),
             |i| {
-                i.label = text("Image");
+                i.label = text("Image").map(Label::new);
                 i.opacity = 0.5;
                 i.alpha = Some(alpha);
             },
@@ -1921,7 +1920,7 @@ fn a_sweep_takes_the_artist_s_opacity_but_not_its_alpha() {
             &GRID_Y,
             |x, y| (x + y) / 3.0,
             |s| {
-                s.label = text("Surface");
+                s.label = text("Surface").map(Label::new);
                 s.colour_scale = Some(scale);
                 s.face.opacity = 0.4;
                 s.face_alpha = Some(face_alpha);
@@ -1968,7 +1967,7 @@ fn a_panel_merges_colour_mapped_entries_exactly_when_they_sweep_the_same_colours
             vec![0.0, 1.0],
             Some(first),
             xy(None, None),
-            |i| i.label = text("Speed"),
+            |i| i.label = text("Speed").map(Label::new),
         );
         let b = fx.scalar_image(
             bottom,
@@ -1976,7 +1975,7 @@ fn a_panel_merges_colour_mapped_entries_exactly_when_they_sweep_the_same_colours
             vec![0.0, 1.0],
             Some(second),
             xy(None, None),
-            |i| i.label = text("Speed"),
+            |i| i.label = text("Speed").map(Label::new),
         );
         fx.legend_in(top, panel);
         fx.legend_in(bottom, panel);

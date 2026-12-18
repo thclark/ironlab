@@ -9,7 +9,7 @@ use crate::link::Dimension;
 use crate::style::{
     Colour, ColourSpec, DashStyle, FillStyle, LineStyle, MarkerStyle, is_opaque, opaque,
 };
-use crate::text::Text;
+use crate::text::Label;
 
 /// A drawable node of an axes.
 ///
@@ -56,8 +56,9 @@ pub enum Artist {
 pub struct Series {
     /// The node identifier of the artist, unique within the figure.
     pub id: NodeId,
-    /// The label drawn beside the artist in a legend.
-    pub label: Option<Text>,
+    /// The label drawn beside the artist in a legend, or `None` for no label. An artist
+    /// whose label is hidden is listed in no legend.
+    pub label: Option<Label>,
     /// Whether the artist is drawn.
     pub visible: bool,
     /// The x coordinates of the points.
@@ -200,8 +201,9 @@ pub enum Coords {
 pub struct Contour {
     /// The node identifier of the artist, unique within the figure.
     pub id: NodeId,
-    /// The label drawn beside the artist in a legend.
-    pub label: Option<Text>,
+    /// The label drawn beside the artist in a legend, or `None` for no label. An artist
+    /// whose label is hidden is listed in no legend.
+    pub label: Option<Label>,
     /// Whether the artist is drawn.
     pub visible: bool,
     /// The grid on which the field is sampled.
@@ -328,8 +330,9 @@ impl Default for ContourPlacement {
 pub struct Quiver {
     /// The node identifier of the artist, unique within the figure.
     pub id: NodeId,
-    /// The label drawn beside the artist in a legend.
-    pub label: Option<Text>,
+    /// The label drawn beside the artist in a legend, or `None` for no label. An artist
+    /// whose label is hidden is listed in no legend.
+    pub label: Option<Label>,
     /// Whether the artist is drawn.
     pub visible: bool,
     /// The x coordinates of the arrow tails.
@@ -400,8 +403,9 @@ pub enum QuiverScale {
 pub struct Surface {
     /// The node identifier of the artist, unique within the figure.
     pub id: NodeId,
-    /// The label drawn beside the artist in a legend.
-    pub label: Option<Text>,
+    /// The label drawn beside the artist in a legend, or `None` for no label. An artist
+    /// whose label is hidden is listed in no legend.
+    pub label: Option<Label>,
     /// Whether the artist is drawn.
     pub visible: bool,
     /// The grid on which the surface is sampled.
@@ -484,8 +488,9 @@ fn black_edge() -> LineStyle {
 pub struct Image {
     /// The node identifier of the artist, unique within the figure.
     pub id: NodeId,
-    /// The label drawn beside the artist in a legend.
-    pub label: Option<Text>,
+    /// The label drawn beside the artist in a legend, or `None` for no label. An artist
+    /// whose label is hidden is listed in no legend.
+    pub label: Option<Label>,
     /// Whether the artist is drawn.
     pub visible: bool,
     /// The pixels, a three-dimensional array of shape `[ny, nx, 3]` (the red, green and
@@ -534,8 +539,9 @@ impl Default for Image {
 pub struct ScalarImage {
     /// The node identifier of the artist, unique within the figure.
     pub id: NodeId,
-    /// The label drawn beside the artist in a legend.
-    pub label: Option<Text>,
+    /// The label drawn beside the artist in a legend, or `None` for no label. An artist
+    /// whose label is hidden is listed in no legend.
+    pub label: Option<Label>,
     /// Whether the artist is drawn.
     pub visible: bool,
     /// The numbers, a two-dimensional array of shape `[ny, nx]`, so that the number of
@@ -744,8 +750,9 @@ impl Orientation {
 pub struct Bar {
     /// The node identifier of the artist, unique within the figure.
     pub id: NodeId,
-    /// The label drawn beside the artist in a legend.
-    pub label: Option<Text>,
+    /// The label drawn beside the artist in a legend, or `None` for no label. An artist
+    /// whose label is hidden is listed in no legend.
+    pub label: Option<Label>,
     /// Whether the artist is drawn.
     pub visible: bool,
     /// Whether the bars stand upright or lie flat.
@@ -1067,8 +1074,9 @@ pub enum HistNorm {
 pub struct Stairs {
     /// The node identifier of the artist, unique within the figure.
     pub id: NodeId,
-    /// The label drawn beside the artist in a legend.
-    pub label: Option<Text>,
+    /// The label drawn beside the artist in a legend, or `None` for no label. An artist
+    /// whose label is hidden is listed in no legend.
+    pub label: Option<Label>,
     /// Whether the artist is drawn.
     pub visible: bool,
     /// Whether the steps lie along x, with values along y, or the reverse.
@@ -1199,8 +1207,9 @@ pub enum StepAt {
 pub struct Cells {
     /// The node identifier of the artist, unique within the figure.
     pub id: NodeId,
-    /// The label drawn beside the artist in a legend.
-    pub label: Option<Text>,
+    /// The label drawn beside the artist in a legend, or `None` for no label. An artist
+    /// whose label is hidden is listed in no legend.
+    pub label: Option<Label>,
     /// Whether the artist is drawn.
     pub visible: bool,
     /// The values, a two-dimensional array of shape `[ny, nx]` with one value per cell.

@@ -25,7 +25,7 @@ use crate::artist::{
 use crate::axes::{
     AngleUnits, Aspect, AspectAdjust, Axes, Axis, AxisLine, AxisSide, ColourmapName, GridLines,
     InsideColourbar, InsideColourbarSide, Limits, PolarAngle, PolarView, Projection, Scale,
-    SphericalView, TickLabelText, TickLabels, TickMarks, Ticks, TitleAlign, View3d,
+    SphericalView, TickLabelText, TickLabels, TickMarks, Ticks, View3d,
 };
 use crate::colour_scale::{
     CategoricalColourScale, ColourCategory, ColourScale, ColourScaleKind, ColourScaleLevels,
@@ -50,7 +50,7 @@ use crate::panel::{
     PanelLocation,
 };
 use crate::style::{Colour, ColourSpec, DashStyle, FillStyle, LineStyle, MarkerShape, MarkerStyle};
-use crate::text::{Interpreter, Text};
+use crate::text::{Interpreter, Label, Text, Title, TitleAlign};
 
 /// Why a step of a path walk failed, before it is given the node and the path that make
 /// it an [`EditError`](crate::EditError).
@@ -635,7 +635,8 @@ ir_node! {
     Figure {
         hidden "schema_version" => schema_version: () = "";
         hidden "id" => id: () = "";
-        optional "title" => title: Text = "The title drawn above all axes.";
+        optional "title" => title: Title =
+            "The title drawn above all axes, aligned with the page inside its padding, or absent for no title.";
         plain "size" => size: FigureSize = "The physical size of the figure.";
         plain "font_set" => font_set: FontSetId = "The font set used for all text.";
         plain "font_size_pt" => font_size_pt: f64 =
@@ -667,8 +668,8 @@ ir_node! {
 
     ColourScale {
         hidden "id" => id: () = "";
-        optional "title" => title: Text =
-            "The title drawn with the scale beside every bar that shows it: along the bar or above it, as the bar places it.";
+        optional "title" => title: Title =
+            "The title drawn with the scale beside every bar that shows it: along the bar or above it, as the bar places it, and aligned with the bar.";
         plain "kind" => kind: ColourScaleKind =
             "How values become colours and how the scale is drawn: continuous, discrete, indexed or categorical.";
         plain "non_finite" => non_finite: ColourScaleOutOfRange =
@@ -680,9 +681,8 @@ ir_node! {
         plain "cell" => cell: Cell = "The cells of the figure's tile layout that the axes occupies.";
         plain "projection" => projection: Projection =
             "Whether the axes is two- or three-dimensional, with its three-dimensional view.";
-        optional "title" => title: Text = "The title drawn above the axes.";
-        plain "title_align" => title_align: TitleAlign =
-            "How the title is aligned with the plot area: centred over it, or with its left or right edge on the left or right edge of the plot area.";
+        optional "title" => title: Title =
+            "The title drawn above the axes, aligned with the plot area, or absent for no title.";
         plain "x" => x: Axis =
             "The horizontal axis in two dimensions, or the first horizontal axis in three.";
         plain "y" => y: Axis =
@@ -707,16 +707,15 @@ ir_node! {
         plain "cell" => cell: Cell = "The cells of the figure's tile layout that the panel occupies.";
         plain "align" => align: PanelLocation =
             "Where the content is placed within the panel, and where a colourbar shorter than its span is placed along it.";
-        optional "title" => title: Text =
-            "The heading drawn at the top of the panel's content; inside the border of a boxed legend.";
-        plain "title_align" => title_align: TitleAlign =
-            "How the title is aligned with the content: with its left edge, its centre or its right edge.";
+        optional "title" => title: Title =
+            "The heading drawn at the top of the panel's content, aligned with it; inside the border of a boxed legend.";
         plain "content" => content: PanelContent = "What the panel holds.";
     }
 
     Series {
         hidden "id" => id: () = "";
-        optional "label" => label: Text = "The label drawn beside the artist in a legend.";
+        optional "label" => label: Label =
+            "The label drawn beside the artist in a legend; an artist whose label is hidden or absent is listed in no legend.";
         plain "visible" => visible: bool = "Whether the artist is drawn.";
         plain "x" => x: NodeId = "The x coordinates of the points.";
         plain "y" => y: NodeId = "The y coordinates of the points.";
@@ -746,7 +745,8 @@ ir_node! {
 
     Contour {
         hidden "id" => id: () = "";
-        optional "label" => label: Text = "The label drawn beside the artist in a legend.";
+        optional "label" => label: Label =
+            "The label drawn beside the artist in a legend; an artist whose label is hidden or absent is listed in no legend.";
         plain "visible" => visible: bool = "Whether the artist is drawn.";
         plain "grid" => grid: Grid = "The grid on which the field is sampled.";
         plain "z" => z: NodeId =
@@ -765,7 +765,8 @@ ir_node! {
 
     Quiver {
         hidden "id" => id: () = "";
-        optional "label" => label: Text = "The label drawn beside the artist in a legend.";
+        optional "label" => label: Label =
+            "The label drawn beside the artist in a legend; an artist whose label is hidden or absent is listed in no legend.";
         plain "visible" => visible: bool = "Whether the artist is drawn.";
         plain "x" => x: NodeId = "The x coordinates of the arrow tails.";
         plain "y" => y: NodeId = "The y coordinates of the arrow tails.";
@@ -784,7 +785,8 @@ ir_node! {
 
     Surface {
         hidden "id" => id: () = "";
-        optional "label" => label: Text = "The label drawn beside the artist in a legend.";
+        optional "label" => label: Label =
+            "The label drawn beside the artist in a legend; an artist whose label is hidden or absent is listed in no legend.";
         plain "visible" => visible: bool = "Whether the artist is drawn.";
         plain "grid" => grid: Grid = "The grid on which the surface is sampled.";
         plain "z" => z: NodeId =
@@ -803,7 +805,8 @@ ir_node! {
 
     Image {
         hidden "id" => id: () = "";
-        optional "label" => label: Text = "The label drawn beside the artist in a legend.";
+        optional "label" => label: Label =
+            "The label drawn beside the artist in a legend; an artist whose label is hidden or absent is listed in no legend.";
         plain "visible" => visible: bool = "Whether the artist is drawn.";
         plain "pixels" => pixels: NodeId =
             "The pixels, a three-dimensional array of shape [ny, nx, 3] or [ny, nx, 4] holding the red, green, blue and optionally alpha components of every pixel: floating-point components from 0 to 1, or 8-bit components from 0 to 255.";
@@ -814,7 +817,8 @@ ir_node! {
 
     ScalarImage {
         hidden "id" => id: () = "";
-        optional "label" => label: Text = "The label drawn beside the artist in a legend.";
+        optional "label" => label: Label =
+            "The label drawn beside the artist in a legend; an artist whose label is hidden or absent is listed in no legend.";
         plain "visible" => visible: bool = "Whether the artist is drawn.";
         plain "values" => values: NodeId =
             "The numbers, a two-dimensional array of shape [ny, nx] of floating-point or 8-bit values, each mapped to a colour through the colour scale.";
@@ -829,7 +833,8 @@ ir_node! {
 
     Bar {
         hidden "id" => id: () = "";
-        optional "label" => label: Text = "The label drawn beside the artist in a legend.";
+        optional "label" => label: Label =
+            "The label drawn beside the artist in a legend; an artist whose label is hidden or absent is listed in no legend.";
         plain "visible" => visible: bool = "Whether the artist is drawn.";
         plain "orientation" => orientation: Orientation =
             "Whether the bars stand upright, with positions along x and values along y, or lie flat, with positions along y and values along x.";
@@ -859,7 +864,8 @@ ir_node! {
 
     Stairs {
         hidden "id" => id: () = "";
-        optional "label" => label: Text = "The label drawn beside the artist in a legend.";
+        optional "label" => label: Label =
+            "The label drawn beside the artist in a legend; an artist whose label is hidden or absent is listed in no legend.";
         plain "visible" => visible: bool = "Whether the artist is drawn.";
         plain "orientation" => orientation: Orientation =
             "Whether the steps lie along x, with values along y, or along y, with values along x.";
@@ -877,7 +883,8 @@ ir_node! {
 
     Cells {
         hidden "id" => id: () = "";
-        optional "label" => label: Text = "The label drawn beside the artist in a legend.";
+        optional "label" => label: Label =
+            "The label drawn beside the artist in a legend; an artist whose label is hidden or absent is listed in no legend.";
         plain "visible" => visible: bool = "Whether the artist is drawn.";
         plain "values" => values: NodeId =
             "The values, a two-dimensional array of shape [ny, nx] of floating-point or 8-bit values, one per cell, each mapped to a colour through the colour scale.";
@@ -984,7 +991,21 @@ ir_value! {
             "The labels written at the major ticks of the axis.";
         plain "grid" => grid: GridLines =
             "The grid lines drawn across the plot at the major ticks of the axis.";
-        optional "label" => label: Text = "The axis label.";
+        optional "label" => label: Label = "The label of the axis, or absent for no label.";
+    }
+
+    Title as Title {
+        plain "visible" => visible: bool =
+            "Whether the title is drawn; a hidden title keeps its text and its alignment and reserves no space.";
+        plain "text" => text: Text = "What the title says.";
+        plain "align" => align: TitleAlign =
+            "How the title is aligned with what it heads: centred on it, or with its left or right edge on the left or right edge of it.";
+    }
+
+    Label as Label {
+        plain "visible" => visible: bool =
+            "Whether the label is drawn; a hidden label keeps its text and reserves no space, and an artist whose label is hidden is listed in no legend.";
+        plain "text" => text: Text = "What the label says.";
     }
 
     AxisLine as AxisLine {

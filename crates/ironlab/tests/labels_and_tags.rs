@@ -19,7 +19,7 @@ fn label_of(fig: &Figure, id: NodeId) -> Option<&Text> {
         .artist(id)
         .unwrap_or_else(|| panic!("{id} is not an artist"))
         .1
-        .label()
+        .label_text()
 }
 
 // PROMISE: every kind of artist is labelled through the same setter, so that the rename

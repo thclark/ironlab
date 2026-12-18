@@ -36,8 +36,8 @@ proto_file! {
     message Series {
         /// The node identifier of the artist, unique within the figure.
         optional uint64 id = 1;
-        /// The label drawn beside the artist in a legend; absent when there is none.
-        message Text label = 2;
+        /// The number of the label that was a text of its own.
+        reserved 2;
         /// Whether the artist is drawn.
         optional bool visible = 3;
         /// The data identifier of the x coordinates of the points.
@@ -76,6 +76,8 @@ proto_file! {
         /// The area between the line and the base; absent means a hidden fill in the
         /// automatic colour.
         message FillStyle fill = 18;
+        /// The label drawn beside the artist in a legend; absent when there is none.
+        message Label label = 19;
     }
 
     /// How the values of one dimension of a series are placed in a 2D axes.
@@ -91,8 +93,8 @@ proto_file! {
     message Contour {
         /// The node identifier of the artist, unique within the figure.
         optional uint64 id = 1;
-        /// The label drawn beside the artist in a legend; absent when there is none.
-        message Text label = 2;
+        /// The number of the label that was a text of its own.
+        reserved 2;
         /// Whether the artist is drawn.
         optional bool visible = 3;
         /// The grid on which the field is sampled.
@@ -114,6 +116,8 @@ proto_file! {
         /// The node identifier of the colour scale through which levels and bands are
         /// coloured; absent when the contour names none.
         optional uint64 colour_scale = 12;
+        /// The label drawn beside the artist in a legend; absent when there is none.
+        message Label label = 14;
     }
 
     /// The grid on which a field of shape `[ny, nx]` is sampled.
@@ -190,8 +194,8 @@ proto_file! {
     message Quiver {
         /// The node identifier of the artist, unique within the figure.
         optional uint64 id = 1;
-        /// The label drawn beside the artist in a legend; absent when there is none.
-        message Text label = 2;
+        /// The number of the label that was a text of its own.
+        reserved 2;
         /// Whether the artist is drawn.
         optional bool visible = 3;
         /// The data identifier of the x coordinates of the arrow tails.
@@ -214,6 +218,8 @@ proto_file! {
         message LineStyle line = 11;
         /// The length of each arrow head as a fraction of its arrow's length.
         optional double head_fraction = 12;
+        /// The label drawn beside the artist in a legend; absent when there is none.
+        message Label label = 13;
     }
 
     /// How quiver vector lengths are scaled into arrow lengths.
@@ -246,8 +252,8 @@ proto_file! {
     message Surface {
         /// The node identifier of the artist, unique within the figure.
         optional uint64 id = 1;
-        /// The label drawn beside the artist in a legend; absent when there is none.
-        message Text label = 2;
+        /// The number of the label that was a text of its own.
+        reserved 2;
         /// Whether the artist is drawn.
         optional bool visible = 3;
         /// The grid on which the surface is sampled.
@@ -274,14 +280,16 @@ proto_file! {
         /// The node identifier of the colour scale through which the colour data is
         /// mapped; absent when the surface names none.
         optional uint64 colour_scale = 14;
+        /// The label drawn beside the artist in a legend; absent when there is none.
+        message Label label = 17;
     }
 
     /// A true-colour image: a raster of pixels, each with its own colour.
     message Image {
         /// The node identifier of the artist, unique within the figure.
         optional uint64 id = 1;
-        /// The label drawn beside the artist in a legend; absent when there is none.
-        message Text label = 2;
+        /// The number of the label that was a text of its own.
+        reserved 2;
         /// Whether the artist is drawn.
         optional bool visible = 3;
         /// The data identifier of the pixels, of shape `[ny, nx, 3]` (red, green and
@@ -293,6 +301,8 @@ proto_file! {
         /// The opacity of the image, from 0 to 1, which multiplies the alpha of every
         /// pixel; absent means 1.
         optional double opacity = 6;
+        /// The label drawn beside the artist in a legend; absent when there is none.
+        message Label label = 7;
     }
 
     /// A scalar image: a raster of pixels, each holding one number that its colour scale
@@ -300,8 +310,8 @@ proto_file! {
     message ScalarImage {
         /// The node identifier of the artist, unique within the figure.
         optional uint64 id = 1;
-        /// The label drawn beside the artist in a legend; absent when there is none.
-        message Text label = 2;
+        /// The number of the label that was a text of its own.
+        reserved 2;
         /// Whether the artist is drawn.
         optional bool visible = 3;
         /// The data identifier of the numbers, of shape `[ny, nx]`, holding
@@ -319,6 +329,8 @@ proto_file! {
         /// The opacity of the image, from 0 to 1, which multiplies the alpha of every
         /// pixel; absent means 1.
         optional double opacity = 8;
+        /// The label drawn beside the artist in a legend; absent when there is none.
+        message Label label = 9;
     }
 
     /// Where the pixels of an image lie in its axes: the plane of the image and the
@@ -390,8 +402,8 @@ proto_file! {
     message Bar {
         /// The node identifier of the artist, unique within the figure.
         optional uint64 id = 1;
-        /// The label drawn beside the artist in a legend; absent when there is none.
-        message Text label = 2;
+        /// The number of the label that was a text of its own.
+        reserved 2;
         /// Whether the artist is drawn.
         optional bool visible = 3;
         /// Whether the bars stand upright or lie flat; unspecified means upright.
@@ -436,6 +448,8 @@ proto_file! {
         /// How the histogram that the bars draw was binned from its samples; absent for
         /// bars that were not made from samples.
         message Binning binning = 21;
+        /// The label drawn beside the artist in a legend; absent when there is none.
+        message Label label = 23;
     }
 
     /// A number given once for every bar of a series or once per bar.
@@ -649,8 +663,8 @@ proto_file! {
     message Stairs {
         /// The node identifier of the artist, unique within the figure.
         optional uint64 id = 1;
-        /// The label drawn beside the artist in a legend; absent when there is none.
-        message Text label = 2;
+        /// The number of the label that was a text of its own.
+        reserved 2;
         /// Whether the artist is drawn.
         optional bool visible = 3;
         /// Whether the steps lie along x or along y; unspecified means along x.
@@ -672,6 +686,8 @@ proto_file! {
         /// How the histogram that the stairs draw was binned from its samples; absent for
         /// stairs that were not made from samples.
         message Binning binning = 11;
+        /// The label drawn beside the artist in a legend; absent when there is none.
+        message Label label = 13;
     }
 
     /// The steps of stairs: values between edges, or values at samples.
@@ -719,8 +735,8 @@ proto_file! {
     message Cells {
         /// The node identifier of the artist, unique within the figure.
         optional uint64 id = 1;
-        /// The label drawn beside the artist in a legend; absent when there is none.
-        message Text label = 2;
+        /// The number of the label that was a text of its own.
+        reserved 2;
         /// Whether the artist is drawn.
         optional bool visible = 3;
         /// The data identifier of the values, of shape `[ny, nx]`, holding
@@ -749,6 +765,8 @@ proto_file! {
         /// How the two-dimensional histogram that the cells draw was binned from its
         /// samples; absent for cells that were not made from samples.
         message Binning2d binning = 14;
+        /// The label drawn beside the artist in a legend; absent when there is none.
+        message Label label = 16;
     }
 
     /// The edges of the columns or rows of cells.

@@ -1,7 +1,8 @@
 //! The alignment of axes titles with their plot areas, and the warning raised for text that extends beyond the page.
 
 use ironlab_ir::{
-    Aspect, AspectAdjust, FigureSize, NodeId, Text, TickLabelText, Ticks, TileLayout, TitleAlign,
+    Aspect, AspectAdjust, FigureSize, Label, NodeId, Text, TickLabelText, Ticks, TileLayout, Title,
+    TitleAlign,
 };
 use ironlab_scene::{Scene, SceneWarningKind};
 
@@ -21,9 +22,8 @@ fn titled(align: TitleAlign) -> (Fx, NodeId) {
     let x = linspace(0.0, 1.0, 11);
     let y: Vec<f64> = x.iter().map(|v| 12_345.0 * v).collect();
     fx.line(ax, &x, &y, None, |_| {});
-    fx.ax(ax).y.label = text("Lift per unit span");
-    fx.ax(ax).title = Some(Text::plain("Thickness t (m = 0.04)"));
-    fx.ax(ax).title_align = align;
+    fx.ax(ax).y.label = text("Lift per unit span").map(Label::new);
+    fx.ax(ax).title = Some(Title::new(Text::plain("Thickness t (m = 0.04)")).with_align(align));
     let other = fx.axes2d(0, 1);
     fx.line(other, &x, &x, None, |_| {});
     (fx, ax)
@@ -118,7 +118,7 @@ const LONG: &str = "Position of maximum camber p with m = 0.04 and t = 0.12 held
 #[test]
 fn an_axes_title_beyond_the_page_is_reported_against_its_axes() {
     let (mut fx, ax) = narrow();
-    fx.ax(ax).title = Some(Text::plain(LONG));
+    fx.ax(ax).title = Some(Title::new(Text::plain(LONG)));
     let scene = compile_figure(&fx.fig);
     assert_eq!(off_page(&scene), vec![(Some(ax), LONG.to_owned())]);
 }
@@ -128,8 +128,7 @@ fn an_axes_title_beyond_the_page_is_reported_against_its_axes() {
 #[test]
 fn a_left_aligned_title_beyond_the_right_edge_is_reported() {
     let (mut fx, ax) = narrow();
-    fx.ax(ax).title = Some(Text::plain(LONG));
-    fx.ax(ax).title_align = TitleAlign::Left;
+    fx.ax(ax).title = Some(Title::new(Text::plain(LONG)).with_align(TitleAlign::Left));
     let scene = compile_figure(&fx.fig);
     assert_eq!(off_page(&scene), vec![(Some(ax), LONG.to_owned())]);
 }
@@ -139,10 +138,10 @@ fn a_left_aligned_title_beyond_the_right_edge_is_reported() {
 #[test]
 fn a_figure_title_and_an_axis_label_beyond_the_page_are_reported() {
     let (mut fx, ax) = narrow();
-    fx.fig.title = Some(Text::plain(LONG));
-    fx.ax(ax).x.label = Some(Text::plain(
+    fx.fig.title = Some(Title::new(Text::plain(LONG)));
+    fx.ax(ax).x.label = Some(Label::new(Text::plain(
         "A horizontal axis label far longer than the page is wide",
-    ));
+    )));
     let scene = compile_figure(&fx.fig);
     let reported = off_page(&scene);
     assert!(
@@ -182,9 +181,9 @@ fn a_title_wider_than_its_plot_but_inside_the_page_raises_no_warning() {
     fx.fig.layout = TileLayout::new(1, 3);
     let ax = fx.axes2d(0, 1);
     fx.line(ax, &[0.0, 1.0], &[0.0, 1.0], None, |_| {});
-    fx.ax(ax).title = Some(Text::plain(
+    fx.ax(ax).title = Some(Title::new(Text::plain(
         "A centred title rather wider than its own narrow plot area",
-    ));
+    )));
     let scene = compile_figure(&fx.fig);
     let plot = axes_hit(&scene, ax).plot_rect;
     assert!(
@@ -211,8 +210,7 @@ fn a_right_aligned_title_beyond_the_left_edge_is_reported() {
     fx.fig.layout = TileLayout::new(1, 2);
     let ax = fx.axes2d(0, 1);
     fx.line(ax, &[0.0, 1.0], &[0.0, 1.0], None, |_| {});
-    fx.ax(ax).title = Some(Text::plain(LONG));
-    fx.ax(ax).title_align = TitleAlign::Right;
+    fx.ax(ax).title = Some(Title::new(Text::plain(LONG)).with_align(TitleAlign::Right));
     let scene = compile_figure(&fx.fig);
     let title = text_bbox(&leaves(&scene), LONG).unwrap();
     assert!(title.x < 0.0, "the title runs off the left edge: {title:?}");
@@ -226,4 +224,71 @@ fn text_that_fits_the_page_raises_no_warning() {
     let (fx, _) = titled(TitleAlign::Left);
     let scene = compile_figure(&fx.fig);
     assert!(off_page(&scene).is_empty(), "{:?}", off_page(&scene));
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The alignment of the figure title
+// ---------------------------------------------------------------------------------------------------------------------
+
+/// What the figure title of [`headed`] says.
+const HEADING: &str = "Family of sections";
+
+/// Compiles a figure of one axes whose figure title has the given alignment, and returns the scene with the axes.
+fn headed(align: TitleAlign) -> (Scene, NodeId) {
+    let mut fx = Fx::new();
+    let ax = fx.axes2d(0, 0);
+    fx.line(ax, &[0.0, 1.0], &[0.0, 1.0], None, |_| {});
+    fx.fig.title = Some(Title::new(Text::plain(HEADING)).with_align(align));
+    (compile_figure(&fx.fig), ax)
+}
+
+/// Returns the box of the figure title of [`headed`].
+fn heading_box(scene: &Scene) -> ironlab_scene::display::Rect {
+    text_bbox(&leaves(scene), HEADING).expect("the figure title is drawn")
+}
+
+// Why: every figure title drawn so far is centred on the page, so the alignment of a new title must draw it there,
+// or every existing figure would move.
+#[test]
+fn a_centred_figure_title_is_centred_on_the_page() {
+    let (scene, _) = headed(TitleAlign::Centre);
+    let title = heading_box(&scene);
+    assert_close(centre(title).x, scene.display_list.width_pt / 2.0, BEARING);
+    assert_eq!(Title::new(HEADING).align, TitleAlign::Centre);
+}
+
+// Why: a report that sets its headings flush left needs the figure title to start at the left edge of the page's
+// content and one set flush right needs it to end at the right edge; the title keeps the padding of the page, so
+// it lies as far from the left edge when aligned left as from the right edge when aligned right, and never against
+// the edge of the page itself.
+#[test]
+fn a_left_or_right_aligned_figure_title_keeps_the_padding_of_the_page() {
+    let (centred, _) = headed(TitleAlign::Centre);
+    let (left, _) = headed(TitleAlign::Left);
+    let (right, _) = headed(TitleAlign::Right);
+    let width = left.display_list.width_pt;
+    let (c, l, r) = (
+        heading_box(&centred),
+        heading_box(&left),
+        heading_box(&right),
+    );
+    assert!(l.x > BEARING, "the title keeps a padding: {l:?}");
+    assert!(l.x < c.x && c.x < r.x, "{l:?}, {c:?}, {r:?}");
+    assert_close(width - r.right(), l.x, BEARING);
+    assert_close(l.width, c.width, 1e-9);
+    assert_close(r.width, c.width, 1e-9);
+}
+
+// Why: the alignment moves the title along its line and nothing else: the room the title takes above the tiles is
+// that of its line whatever its alignment, so the plot area must not move.
+#[test]
+fn the_alignment_of_the_figure_title_does_not_move_the_plot_area() {
+    let (centred, ax) = headed(TitleAlign::Centre);
+    let plot = axes_hit(&centred, ax).plot_rect;
+    let top = heading_box(&centred).y;
+    for align in [TitleAlign::Left, TitleAlign::Right] {
+        let (scene, ax) = headed(align);
+        assert_eq!(axes_hit(&scene, ax).plot_rect, plot, "{align:?}");
+        assert_close(heading_box(&scene).y, top, 1e-9);
+    }
 }

@@ -146,8 +146,8 @@ fn axes_lookup_finds_only_axes() {
     assert!(fig.axes(NodeId(u64::MAX)).is_none());
     assert!(fig.axes(fig.id).is_none());
 
-    fig.axes_mut(target).unwrap().title = Some(Text::from("changed"));
-    assert_eq!(fig.axes[4].title, Some(Text::from("changed")));
+    fig.axes_mut(target).unwrap().title = Some(Title::new("changed"));
+    assert_eq!(fig.axes[4].title, Some(Title::new("changed")));
 }
 
 // Why: legend clicks identify an artist and need both the artist and the axes that holds

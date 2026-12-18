@@ -28,8 +28,7 @@ use crate::artist::{
 };
 use crate::axes::{
     AngleUnits, Aspect, AspectAdjust, Axes, AxisSide, ColourmapName, InsideColourbarSide, Limits,
-    PolarAngle, PolarView, Projection, Scale, SphericalView, TickLabelText, Ticks, TitleAlign,
-    View3d,
+    PolarAngle, PolarView, Projection, Scale, SphericalView, TickLabelText, Ticks, View3d,
 };
 use crate::colour_scale::{
     CategoricalColourScale, ColourCategory, ColourScaleKind, ColourScaleLevels, ColourScaleNorm,
@@ -48,7 +47,7 @@ use crate::panel::{
     ColourbarOrientation, ColourbarTitlePlacement, PanelColourbar, PanelContent, PanelLocation,
 };
 use crate::style::{Colour, ColourSpec, DashStyle, MarkerShape};
-use crate::text::{Interpreter, Text};
+use crate::text::{Interpreter, Text, TitleAlign};
 
 /// One of the values that a property of a given type can be given, as offered by
 /// [`choices`].
@@ -250,6 +249,8 @@ pub fn choices(value_type: ValueType, replacing: Option<&Value>) -> Vec<Choice> 
         | ValueType::PanelLegend
         | ValueType::PanelColourbar
         | ValueType::InsideColourbar
+        | ValueType::Title
+        | ValueType::Label
         | ValueType::AxisLine
         | ValueType::TickMarks
         | ValueType::TickLabels
@@ -756,6 +757,8 @@ fn label_of(value: &Value) -> Option<&'static str> {
         | Value::PanelLegend(_)
         | Value::PanelColourbar(_)
         | Value::InsideColourbar(_)
+        | Value::Title(_)
+        | Value::Label(_)
         | Value::AxisLine(_)
         | Value::TickMarks(_)
         | Value::TickLabels(_)

@@ -2,8 +2,11 @@
   "schema_version": "0.11.0",
   "id": 0,
   "title": {
-    "content": "A damped oscillator",
-    "interpreter": "latex"
+    "text": {
+      "content": "A damped oscillator",
+      "interpreter": "latex"
+    },
+    "align": "centre"
   },
   "size": {
     "width_mm": 160.0,
@@ -391,7 +394,6 @@
         "type": "two_d"
       },
       "title": null,
-      "title_align": "centre",
       "x": {
         "scale": "linear",
         "limits": {
@@ -412,8 +414,10 @@
           "visible": true
         },
         "label": {
-          "content": "Time $t$ (s)",
-          "interpreter": "latex"
+          "text": {
+            "content": "Time $t$ (s)",
+            "interpreter": "latex"
+          }
         }
       },
       "y": {
@@ -436,8 +440,10 @@
           "visible": true
         },
         "label": {
-          "content": "Displacement $x(t)$ (m)",
-          "interpreter": "latex"
+          "text": {
+            "content": "Displacement $x(t)$ (m)",
+            "interpreter": "latex"
+          }
         }
       },
       "z": {
@@ -484,8 +490,10 @@
           "type": "series",
           "id": 4,
           "label": {
-            "content": "$e^{-t/4} \\cos t$",
-            "interpreter": "latex"
+            "text": {
+              "content": "$e^{-t/4} \\cos t$",
+              "interpreter": "latex"
+            }
           },
           "visible": true,
           "x": 2,
@@ -526,8 +534,10 @@
           "type": "series",
           "id": 7,
           "label": {
-            "content": "$e^{-t/4} \\sin t$",
-            "interpreter": "latex"
+            "text": {
+              "content": "$e^{-t/4} \\sin t$",
+              "interpreter": "latex"
+            }
           },
           "visible": true,
           "x": 5,
@@ -569,8 +579,10 @@
           "type": "series",
           "id": 10,
           "label": {
-            "content": "$e^{-t/4}$",
-            "interpreter": "latex"
+            "text": {
+              "content": "$e^{-t/4}$",
+              "interpreter": "latex"
+            }
           },
           "visible": true,
           "x": 8,

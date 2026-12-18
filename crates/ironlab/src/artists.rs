@@ -6,8 +6,8 @@
 
 use ironlab_ir::{
     Artist, Bar, BarOffset, BarWidth, CellEdges, CellGap, Cells, Colour, ColourSpec, Contour,
-    Coords, DashStyle, Figure, Image, ImagePlane, Levels, MarkerShape, NodeId, Orientation, PerBar,
-    PixelRange, Quiver, QuiverScale, ScalarImage, Series, Stairs, Surface, Text,
+    Coords, DashStyle, Figure, Image, ImagePlane, Label, Levels, MarkerShape, NodeId, Orientation,
+    PerBar, PixelRange, Quiver, QuiverScale, ScalarImage, Series, Stairs, Surface, Text,
 };
 
 use crate::axes::AxesMut;
@@ -138,7 +138,17 @@ macro_rules! image_handle {
 
             /// Sets the label of the image, drawn beside its sample in a legend.
             pub fn label(&mut self, label: impl Into<Text>) -> &mut Self {
-                self.artist().label = Some(label.into());
+                self.artist().label = Some(Label::new(label));
+                self
+            }
+
+            /// Shows or hides the label, keeping its text. An artist whose label is hidden is
+            /// listed in no legend, as an artist without a label is, and the viewer still names
+            /// the artist by the text. An artist without a label is left as it is.
+            pub fn label_visible(&mut self, visible: bool) -> &mut Self {
+                if let Some(label) = &mut self.artist().label {
+                    label.visible = visible;
+                }
                 self
             }
 
@@ -281,7 +291,17 @@ impl SeriesMut<'_> {
 
     /// Sets the label of the series, drawn beside its sample in a legend.
     pub fn label(&mut self, label: impl Into<Text>) -> &mut Self {
-        self.artist().label = Some(label.into());
+        self.artist().label = Some(Label::new(label));
+        self
+    }
+
+    /// Shows or hides the label, keeping its text. An artist whose label is hidden is
+    /// listed in no legend, as an artist without a label is, and the viewer still names
+    /// the artist by the text. An artist without a label is left as it is.
+    pub fn label_visible(&mut self, visible: bool) -> &mut Self {
+        if let Some(label) = &mut self.artist().label {
+            label.visible = visible;
+        }
         self
     }
 
@@ -552,7 +572,17 @@ impl ContourMut<'_> {
 
     /// Sets the label of the contours, drawn beside its sample in a legend.
     pub fn label(&mut self, label: impl Into<Text>) -> &mut Self {
-        self.artist().label = Some(label.into());
+        self.artist().label = Some(Label::new(label));
+        self
+    }
+
+    /// Shows or hides the label, keeping its text. An artist whose label is hidden is
+    /// listed in no legend, as an artist without a label is, and the viewer still names
+    /// the artist by the text. An artist without a label is left as it is.
+    pub fn label_visible(&mut self, visible: bool) -> &mut Self {
+        if let Some(label) = &mut self.artist().label {
+            label.visible = visible;
+        }
         self
     }
 
@@ -639,7 +669,17 @@ impl QuiverMut<'_> {
 
     /// Sets the label of the arrows, drawn beside its sample in a legend.
     pub fn label(&mut self, label: impl Into<Text>) -> &mut Self {
-        self.artist().label = Some(label.into());
+        self.artist().label = Some(Label::new(label));
+        self
+    }
+
+    /// Shows or hides the label, keeping its text. An artist whose label is hidden is
+    /// listed in no legend, as an artist without a label is, and the viewer still names
+    /// the artist by the text. An artist without a label is left as it is.
+    pub fn label_visible(&mut self, visible: bool) -> &mut Self {
+        if let Some(label) = &mut self.artist().label {
+            label.visible = visible;
+        }
         self
     }
 
@@ -721,7 +761,17 @@ impl SurfaceMut<'_> {
 
     /// Sets the label of the surface, drawn beside its sample in a legend.
     pub fn label(&mut self, label: impl Into<Text>) -> &mut Self {
-        self.artist().label = Some(label.into());
+        self.artist().label = Some(Label::new(label));
+        self
+    }
+
+    /// Shows or hides the label, keeping its text. An artist whose label is hidden is
+    /// listed in no legend, as an artist without a label is, and the viewer still names
+    /// the artist by the text. An artist without a label is left as it is.
+    pub fn label_visible(&mut self, visible: bool) -> &mut Self {
+        if let Some(label) = &mut self.artist().label {
+            label.visible = visible;
+        }
         self
     }
 
@@ -850,7 +900,17 @@ impl BarMut<'_> {
 
     /// Sets the label of the bar series, drawn beside its sample in a legend.
     pub fn label(&mut self, label: impl Into<Text>) -> &mut Self {
-        self.artist().label = Some(label.into());
+        self.artist().label = Some(Label::new(label));
+        self
+    }
+
+    /// Shows or hides the label, keeping its text. An artist whose label is hidden is
+    /// listed in no legend, as an artist without a label is, and the viewer still names
+    /// the artist by the text. An artist without a label is left as it is.
+    pub fn label_visible(&mut self, visible: bool) -> &mut Self {
+        if let Some(label) = &mut self.artist().label {
+            label.visible = visible;
+        }
         self
     }
 
@@ -1365,7 +1425,7 @@ impl<'a> BarsMut<'a> {
         let id = self.fig.alloc_node_id();
         let bar = Artist::Bar(Bar {
             id,
-            label: Some(label),
+            label: Some(Label::new(label)),
             positions: self.positions,
             values,
             ..Bar::default()
@@ -1440,7 +1500,17 @@ impl StairsMut<'_> {
 
     /// Sets the label of the stairs, drawn beside their sample in a legend.
     pub fn label(&mut self, label: impl Into<Text>) -> &mut Self {
-        self.artist().label = Some(label.into());
+        self.artist().label = Some(Label::new(label));
+        self
+    }
+
+    /// Shows or hides the label, keeping its text. An artist whose label is hidden is
+    /// listed in no legend, as an artist without a label is, and the viewer still names
+    /// the artist by the text. An artist without a label is left as it is.
+    pub fn label_visible(&mut self, visible: bool) -> &mut Self {
+        if let Some(label) = &mut self.artist().label {
+            label.visible = visible;
+        }
         self
     }
 
@@ -1649,7 +1719,17 @@ impl CellsMut<'_> {
 
     /// Sets the label of the cells, drawn beside their sample in a legend.
     pub fn label(&mut self, label: impl Into<Text>) -> &mut Self {
-        self.artist().label = Some(label.into());
+        self.artist().label = Some(Label::new(label));
+        self
+    }
+
+    /// Shows or hides the label, keeping its text. An artist whose label is hidden is
+    /// listed in no legend, as an artist without a label is, and the viewer still names
+    /// the artist by the text. An artist without a label is left as it is.
+    pub fn label_visible(&mut self, visible: bool) -> &mut Self {
+        if let Some(label) = &mut self.artist().label {
+            label.visible = visible;
+        }
         self
     }
 

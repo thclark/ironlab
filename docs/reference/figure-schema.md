@@ -75,7 +75,7 @@ The following conventions apply throughout the model, in both encodings.
 
 - **Units.** Physical sizes are in millimetres (`_mm`), font sizes and line widths are in points (`_pt`, 1/72 inch), and angles are in degrees (`_deg`).
 - **Identifiers.** Every node of a figure (the figure itself, its data arrays, its colour scales, its axes, their artists and its panels) is identified by a `NodeId`, an unsigned 64-bit integer, from one identifier space shared by all of them. Every reference from one node to another, such as an artist's reference to its data or to its colour scale, or a legend's reference to its panel, is a NodeId, and a reference to a node of the wrong kind is reported by [validation](#validation). The reasons for one identifier space are recorded in [ADR 0022](../adrs/0022-figure-nodes-in-one-identifier-space-and-panels.md).
-- **Titles, labels, names and tags.** A property that holds text is named by whether and where its text is drawn. A **title** is drawn as a heading above what it names, such as the title of a figure, an axes or a panel; the title of a colour scale names the scale and is drawn along its bar unless the bar places it above. A **label** is drawn beside what it identifies, such as an axis label, a tick label or the label of an artist in a legend. A **name** identifies a node to tools and is never drawn, such as the name of a [data array](#data-arrays) or of a [parameter](#parameters). A **tag** describes a figure to the figure browser and is never drawn. The rule is recorded in [ADR 0023](../adrs/0023-titles-labels-names-and-tags.md).
+- **Titles, labels, names and tags.** A property that holds text is named by whether and where its text is drawn. A **title** is drawn as a heading above what it names, such as the title of a figure, an axes or a panel; the title of a colour scale names the scale and is drawn along its bar unless the bar places it above. A **label** is drawn beside what it identifies, such as an axis label, a tick label or the label of an artist in a legend. A **name** identifies a node to tools and is never drawn, such as the name of a [data array](#data-arrays) or of a [parameter](#parameters). A **tag** describes a figure to the figure browser and is never drawn. A title and a label are parts with a `visible` of their own, as [titles and labels](#titles-and-labels) describes. The rule is recorded in [ADR 0023](../adrs/0023-titles-labels-names-and-tags.md).
 
 ## Figure
 
@@ -85,7 +85,7 @@ The figure is the root of the model: a page of a fixed physical size holding the
 | --- | --- | --- |
 | `schema_version` | string | The version of the schema the figure conforms to, such as `"0.11.0"`; see [versioning](#versioning). |
 | `id` | NodeId | The identifier of the figure. |
-| `title` | Text or `null` | The title drawn above all axes (MATLAB's `sgtitle`). |
+| `title` | Title or `null` | The [title](#titles-and-labels) drawn above all axes (MATLAB's `sgtitle`), aligned with the page inside its padding: `centre`, the alignment of a new title, centres it on the page, and `left` and `right` put its edge on the left or right edge of the page's content. |
 | `size` | object | `width_mm` and `height_mm`, the physical size of the figure. The default is 160 mm by 100 mm. |
 | `font_set` | string | The font set used for all text. The only font set is `"stix_two"`: STIX Two Text for text and STIX Two Math for mathematics. |
 | `font_size_pt` | number | The base font size, from which titles and tick labels are scaled. The default is 9 pt. |
@@ -144,8 +144,7 @@ An axes is a plotting region placed in one or more tiles of the figure's layout.
 | `id` | NodeId | The identifier of the axes. |
 | `cell` | object | The block of tiles occupied: `row` and `col` of the top-left tile, counted from zero at the top-left of the figure, and `row_span` and `col_span`, each at least one. Where an axes sits is part of the arrangement of the figure, so the property editor shows it read-only. |
 | `projection` | Projection | The coordinate system of the axes: two-dimensional Cartesian or polar, or three-dimensional Cartesian, cylindrical or spherical; see [projection](#projection). |
-| `title` | Text or `null` | The title drawn above the axes. |
-| `title_align` | string | How the title is aligned with the plot area: `centre` (the default) centres it over the plot area, `left` puts its left edge on the left edge of the plot area, and `right` puts its right edge on the right edge of the plot area. |
+| `title` | Title or `null` | The [title](#titles-and-labels) drawn above the axes, aligned with the plot area: `centre`, the alignment of a new title, centres it over the plot area, `left` puts its left edge on the left edge of the plot area, and `right` puts its right edge on the right edge of the plot area. |
 | `x`, `y`, `z` | Axis | The coordinate axes. In a two-dimensional axes, `z` is ignored, and the property editor hides it until the axes is made three-dimensional. |
 | `aspect` | Aspect | The ratios of the drawn length of one data unit of y, and of z, to that of one data unit of x; see [aspect](#aspect). |
 | `aspect_adjust` | string | How a fixed aspect is kept: `box` (the default) or `limits`; see [aspect](#aspect). |
@@ -290,11 +289,11 @@ How each artist is drawn in cylindrical and spherical axes is described in [arti
 | `tick_marks` | TickMarks | The marks drawn at the major ticks; see [parts of an axis](#parts-of-an-axis). |
 | `tick_labels` | TickLabels | The labels written at the major ticks; see [tick labels](#tick-labels). |
 | `grid` | GridLines | The grid lines drawn across the plot at the major ticks; see [parts of an axis](#parts-of-an-axis). |
-| `label` | Text or `null` | The axis label. |
+| `label` | Label or `null` | The axis [label](#titles-and-labels). A hidden label reserves no space, so the plot area grows into the space it would have taken. |
 
 A hidden axis, one whose `visible` is `false`, draws no line, no tick marks, no tick labels and no axis label, whatever the visibility of each of those parts, and no space is reserved for them, so the plot area grows into the space they would have taken. Its grid lines still follow the `visible` of its `grid`, and its limits, scale and ticks still place the data, so hiding an axis changes how the axes looks and nothing else. In a three-dimensional axes a hidden axis draws no line through the middle, no tick marks, no tick labels and no label, and the edges of the box, which belong to the box rather than to one axis, are drawn as they are for a visible axis. The line of the z axis of cylindrical and spherical axes is the exception: it is drawn whether or not the axis is visible, and only its own `visible` hides it.
 
-In Protocol Buffers an absent `visible` is `true`, and the `line` is field 11 of an `Axis`, the `tick_marks` field 12, the `tick_labels` field 13 and the `grid` field 14. Fields 4, 7 and 9, which held a boolean `grid`, tick labels that were a choice of kind, and the `tick_label_angle`, are reserved, as is the name `tick_label_angle`.
+In Protocol Buffers an absent `visible` is `true`, and the `line` is field 11 of an `Axis`, the `tick_marks` field 12, the `tick_labels` field 13 and the `grid` field 14. The `label` is a `Label` message in field 15, absent when there is none. Fields 1, 4, 7 and 9, which held a label that was a `Text`, a boolean `grid`, tick labels that were a choice of kind, and the `tick_label_angle`, are reserved, as is the name `tick_label_angle`.
 
 The side of an axis is measured across the direction in which the axis runs on the page, so that every value is valid in every projection that uses it. `low` is the left of the plot for an axis that runs up the page and the bottom for one that runs across it, `high` is the right or the top, and `centre` is the middle of the plot. The side is a side of the page, not an end of the data range, so reversing an axis does not move the axes drawn along it. Tick labels and the axis label lie on the outside of the line, away from the plot; an axis through the middle sets them on the low side of its line, so that it reads as the low layout moved inwards. Each projection honours the side as follows.
 
@@ -459,8 +458,7 @@ A **panel** is a node of the figure that occupies a block of tiles of the [tile 
 | `id` | NodeId | The identifier of the panel. |
 | `cell` | object | The block of tiles occupied, with the same properties as the `cell` of an [axes](#axes). The property editor shows it read-only, as it does the cell of an axes. |
 | `align` | string | Where the content is placed within the panel, as a [panel location](#panel-location), and where a colourbar shorter than its span is placed along it, as [colourbar panels](#colourbar-panels) describe. The default is `centre`. |
-| `title` | Text or `null` | A heading drawn at the top of the panel's content, or `null` for none. In a legend panel it lies above the entries, inside the border of a boxed panel; above a vertical colourbar that spans plots it lies in the margin above the first row the panel spans, as the title of an axes does; above a horizontal colourbar it lies within the panel. A fitted row or column grows to hold it. The viewer's tree names a titled panel by its title. A title is not content, so a titled legend panel with nothing to list is still `NothingToDraw`. |
-| `title_align` | string | How the title is aligned with the content it heads: `left`, `centre` or `right`, as the `title_align` of an [axes](#axes) is aligned with its plot area. The facade gives a panel `left`. |
+| `title` | Title or `null` | A [title](#titles-and-labels): a heading drawn at the top of the panel's content, or `null` for none. In a legend panel it lies above the entries, inside the border of a boxed panel; above a vertical colourbar that spans plots it lies in the margin above the first row the panel spans, as the title of an axes does; above a horizontal colourbar it lies within the panel. A fitted row or column grows to hold it. The viewer's tree names a titled panel by its title. A title is not content, so a titled legend panel with nothing to list is still `NothingToDraw`. The title is aligned with the content it heads: `left`, the alignment of a new title of a panel, `centre` or `right`, as the title of an [axes](#axes) is aligned with its plot area. A panel without a visible title is laid out as one whose title is aligned `left`. |
 | `content` | PanelContent | What the panel holds, as [panel content](#panel-content). The property editor shows the kind of content read-only, because what a panel holds is part of the arrangement of the figure, and lets the properties of the content be changed. |
 
 ### Panel location
@@ -474,7 +472,7 @@ The content of a panel is a tagged variant of one of two kinds:
 - `{"type": "legend", …}`, with the properties of a PanelLegend, holds a [legend](#legend-panels) that lists the entries of every axes whose legend names the panel.
 - `{"type": "colourbar", …}`, with the properties of a PanelColourbar, holds a [colourbar](#colourbar-panels) that shows a colour scale along the cells of the panel.
 
-In Protocol Buffers the panel's `title` is a `Text` message in field 5, absent when there is none, and its `title_align` is the enum `TitleAlign` in field 6, whose absent value means `left`. The content is a `PanelContent` message whose oneof `kind` holds a `PanelContentLegend`, whose field `legend` holds the PanelLegend, or a `PanelContentColourbar`, whose field `colourbar` holds the PanelColourbar; an absent PanelLegend is the default legend of a panel.
+In Protocol Buffers the panel's `title` is a `Title` message in field 7, absent when there is none, whose unspecified `align` means `left`. Fields 5 and 6, which held a title that was a `Text` and the `title_align`, are reserved, as is the name `title_align`. The content is a `PanelContent` message whose oneof `kind` holds a `PanelContentLegend`, whose field `legend` holds the PanelLegend, or a `PanelContentColourbar`, whose field `colourbar` holds the PanelColourbar; an absent PanelLegend is the default legend of a panel.
 
 ### Legend panels
 
@@ -510,7 +508,7 @@ A **colour scale** is a node of the figure that turns numbers into colours. Ever
 | Property | Type | Meaning |
 | --- | --- | --- |
 | `id` | NodeId | The identifier of the scale. |
-| `title` | Text or `null` | The title drawn beside the bar by every colourbar that shows the scale: along the bar or above it, as the `title_placement` of the bar says. |
+| `title` | Title or `null` | The [title](#titles-and-labels) drawn beside the bar by every colourbar that shows the scale: along the bar or above it, as the `title_placement` of the bar says. It is aligned with the bar as [the alignment of the title of a colour scale](#the-alignment-of-the-title-of-a-colour-scale) describes; `centre` is the alignment of a new title. |
 | `kind` | ColourScaleKind | How values become colours, and how the scale is drawn; see [colour scale kinds](#colour-scale-kinds). |
 | `non_finite` | ColourScaleOutOfRange | What is drawn for a value that is NaN or infinite, on every kind of scale; see [out-of-range policies](#out-of-range-policies). The default policy is `transparent`. |
 
@@ -556,7 +554,7 @@ A **categorical** scale has the following properties.
 | `categories` | The categories, at least one, each an object of a `colour` and a `label` (a [Text](#text)). The label is required, so that every key that shows the scale can tell every category apart. A value `i` takes `categories[i]`. |
 | `outside` | The ColourScaleOutOfRange of a value that names no category. The default policy is `strict`. |
 
-In Protocol Buffers a scale is a `ColourScale` message in field 16 of the `Figure`, whose `kind` is a `ColourScaleKind` message with a oneof of `ColourScaleKindContinuous`, `ColourScaleKindDiscrete`, `ColourScaleKindIndexed` and `ColourScaleKindCategorical`, each holding the message of its kind.
+In Protocol Buffers a scale is a `ColourScale` message in field 16 of the `Figure`, whose `title` is a `Title` message in field 5, field 2 being reserved, and whose `kind` is a `ColourScaleKind` message with a oneof of `ColourScaleKindContinuous`, `ColourScaleKindDiscrete`, `ColourScaleKindIndexed` and `ColourScaleKindCategorical`, each holding the message of its kind.
 
 ### Colourmaps
 
@@ -621,7 +619,7 @@ An artist is a drawable node of an axes. Every artist has three common propertie
 | Property | Type | Meaning |
 | --- | --- | --- |
 | `id` | NodeId | The identifier of the artist. |
-| `label` | Text or `null` | The label drawn beside the sample of the artist in a legend. An artist without a label is not listed by automatic [legend entries](#legend-entries). |
+| `label` | Label or `null` | The [label](#titles-and-labels) drawn beside the sample of the artist in a legend. An artist without a label, or whose label is hidden, is not listed by automatic [legend entries](#legend-entries), and an explicit item that names it is drawn without a label and reported with the warning `UnnamedLegendItem`; the viewer still names an artist by the text of a hidden label. |
 | `visible` | boolean | Whether the artist is drawn. A hidden artist emits nothing, but its data still contributes to automatic limits and it keeps its place in the colour order, so hiding it changes nothing else. |
 
 The artist variants are listed below, each with the MATLAB functions it represents. Array lengths and shapes are checked by validation, not by the schema.
@@ -980,6 +978,41 @@ A **Text** is stored as its source, never as typeset glyphs, so that it can be e
 
 Mathematics that the typesetter cannot handle is drawn as its raw source and reported as a warning; it never makes a figure invalid. How text is resolved is described in the [architecture reference](architecture.md#text-resolution) and [ADR 0017](../adrs/0017-latex-rust-applies-tex-conventions.md).
 
+## Titles and labels
+
+A title and a label are parts of the node that holds them, each with its own `visible`, as the [parts of an axis](#parts-of-an-axis) are. A node holds its title or its label as an optional value: `null` means that the node has none, and a hidden one exists, keeps everything it holds, draws nothing and reserves no space, so the figure is laid out exactly as it is without it.
+
+A **Title** is the heading of a [figure](#figure), an [axes](#axes), a [panel](#panels) or a [colour scale](#colour-scales).
+
+| Property | Type | Meaning |
+| --- | --- | --- |
+| `visible` | boolean | Whether the title is drawn. The default is `true`, which is omitted from JSON. |
+| `text` | Text | What the title says. |
+| `align` | string | How the title is aligned with what it heads: `centre`, `left` or `right`. The table of each node says what the title is aligned with. JSON always writes the property, because the alignment of a new title differs between kinds of node: the facade aligns the title of a panel `left` and every other title `centre`. |
+
+A **Label** is the text drawn beside an [axis](#axis), or beside the sample of an [artist](#artists) in a legend.
+
+| Property | Type | Meaning |
+| --- | --- | --- |
+| `visible` | boolean | Whether the label is drawn. The default is `true`, which is omitted from JSON. |
+| `text` | Text | What the label says. |
+
+An artist whose label is hidden leaves every legend, as an artist without a label does, and keeps the text as its name: the viewer's tree, its inspector and its datatips name a node by the text of its title or label whether or not that is drawn. The title of a PDF document is likewise the text of the figure's title, drawn or not.
+
+In Protocol Buffers `Title` and `Label` are messages that hold `visible` in field 1 and `text` in field 2, which must be present; an absent `visible` is `true`. The `align` of a `Title` is the enum `TitleAlign` in field 3, whose zero, `TITLE_ALIGN_UNSPECIFIED`, is read as `left` in a panel and as `centre` elsewhere. The title is field 18 of a `Figure`, field 17 of an `Axes`, field 7 of a `Panel` and field 5 of a `ColourScale`, and the label is field 15 of an `Axis`, field 19 of a `Series`, 14 of a `Contour`, 13 of a `Quiver`, 17 of a `Surface`, 7 of an `Image`, 9 of a `ScalarImage`, 23 of a `Bar`, 13 of `Stairs` and 16 of `Cells`. The numbers that held a title or a label that was a `Text` are reserved: field 3 of a `Figure`, 4 of an `Axes`, 5 of a `Panel`, 2 of a `ColourScale`, 1 of an `Axis` and 2 of every artist. Field 13 of an `Axes` and field 6 of a `Panel`, which held the alignment of the title, are reserved with the name `title_align`.
+
+### The alignment of the title of a colour scale
+
+Every [colourbar](#colourbar-panels) that shows a colour scale draws the title of the scale, where its `title_placement` says, and aligns it with its own bar. A centred title is centred on the bar in every placement. The other two alignments follow the direction in which the title reads.
+
+| Bar | Placement | `left` | `right` |
+| --- | --- | --- | --- |
+| Lying | `along` or `above` | The title starts at the left end of the bar. | The title ends at the right end of the bar. |
+| Standing | `along` | The title, which reads upwards, starts at the bottom end of the bar. | The title ends at the top end of the bar. |
+| Standing | `above` | The left edge of the heading lies on the left edge of the bar and its tick labels. | The right edge of the heading lies on the right edge of the bar and its tick labels. |
+
+A heading above a standing bar is kept within the block of the bar in a panel and within the box of a bar inside a plot area, so a heading wider than the bar and its tick labels lies in the same place whatever its alignment.
+
 ## Data arrays
 
 A **data array** is a node of the figure that holds one numeric array. Artists refer to their data by the NodeId of a data array rather than containing it, so several artists, of any axes and in any role, can share one array, which is then stored once. Editing a shared array changes every artist that refers to it. The decision is recorded in [ADR 0022](../adrs/0022-figure-nodes-in-one-identifier-space-and-panels.md), and [sharing data between plots](../guides/getting-started.md#sharing-data-between-plots) shows how a program shares an array.
@@ -1091,6 +1124,8 @@ A change to a figure is an **edit**, and edits are applied in a **transaction**,
 | `replace_data` | `node`, `array` | Replaces the values of an existing data array, which keeps its identifier and its name, so that every artist that refers to it draws the new values. It never creates a data array; `insert` does. |
 | `append_data` | `node`, `array`, `retain` | Appends entries to an existing data array along its first dimension. The entries must have the element type of the array and its shape after the first dimension. When `retain` is set, only the last `retain` entries are kept, which gives a rolling window for streamed data. |
 
+A [title or a label](#titles-and-labels) is addressed through its part: `title.text.content`, `title.align` and `title.visible` of a figure, an axes, a panel or a colour scale, `label.visible` of an artist and `x.label.text` of an axes. Setting `title` or `label` to a whole Title or Label creates the part, and unsetting it removes the part; a path below a part that the node does not have is the error `AbsentValue`.
+
 The view of a [projection](#projection) is addressed by the name of the view, never by the name of the projection: `projection.view3d.azimuth_deg` in any three-dimensional axes, `projection.polar.zero_deg` in a polar or cylindrical axes, and `projection.spherical.polar_angle` in a spherical axes. The count of custom angle units is `projection.polar.angle_units.per_turn`, or `projection.spherical.angle_units.per_turn`. A path to a view that the projection of the axes does not have is the error `InactiveVariant`, and `projection` itself may be set to change the projection.
 
 The identifiers, the schema version, the provenance, the lists of nodes and the values of a data array cannot be set with `set`: nodes change only through `insert`, `remove` and `move`, and values only through `replace_data` and `append_data`.
@@ -1128,7 +1163,7 @@ The following JSON file describes one two-dimensional axes with a series drawn a
 {
   "schema_version": "0.11.0",
   "id": 0,
-  "title": null,
+  "title": { "text": { "content": "Decay", "interpreter": "latex" }, "align": "centre" },
   "size": { "width_mm": 80.0, "height_mm": 60.0 },
   "font_set": "stix_two",
   "font_size_pt": 9.0,
@@ -1144,8 +1179,7 @@ The following JSON file describes one two-dimensional axes with a series drawn a
       "cell": { "row": 0, "col": 0, "row_span": 1, "col_span": 1 },
       "projection": { "type": "two_d" },
       "title": null,
-      "title_align": "centre",
-      "x": { "label": { "content": "$t$", "interpreter": "latex" }, "scale": "linear", "limits": { "type": "auto" }, "line": {}, "tick_marks": {}, "tick_labels": { "text": { "type": "auto" } }, "grid": {} },
+      "x": { "label": { "text": { "content": "$t$", "interpreter": "latex" } }, "scale": "linear", "limits": { "type": "auto" }, "line": {}, "tick_marks": {}, "tick_labels": { "text": { "type": "auto" } }, "grid": {} },
       "y": { "label": null, "scale": "linear", "limits": { "type": "manual", "min": -1.0, "max": 2.0 }, "line": {}, "tick_marks": {}, "tick_labels": { "text": { "type": "auto" } }, "grid": {} },
       "z": { "label": null, "scale": "linear", "limits": { "type": "auto" }, "line": {}, "tick_marks": {}, "tick_labels": { "text": { "type": "auto" } }, "grid": {} },
       "aspect": { "type": "auto" },
@@ -1206,7 +1240,7 @@ While the major version is 0, the project may make breaking changes in a minor v
 
 The schema has had the following versions:
 
-- **0.11.0** made the names and the structure of the properties consistent. It spells every name in British English, so `color` became `colour`, `colormap` became `colourmap`, `center` became `centre`, `gray` became `grey` and `normalize` became `normalise`, in every name that contains them. It renamed the arrays of an artist that hold one value per element: `colour_data` of a [series](#series) and a [bar](#bar) and `c` of a [surface](#surface) became `colour`, and `size_data` of a series became `size_pt`. It renamed the `scale` of a colourbar and of a legend item that shows a colour scale to `colour_scale`, the `x` of stairs at samples to `positions`, and the `head_size` of a [quiver](#quiver) to `head_fraction`. It wrote the content of every [tagged variant](#json-encoding) beside its `type`, where some variants had wrapped it in a `value` property. It made every line and every filled area of an artist a part with its own `visible`, `colour` and `opacity`: a [LineStyle](#linestyle) gained `visible` and `opacity` and lost the dash pattern `none`, and the new [FillStyle](#fillstyle) replaced the colour specifications `fill` of a [series](#series) and of [stairs](#stairs) and `face` of a [surface](#surface) and of a [bar](#bar), the boolean `fill` of a [contour](#contour), and the colour specification `edge` of a surface, which became a LineStyle that holds the former `edge_width_pt`. [Cells](#cells) gained a `face`. The properties `fill_opacity`, `line_opacity`, `face_opacity` and `edge_opacity` became the `opacity` of their parts, and the line of a series and of a [quiver](#quiver) gained an opacity. The markers of a series became a part too: a [MarkerStyle](#markerstyle) gained `visible` and lost the shape `none`, its `face` became a FillStyle and its `edge` a LineStyle, and the edge is stroked at its own `width_pt` where it had taken a width derived from the line of the series. A line, a fill or the face or edge of a marker is hidden by `visible`, the colour specification `none` no longer exists, and a fixed colour of the bands of a contour or of the faces of cells is the new validation error `FixedColourNotSupported`. The line, the tick marks, the tick labels and the grid lines of an [axis](#axis) became [parts](#parts-of-an-axis) with their own `visible`: an axis gained `line` and `tick_marks`, its boolean `grid` became a part, and its [tick labels](#tick-labels) became a part that holds `visible`, the `text` of the labels (automatic, or the custom texts that the form `text` had held) and the former `tick_label_angle` as `angle_deg`. The form `hidden` of tick labels no longer exists: hidden labels are those whose `visible` is `false`, and they keep their text. The tick labels of a [colour scale](#colour-scales) changed in the same way, and an angle on them is the warning `TickLabelAngleIgnored`. In a three-dimensional axes, hiding the tick labels of an axis no longer removes its tick marks. A file of version 0.10 is rejected.
+- **0.11.0** made the names and the structure of the properties consistent. It spells every name in British English, so `color` became `colour`, `colormap` became `colourmap`, `center` became `centre`, `gray` became `grey` and `normalize` became `normalise`, in every name that contains them. It renamed the arrays of an artist that hold one value per element: `colour_data` of a [series](#series) and a [bar](#bar) and `c` of a [surface](#surface) became `colour`, and `size_data` of a series became `size_pt`. It renamed the `scale` of a colourbar and of a legend item that shows a colour scale to `colour_scale`, the `x` of stairs at samples to `positions`, and the `head_size` of a [quiver](#quiver) to `head_fraction`. It wrote the content of every [tagged variant](#json-encoding) beside its `type`, where some variants had wrapped it in a `value` property. It made every line and every filled area of an artist a part with its own `visible`, `colour` and `opacity`: a [LineStyle](#linestyle) gained `visible` and `opacity` and lost the dash pattern `none`, and the new [FillStyle](#fillstyle) replaced the colour specifications `fill` of a [series](#series) and of [stairs](#stairs) and `face` of a [surface](#surface) and of a [bar](#bar), the boolean `fill` of a [contour](#contour), and the colour specification `edge` of a surface, which became a LineStyle that holds the former `edge_width_pt`. [Cells](#cells) gained a `face`. The properties `fill_opacity`, `line_opacity`, `face_opacity` and `edge_opacity` became the `opacity` of their parts, and the line of a series and of a [quiver](#quiver) gained an opacity. The markers of a series became a part too: a [MarkerStyle](#markerstyle) gained `visible` and lost the shape `none`, its `face` became a FillStyle and its `edge` a LineStyle, and the edge is stroked at its own `width_pt` where it had taken a width derived from the line of the series. A line, a fill or the face or edge of a marker is hidden by `visible`, the colour specification `none` no longer exists, and a fixed colour of the bands of a contour or of the faces of cells is the new validation error `FixedColourNotSupported`. The line, the tick marks, the tick labels and the grid lines of an [axis](#axis) became [parts](#parts-of-an-axis) with their own `visible`: an axis gained `line` and `tick_marks`, its boolean `grid` became a part, and its [tick labels](#tick-labels) became a part that holds `visible`, the `text` of the labels (automatic, or the custom texts that the form `text` had held) and the former `tick_label_angle` as `angle_deg`. The form `hidden` of tick labels no longer exists: hidden labels are those whose `visible` is `false`, and they keep their text. The tick labels of a [colour scale](#colour-scales) changed in the same way, and an angle on them is the warning `TickLabelAngleIgnored`. In a three-dimensional axes, hiding the tick labels of an axis no longer removes its tick marks. Every title and every label became a [part](#titles-and-labels) with its own `visible`: the `title` of a figure, an axes, a panel and a colour scale became a Title, which holds the text that the property had held as `text` and the alignment as `align`, and the `label` of an axis and of every artist became a Label, which holds the text as `text`. The `title_align` of an axes and of a panel moved into the title, and the titles of a figure and of a colour scale gained an alignment. A hidden title or label reserves no space, and an artist whose label is hidden is listed in no legend. A file of version 0.10 is rejected.
 - **0.10.0** added three [projections](#projection): `polar`, a two-dimensional axes in which x carries the angle and y the radius; `cylindrical`, a three-dimensional axes in which x carries the azimuth, y the radius and z the height; and `spherical`, a three-dimensional axes in which x carries the azimuth, y the polar angle and z the radius. It added the views of these projections, PolarView with its angle units, direction of angle 0, hole and spoke of radial labels, and SphericalView with its angle units and measurement of the polar angle, as [angular axes](#angular-axes) describes. It gave a [series](#series) a `base`, a `fill` and a `fill_opacity`, with which it fills the area under its line, as stairs fill theirs, and renamed the validation kind `StairsFillWithoutBase` to `FillWithoutBase`, which stairs and series share. It added the `side` of an [axis](#axis), which draws an axis on the low side of the plot, through its middle or on its high side. It accepted [images](#image) on logarithmic axes, each pixel drawn between its edges mapped through the axis, and removed the validation kind `ImageOnLogAxis` in favour of `InvalidImagePlacement` for an image whose pixel edges a logarithmic axis cannot place. A reader of version 0.9 cannot decode the new projections, so a file of version 0.9 is rejected.
 - **0.9.0** added the [`embolden`](#emboldening) property of a figure, which draws the text, lines and edges of the figure heavier in one of three steps for projection. It removed and renamed nothing. A reader of version 0.8 would draw an emboldened figure at the weight meant for print, so a file of version 0.8 is rejected.
 - **0.8.0** added three [artists](#artists). It added [`bar`](#bar), a primitive series of bars placed along a category axis by its `positions` and an `offset`, as wide as its `width`, and running from its `base` for the lengths held in its `values`, with a `margin` that keeps the longest bar off the box, and coloured bar by bar by its `colour` through its `colour_scale`, as [colours of bars](#colours-of-bars) describes. It added [`stairs`](#stairs), a stepped outline whose `data` takes the `edges` form, which holds each value between two edges, or the `samples` form, which holds each value at a sample. It added [`cells`](#cells), a grid of cells coloured by their values through a colour scale, with explicit or unit `columns` and `rows` edges, a `gap` between cells, and a `face_opacity` and an `edge_opacity`. It added the [binning records](#binning) of histograms: `binning` on bars and stairs, and the two-dimensional `binning` on cells, each of which records how the stored bins were made. It added `visible` and `tick_label_angle` to an [axis](#axis), so that an axis may be hidden and its tick labels rotated. It removed and renamed nothing. A reader of version 0.7 cannot decode the new artists and would draw a hidden axis and its rotated tick labels as a visible axis with level labels, so a file of version 0.7 is rejected.

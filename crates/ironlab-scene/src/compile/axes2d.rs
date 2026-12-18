@@ -776,7 +776,7 @@ fn draw_labels(
     if let Some(title) = &decor.title {
         let bottom = plot.y - top_band(axes, decor, &s) - s.title_gap;
         let origin = Point::new(
-            title_left(axes.title_align, plot, title.width()),
+            title_left(decor.title_align, plot, title.width()),
             bottom - title.depth(),
         );
         title.draw_on_page(ctx, origin, INK, id, out);

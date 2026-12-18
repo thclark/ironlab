@@ -646,6 +646,21 @@ ax.title("Position of maximum camber $p$ ($m = 0.04$, $t = 0.12$)")
     .title_align(TitleAlign::Left);
 ```
 
+The title of the figure is aligned in the same way with `Figure::title_align`, against the page inside its padding, and is centred on the page by default. The alignment belongs to the title and may be set before or after its text.
+
+```rust
+let fig = Figure::new()
+    .title("Family of sections")
+    .title_align(TitleAlign::Left);
+```
+
+A title or a label can be hidden without losing what it says. `title_visible(false)` on a figure, an axes, a panel or a colour scale, and `xlabel_visible(false)`, `ylabel_visible(false)` and `zlabel_visible(false)` on an axes, keep the text and the alignment, draw nothing and reserve no space, so the figure is laid out as it is without the title or the label; passing `true` shows it again, and setting the text again shows it too. A plot's `label_visible(false)` takes the plot out of every legend, as [legends](#legends) describes. Each of these setters leaves a node that has no title or label as it is.
+
+```rust
+ax.title("Pressure field").title_visible(false);
+ax.xlabel("$x$ (m)").xlabel_visible(false);
+```
+
 A title, an axis label or a tick label too long for the page is drawn clipped by the edge of the page, and the scene warning `TextOutsidePage`, which names the axes or the figure and quotes the text, says so. It is returned by `fig.layout_warnings()` and in the report of an [export](#exporting-pdf), so a program learns of a clipped title without looking at the page.
 
 Every piece of text is stored as its source. By default, segments delimited by `$…$` are typeset as LaTeX mathematics and the rest is set as plain text, so `"$x$ (m)"` shows an italic x followed by an upright unit. A literal dollar sign inside such text is written `\$`. Text that should be shown exactly as written, dollar signs included, is created with `Text::plain`:
@@ -685,6 +700,8 @@ The remaining axes properties are also set on the axes handle.
 | `aspect(aspect)` | Fixes the ratios of the drawn length of a unit of y, and of z, to that of a unit of x: `Aspect::Equal`, `Aspect::ratio(y)` or `Aspect::Ratio { y, z }`; see [equal aspect](#equal-aspect). |
 | `aspect_adjust(adjust)` | Keeps a fixed aspect by shaping the plot area or the box to the limits (`AspectAdjust::Box`, the default) or by widening the limits (`AspectAdjust::Limits`). |
 | `title_align(align)` | Aligns the title with the plot area: `TitleAlign::Centre` (the default), `Left` or `Right`. |
+| `title_visible(on)` | Shows or hides the title, keeping its text and its alignment; a hidden title reserves no space. |
+| `xlabel_visible(on)`, `ylabel_visible(on)`, `zlabel_visible(on)` | Shows or hides the label of an axis, keeping its text; a hidden label reserves no space. |
 | `grid(on)` | Shows or hides grid lines along every axis. |
 | `box_on(on)` | Draws the full outline of the plot box, or only the edges that carry tick labels. A three-dimensional axes with the box off keeps only the three edges that carry the ticks of x, y and z, and a cylindrical axes keeps only its floor. |
 | `colour_scale()` | Returns the default [colour scale](colour.md) of the axes, which its colour-mapped plots share, so that its colourmap (MATLAB's `colormap`) and its limits (MATLAB's `clim`) can be set. |
@@ -758,7 +775,7 @@ In a three-dimensional axes the high side labels the box edge highest on the pag
 
 ## Legends
 
-A legend lists every plot of an axes that has a label, in the order the plots were added. The label of a plot is the text drawn beside its sample in the legend, and is set with `label`. It is shown inside the plot area with `legend` and hidden with `legend_off`.
+A legend lists every plot of an axes that has a label, in the order the plots were added. The label of a plot is the text drawn beside its sample in the legend, and is set with `label`. `label_visible(false)` hides the label and keeps its text: the plot leaves the legend, as a plot without a label does, and the viewer still names it by the text. It is shown inside the plot area with `legend` and hidden with `legend_off`.
 
 ```rust
 ax.plot(&t, &a).label("$S_1(x)$");

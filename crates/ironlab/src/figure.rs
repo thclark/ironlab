@@ -6,7 +6,7 @@ use std::sync::OnceLock;
 
 use ironlab_ir::{
     Axes, Cell, Colour, Dimension, NodeId, Panel, PanelContent, PanelLegend, PanelLocation,
-    Parameter, Projection, Text, TitleAlign, TrackSize, ValidationReport,
+    Parameter, Projection, Text, Title, TitleAlign, TrackSize, ValidationReport,
 };
 use ironlab_text::TextEngine;
 
@@ -65,7 +65,33 @@ impl Figure {
     /// [`Text::plain`] to render dollar signs literally.
     #[must_use]
     pub fn title(mut self, title: impl Into<Text>) -> Self {
-        self.ir.title = Some(title.into());
+        set_title(&mut self.ir.title, title.into(), TitleAlign::Centre);
+        self
+    }
+
+    /// Sets how the title is aligned with the page inside its padding: centred on it (the
+    /// default), or with its left or right edge on the left or right edge of it.
+    ///
+    /// ```
+    /// use ironlab::prelude::*;
+    ///
+    /// let fig = Figure::new()
+    ///     .title("Section pressures")
+    ///     .title_align(TitleAlign::Left);
+    /// assert!(fig.validate().is_valid());
+    /// ```
+    #[must_use]
+    pub fn title_align(mut self, align: TitleAlign) -> Self {
+        set_title_align(&mut self.ir.title, align);
+        self
+    }
+
+    /// Shows or hides the title, keeping its text and its alignment. A hidden title takes
+    /// no room, so the figure is laid out as it is without a title, and the viewer still
+    /// names the figure by the text. A figure without a title is left as it is.
+    #[must_use]
+    pub fn title_visible(mut self, visible: bool) -> Self {
+        set_title_visible(&mut self.ir.title, visible);
         self
     }
 
@@ -1079,7 +1105,7 @@ impl Figure {
             .ir
             .title
             .as_ref()
-            .map_or_else(|| "Figure".to_owned(), |title| title.content.clone());
+            .map_or_else(|| "Figure".to_owned(), |title| title.text.content.clone());
         ironlab_viewer::run(vec![(name, self.ir)])?;
         Ok(())
     }
@@ -1124,10 +1150,35 @@ impl Figure {
             cell,
             align: PanelLocation::default(),
             title: None,
-            title_align: TitleAlign::Left,
             content: PanelContent::Legend(PanelLegend::default()),
         });
         id
+    }
+}
+
+/// Sets the text of a title and shows it. A title that exists keeps its alignment, and a
+/// new one is aligned as `align` says.
+pub(crate) fn set_title(title: &mut Option<Title>, text: Text, align: TitleAlign) {
+    match title {
+        Some(title) => {
+            title.text = text;
+            title.visible = true;
+        }
+        None => *title = Some(Title::new(text).with_align(align)),
+    }
+}
+
+/// Sets the alignment of a title. A node without a title is given a hidden one without
+/// text, which holds the alignment until the text is set, so that the two setters may be
+/// called in either order.
+pub(crate) fn set_title_align(title: &mut Option<Title>, align: TitleAlign) {
+    title.get_or_insert_with(|| Title::default().hidden()).align = align;
+}
+
+/// Shows or hides a title that exists.
+pub(crate) fn set_title_visible(title: &mut Option<Title>, visible: bool) {
+    if let Some(title) = title {
+        title.visible = visible;
     }
 }
 

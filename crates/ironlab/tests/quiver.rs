@@ -3,7 +3,7 @@
 mod common;
 
 use common::{data, has_error_at, is_3d, parent, quiver};
-use ironlab::ir::{ColourSpec, IssueKind, NdArray, Quiver, QuiverScale};
+use ironlab::ir::{ColourSpec, IssueKind, Label, NdArray, Quiver, QuiverScale};
 use ironlab::prelude::*;
 
 // WHY: quiver takes four arrays in MATLAB order (x, y, u, v); swapping positions and
@@ -100,7 +100,7 @@ fn quiver_setters_map_to_ir_fields() {
     );
     assert_eq!(q.line.width_pt, 0.4);
     assert_eq!(q.head_fraction, 0.2);
-    assert_eq!(q.label, Some(Text::new("$\\nabla f$")));
+    assert_eq!(q.label, Some(Label::new("$\\nabla f$")));
 }
 
 // WHY: component arrays shorter than the positions must be reported, not panic.

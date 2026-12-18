@@ -4,7 +4,7 @@
 mod common;
 
 use common::{contour, data, has_error_at, is_3d, parent, small_grid};
-use ironlab::ir::{ColourSpec, ContourPlacement, Grid, IssueKind, Levels, NdArray};
+use ironlab::ir::{ColourSpec, ContourPlacement, Grid, IssueKind, Label, Levels, NdArray};
 use ironlab::prelude::*;
 
 // WHY: the field must be stored with shape [ny, nx] in row-major order; a transposed
@@ -222,5 +222,5 @@ fn contour_setters_map_to_ir_fields() {
             colour: Colour::BLACK
         }
     );
-    assert_eq!(c.label, Some(Text::new("$\\psi$")));
+    assert_eq!(c.label, Some(Label::new("$\\psi$")));
 }

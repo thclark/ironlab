@@ -592,6 +592,7 @@ fn each_class_is_labelled_by_its_range_of_speeds_and_the_last_as_open() {
                 .label
                 .as_ref()
                 .expect("every class is labelled")
+                .text
                 .content
                 .clone()
         })

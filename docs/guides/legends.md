@@ -14,7 +14,7 @@ let b: Vec<f64> = t.iter().map(|t| t.cos()).collect();
 
 ## Legends inside an axes
 
-A plot has a legend entry only when it has a label, which is the text drawn beside its sample. An axes has no legend until one is asked for: `legend` shows a boxed legend of every labelled plot of the axes, in the order the plots were added, at the given location, and `legend_off` hides it again.
+A plot has a legend entry only when it has a label, which is the text drawn beside its sample. An axes has no legend until one is asked for: `legend` shows a boxed legend of every labelled plot of the axes, in the order the plots were added, at the given location, and `legend_off` hides it again. A plot whose label is hidden with `label_visible(false)` has no entry either: no automatic legend lists it, inside an axes or in a [legend panel](#legend-panels), and an [explicit item](#choosing-the-entries) that names it is drawn without a label and raises the warning that an item naming a plot without a label raises. The label keeps its text, by which the viewer still names the plot.
 
 ```rust
 let mut fig = Figure::new();
@@ -65,7 +65,8 @@ A panel is a node of the figure that occupies tiles of the layout, as an axes do
 | --- | --- |
 | `align(location)` | Places the content within the panel. The location is a `PanelLocation`, which offers the locations listed [above](#locations) except `Best`, because a panel holds no data for its content to avoid. The default is `Centre`. |
 | `title(text)` | Sets the heading drawn at the top of the panel's content, as [Titling a panel](#titling-a-panel) describes. A panel has no title by default. |
-| `title_align(align)` | Sets how the title is aligned with the content: `TitleAlign::Left`, the default, `TitleAlign::Centre` or `TitleAlign::Right`. |
+| `title_align(align)` | Sets how the title is aligned with the content: `TitleAlign::Left`, the default, `TitleAlign::Centre` or `TitleAlign::Right`. The alignment belongs to the title and may be set before or after its text. |
+| `title_visible(on)` | Shows or hides the title, keeping its text and its alignment. A hidden title takes no room, so the panel is laid out as it is without a title. |
 | `legend()` | Returns a `PanelLegendMut` handle to the legend that the panel holds, whose setters are listed below. A panel that holds a colourbar is given a legend with the default settings in its place. |
 | `colourbar(scale)` | Makes the content of the panel a colourbar of the colour scale with the given identifier, and returns a `PanelColourbarMut` handle, as the [colour guide](colour.md#a-colourbar-in-a-panel) describes. |
 | `id()` | Returns the identifier of the panel, which axes use to send their entries to it. |
@@ -407,7 +408,6 @@ In the JSON encoding, the `legend` of an axes is either `{"type": "inside", ...}
       "cell": {"row": 1, "col": 0, "row_span": 1, "col_span": 2},
       "align": "centre",
       "title": null,
-      "title_align": "left",
       "content": {
         "type": "legend",
         "boxed": true,

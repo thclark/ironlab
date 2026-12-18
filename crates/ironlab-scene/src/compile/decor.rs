@@ -1,6 +1,8 @@
 //! Ticks and the measured text of axes decorations: tick labels, common exponents, axis labels and titles.
 
-use ironlab_ir::{AngleUnits, Axes, Axis, NodeId, Projection, TickLabelText, Ticks};
+use ironlab_ir::{
+    AngleUnits, Axes, Axis, NodeId, Projection, TickLabelText, Ticks, Title, TitleAlign,
+};
 
 use crate::maths::ticks;
 
@@ -62,7 +64,10 @@ pub(crate) struct Decor {
     pub ticks: [AxisTicks; 3],
     /// Labels of the x, y and z axes.
     pub labels: [Option<TextBlock>; 3],
+    /// The title, when the axes has one that is visible.
     pub title: Option<TextBlock>,
+    /// How the title is aligned with the plot area.
+    pub title_align: TitleAlign,
     /// The angle of the tick labels of the x and y axes of a 2D axes, in degrees anticlockwise from horizontal and
     /// normalised by [`normalised_angle`]; 0 for level labels, and always 0 for a 3D axes, which ignores the angle.
     pub angles: [f64; 2],
@@ -139,7 +144,7 @@ pub(super) fn measure(
     });
     let labels = std::array::from_fn(|dim| {
         let axis = axes_axis(axes, dim);
-        let label = axis.label.as_ref().filter(|_| axis.visible)?;
+        let label = axis.label.as_ref()?.shown_text().filter(|_| axis.visible)?;
         (dim < dims).then(|| text::measure(ctx, label, fs, axes.id))
     });
     let angles = std::array::from_fn(|dim| {
@@ -153,11 +158,17 @@ pub(super) fn measure(
     let title = axes
         .title
         .as_ref()
+        .and_then(Title::shown_text)
         .map(|t| text::measure(ctx, t, TITLE_SCALE * fs, axes.id));
     Decor {
         ticks,
         labels,
         title,
+        title_align: axes
+            .title
+            .as_ref()
+            .map(|title| title.align)
+            .unwrap_or_default(),
         angles,
     }
 }

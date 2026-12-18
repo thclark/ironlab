@@ -116,7 +116,6 @@ fn colourbar_panel(
         cell,
         align: PanelLocation::Centre,
         title: None,
-        title_align: ironlab_ir::TitleAlign::Left,
         content: PanelContent::Colourbar(PanelColourbar {
             colour_scale: scale,
             orientation,

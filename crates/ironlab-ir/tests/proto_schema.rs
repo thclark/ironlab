@@ -614,11 +614,11 @@ fn the_image_messages_declare_the_agreed_fields_at_the_agreed_numbers() {
         "Image",
         &[
             (1, "id", "uint64"),
-            (2, "label", "Text"),
             (3, "visible", "bool"),
             (4, "pixels", "uint64"),
             (5, "placement", "ImagePlacement"),
             (6, "opacity", "double"),
+            (7, "label", "Label"),
         ],
     );
     // The scalar image replaced the colour-indexed and colour-mapped images, whose
@@ -627,13 +627,13 @@ fn the_image_messages_declare_the_agreed_fields_at_the_agreed_numbers() {
         "ScalarImage",
         &[
             (1, "id", "uint64"),
-            (2, "label", "Text"),
             (3, "visible", "bool"),
             (4, "values", "uint64"),
             (5, "colour_scale", "uint64"),
             (6, "placement", "ImagePlacement"),
             (7, "alpha", "uint64"),
             (8, "opacity", "double"),
+            (9, "label", "Label"),
         ],
     );
     expect(
@@ -743,7 +743,6 @@ fn the_surface_message_declares_its_alpha_and_its_face_and_edge_parts() {
         declared_fields(&pool, "Surface"),
         [
             (1, "id", "uint64"),
-            (2, "label", "Text"),
             (3, "visible", "bool"),
             (4, "grid", "Grid"),
             (5, "z", "uint64"),
@@ -753,6 +752,7 @@ fn the_surface_message_declares_its_alpha_and_its_face_and_edge_parts() {
             (14, "colour_scale", "uint64"),
             (15, "face", "FillStyle"),
             (16, "edge", "LineStyle"),
+            (17, "label", "Label"),
         ]
         .map(|(number, field, kind)| (number, field.to_owned(), kind.to_owned()))
     );
@@ -838,7 +838,6 @@ fn the_contour_message_declares_its_fill_part_and_reserves_what_it_replaced() {
         declared_fields(&pool, "Contour"),
         [
             (1, "id", "uint64"),
-            (2, "label", "Text"),
             (3, "visible", "bool"),
             (4, "grid", "Grid"),
             (5, "z", "uint64"),
@@ -847,6 +846,7 @@ fn the_contour_message_declares_its_fill_part_and_reserves_what_it_replaced() {
             (9, "line", "LineStyle"),
             (12, "colour_scale", "uint64"),
             (13, "fill", "FillStyle"),
+            (14, "label", "Label"),
         ]
         .map(|(number, field, kind)| (number, field.to_owned(), kind.to_owned()))
     );
@@ -1214,7 +1214,6 @@ fn the_axis_message_declares_its_parts_after_its_existing_fields_and_reserves_wh
     assert_eq!(
         declared_fields(&pool, "Axis"),
         [
-            (1, "label", "Text"),
             (2, "scale", "Scale"),
             (3, "limits", "Limits"),
             (5, "reverse", "bool"),
@@ -1225,10 +1224,11 @@ fn the_axis_message_declares_its_parts_after_its_existing_fields_and_reserves_wh
             (12, "tick_marks", "TickMarks"),
             (13, "tick_labels", "TickLabels"),
             (14, "grid", "GridLines"),
+            (15, "label", "Label"),
         ]
         .map(|(number, field, kind)| (number, field.to_owned(), kind.to_owned()))
     );
-    assert_reserved(&pool, "Axis", &[4, 7, 9], &["tick_label_angle"]);
+    assert_reserved(&pool, "Axis", &[1, 4, 7, 9], &["tick_label_angle"]);
     assert_eq!(
         declared_fields(&pool, "TickLabels"),
         [

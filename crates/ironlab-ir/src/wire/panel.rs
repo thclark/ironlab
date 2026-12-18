@@ -13,11 +13,14 @@ proto_file! {
         enum PanelLocation align = 3;
         /// What the panel holds; it must be present.
         message PanelContent content = 4;
+        /// The number of the title that was a text of its own.
+        reserved 5;
+        /// The number and name of the alignment of the title, which the title now
+        /// holds.
+        reserved 6, title_align;
         /// The heading drawn at the top of the panel's content; absent when there is no
         /// title.
-        message Text title = 5;
-        /// How the title is aligned with the content; absent means left.
-        enum TitleAlign title_align = 6;
+        message Title title = 7;
     }
 
     /// The placement of the content of a panel within the panel.

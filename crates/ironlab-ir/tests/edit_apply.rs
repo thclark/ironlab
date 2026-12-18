@@ -291,14 +291,14 @@ fn a_transaction_can_create_a_node_and_then_refer_to_it() {
                 index: None,
                 node: Node::Artist(line(new_line, template.x, template.y)),
             },
-            set(new_axes, "title", Value::Text(Text::new("created"))),
+            set(new_axes, "title", Value::Title(Title::new("created"))),
             set(new_line, "visible", Value::Bool(false)),
         ]),
     )
     .unwrap();
     assert_eq!(
         find_axes(&edited, new_axes).title,
-        Some(Text::new("created"))
+        Some(Title::new("created"))
     );
     assert!(!edited.artist(new_line).unwrap().1.visible());
 }
@@ -1076,7 +1076,7 @@ fn appending_entries_of_another_element_type_fails() {
 fn a_failing_edit_leaves_the_figure_unchanged_and_is_identified_by_index() {
     let s = streaming_figure();
     let mut edits = vec![
-        set(s.fig.id, "title", Value::Text(Text::new("changed"))),
+        set(s.fig.id, "title", Value::Title(Title::new("changed"))),
         Edit::Insert {
             parent: s.fig.id,
             index: Some(0),
@@ -1115,10 +1115,11 @@ fn a_failing_edit_leaves_the_figure_unchanged_and_is_identified_by_index() {
 // after the edits must refuse the transaction and roll every edit back.
 #[test]
 fn a_transaction_that_introduces_a_validation_error_is_rolled_back() {
-    let (fig, axes, _) = single_line_figure();
+    let (mut fig, axes, _) = single_line_figure();
+    fig.axes[0].title = Some(Title::new("titled"));
     let mut edited = fig.clone();
     let result = edited.apply(&tx([
-        set(axes, "title_align", Value::TitleAlign(TitleAlign::Left)),
+        set(axes, "title.align", Value::TitleAlign(TitleAlign::Left)),
         set(axes, "x.limits", Value::Limits(manual(2.0, 1.0))),
     ]));
     assert!(
@@ -1133,17 +1134,21 @@ fn a_transaction_that_introduces_a_validation_error_is_rolled_back() {
 #[test]
 fn an_error_the_figure_already_has_does_not_prevent_editing() {
     let (mut fig, axes, _) = single_line_figure();
+    fig.axes[0].title = Some(Title::new("titled"));
     fig.size.width_mm = 0.0;
     let (edited, _) = applied(
         &fig,
         &tx([set(
             axes,
-            "title_align",
+            "title.align",
             Value::TitleAlign(TitleAlign::Left),
         )]),
     )
     .unwrap();
-    assert_eq!(find_axes(&edited, axes).title_align, TitleAlign::Left);
+    assert_eq!(
+        find_axes(&edited, axes).title,
+        Some(Title::new("titled").with_align(TitleAlign::Left))
+    );
 
     let (fixed, _) = applied(
         &fig,
@@ -1600,8 +1605,8 @@ fn the_inverse_undoes_edits_in_reverse_order() {
     let transaction = tx([
         set(axes, "x.limits", Value::Limits(manual(1.0, 2.0))),
         set(axes, "x.limits", Value::Limits(manual(3.0, 4.0))),
-        set(fig.id, "title", Value::Text(Text::new("a"))),
-        set(fig.id, "title.content", Value::String("b".to_owned())),
+        set(fig.id, "title", Value::Title(Title::new("a"))),
+        set(fig.id, "title.text.content", Value::String("b".to_owned())),
         Edit::Move {
             node: line_id,
             parent: axes,

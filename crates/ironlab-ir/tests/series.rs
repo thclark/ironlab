@@ -8,7 +8,7 @@
 //! ```text
 //! pub struct Series {
 //!     pub id: NodeId,
-//!     pub label: Option<Text>,
+//!     pub label: Option<Label>,
 //!     pub visible: bool,
 //!     pub x: NodeId,
 //!     pub y: NodeId,
@@ -186,7 +186,7 @@ fn a_series_with_every_property_set_or_absent_round_trips_through_json_and_proto
         deep,
         Artist::Series(Series {
             id: full,
-            label: Some(Text::new("$u_\\infty$")),
+            label: Some(Label::new("$u_\\infty$")),
             visible: false,
             x,
             y,

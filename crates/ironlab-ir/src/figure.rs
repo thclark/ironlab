@@ -15,7 +15,7 @@ use crate::layout::TileLayout;
 use crate::link::AxisLink;
 use crate::panel::Panel;
 use crate::style::Colour;
-use crate::text::Text;
+use crate::text::Title;
 
 /// The version of the figure schema implemented by this build.
 ///
@@ -34,8 +34,9 @@ pub struct Figure {
     pub schema_version: String,
     /// The node identifier of the figure, unique within the figure.
     pub id: NodeId,
-    /// The title drawn above all axes (sgtitle).
-    pub title: Option<Text>,
+    /// The title drawn above all axes (sgtitle), aligned with the page inside its
+    /// padding, or `None` for no title. A new title is centred.
+    pub title: Option<Title>,
     /// The physical size of the figure.
     pub size: FigureSize,
     /// The font set used for all text.

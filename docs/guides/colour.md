@@ -298,6 +298,12 @@ The title of the scale is drawn beside every bar of the scale, where the bar's `
 
 A title along a bar takes room beside the bar rather than above it, so a vertical bar titled along its length leaves the plots where they would be without a title, and a fitted track grows only by the line of the title and one gap, however long the title is. A title along a bar is centred on the bar alone, not on its keys; a title longer than the bar runs beyond its ends.
 
+The title of a scale is centred on the bar unless the scale's `title_align` says otherwise, and the alignment applies to every bar that shows the scale. `TitleAlign::Left` starts the title at the end of the bar at which it starts to read, which is the left end of a horizontal bar and the bottom end of a vertical bar whose title reads upwards along it, and `TitleAlign::Right` ends it at the other end. A heading above a vertical bar is aligned with the bar and its tick labels together: its left edge with the left edge of the bar, or its right edge with the right edge of the tick labels. Such a heading is kept within the block of the bar, so one wider than the bar and its tick labels lies in the same place whatever its alignment. `title_visible(false)` on the scale hides the title on every bar and keeps its text, and a bar is then laid out as the bar of an untitled scale is.
+
+```rust
+fig.colour_scale().title("Speed (m/s)").title_align(TitleAlign::Left);
+```
+
 Inside an axes, whose tick labels face the interior of the plot area, a title along the bar lies beyond the tick labels towards the interior, and a title above is a heading over the top end of a vertical bar and lies on the side of a horizontal bar away from its tick labels: below a bar along the south edge and above a bar along the north edge. Either way the title lies within the box behind the bar.
 
 A [bar item](#bars-are-items) of a legend is always titled along its bar.

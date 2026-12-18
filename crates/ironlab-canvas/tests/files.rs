@@ -6,7 +6,7 @@ use std::path::PathBuf;
 
 use common::*;
 use ironlab_canvas::files::{Format, OpenError, SaveError, figure_stem, read_figure, write_figure};
-use ironlab_ir::{Dimension, NdArray, Parameter};
+use ironlab_ir::{Dimension, NdArray, Parameter, Title};
 
 /// Returns a path in Cargo's per-crate temporary directory, removing any file left there by an earlier run.
 fn fresh(name: &str) -> PathBuf {
@@ -180,7 +180,7 @@ fn a_save_that_cannot_be_written_is_an_io_error_naming_the_file() {
 /// parameter of every kind and tags (both omitted from JSON when empty, so present here to prove they survive).
 fn rich() -> ironlab_ir::Figure {
     let mut figure = figure_with_artists();
-    figure.title = Some(ironlab_ir::Text::plain("Speed against height"));
+    figure.title = Some(Title::new(ironlab_ir::Text::plain("Speed against height")));
     figure.add_data(NdArray::vector(vec![0.0, f64::NAN, 2.5]));
     figure
         .parameters

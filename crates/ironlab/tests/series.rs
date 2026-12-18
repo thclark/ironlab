@@ -26,7 +26,9 @@
 mod common;
 
 use common::{data, is_3d, parent, series};
-use ironlab::ir::{self, ColourSpec, DashStyle, LineStyle, MarkerShape, MarkerStyle, NdArray};
+use ironlab::ir::{
+    self, ColourSpec, DashStyle, Label, LineStyle, MarkerShape, MarkerStyle, NdArray,
+};
 use ironlab::prelude::*;
 use ironlab::{IssueKind, SeriesMut};
 
@@ -170,7 +172,7 @@ fn the_setters_of_a_series_map_to_its_fields() {
     };
     let s = series(&fig, id);
     assert_eq!((s.x, s.y), (x_data, y_data));
-    assert_eq!(s.label, Some(Text::new("measured")));
+    assert_eq!(s.label, Some(Label::new("measured")));
     assert_eq!(s.line.colour, ColourSpec::Rgba { colour: red });
     assert_eq!(s.line.width_pt, 1.75);
     assert_eq!(s.line.dash, DashStyle::Dashed);

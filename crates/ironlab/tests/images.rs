@@ -4,7 +4,7 @@ mod common;
 
 use common::{artist, axes, data, has_error_at, image, image_figure, is_3d, parent, scalar_image};
 use ironlab::ir::{
-    Artist, ColourScaleKind, ImagePlacement, IrError, IssueKind, NdArray, NdArrayElement,
+    Artist, ColourScaleKind, ImagePlacement, IrError, IssueKind, Label, NdArray, NdArrayElement,
     PixelRange, Projection, View3d,
 };
 use ironlab::prelude::*;
@@ -512,7 +512,7 @@ fn pixel_columns_and_pixel_rows_set_the_pixel_centres_on_every_kind() {
         assert_eq!(p.rows, range(2.0, 0.0), "{id}");
         assert_eq!(p.plane, ImagePlane::Xy { z: None }, "{id}");
     }
-    assert_eq!(image(&fig, plain).label, Some(Text::new("photo")));
+    assert_eq!(image(&fig, plain).label, Some(Label::new("photo")));
     let p = placement(&fig, columns_only);
     assert_eq!((p.columns, p.rows), (range(0.0, 10.0), None));
     let p = placement(&fig, rows_only);

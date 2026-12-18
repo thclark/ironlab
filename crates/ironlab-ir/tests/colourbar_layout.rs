@@ -42,11 +42,10 @@
 //!     pub id: NodeId,
 //!     pub cell: Cell,
 //!     pub align: PanelLocation,
-//!     /// A heading at the top of the panel's content, or `None`.
-//!     pub title: Option<Text>,                       // new; JSON null when absent
-//!     /// How the title is aligned with the content; a panel built by the facade or a
-//!     /// fixture aligns it `Left`.
-//!     pub title_align: TitleAlign,                   // new (the enum of `axes.rs`)
+//!     /// A heading at the top of the panel's content, or `None`. Its `align` says how it
+//!     /// is aligned with the content; a panel built by the facade or a fixture aligns it
+//!     /// `Left`.
+//!     pub title: Option<Title>,                      // JSON null when absent
 //!     pub content: PanelContent,
 //! }
 //!
@@ -87,7 +86,7 @@
 //!
 //! // crates/ironlab-ir/src/edit: Value and ValueType gain ColourbarTitlePlacement; choices offer
 //! // Along and Above. Registry paths:
-//! //   Panel: "title" (Text, optional), "title_align" (TitleAlign),
+//! //   Panel: "title" (Title, optional), "title.align" (TitleAlign),
 //! //          "content.colourbar.length" (Double, optional), "content.colourbar.title_placement"
 //! //          (ColourbarTitlePlacement)
 //! //   Axes:  "colourbar.title_placement" (ColourbarTitlePlacement)
@@ -162,7 +161,6 @@ fn layout() -> Layout {
         },
         align: PanelLocation::Centre,
         title: None,
-        title_align: TitleAlign::Left,
         content: PanelContent::Colourbar(PanelColourbar {
             colour_scale: speed,
             ..PanelColourbar::default()
@@ -311,7 +309,7 @@ fn the_json_forms_of_the_layout_choices_are_documented_snake_case() {
                 "title_placement": "along"})
     );
     assert!(value["panels"][0]["title"].is_null(), "an untitled panel");
-    assert_eq!(value["panels"][0]["title_align"], json!("left"));
+    assert!(value["panels"][0].get("title_align").is_none());
     assert_eq!(
         value["axes"][0]["colourbar"],
         json!({ "colour_scale": l.speed.0, "side": "south", "length": 0.8, "title_placement": "along" })
@@ -361,8 +359,9 @@ fn the_layout_choices_round_trip_through_json_and_protobuf() {
                 fig.axes[0].colourbar.as_mut().unwrap().title_placement = placement;
                 for id in [l.bar, l.key] {
                     let panel = panel_mut(&mut fig, id);
-                    panel.title = panel_title.clone();
-                    panel.title_align = align;
+                    panel.title = panel_title
+                        .clone()
+                        .map(|text| Title::new(text).with_align(align));
                 }
                 items_mut(&mut fig, l.key)[0] = LegendItem::colour_scale(l.speed).with_rows(12);
                 variants.push(fig);
@@ -390,7 +389,10 @@ fn the_kitchen_sink_figure_holds_every_layout_choice_and_round_trips() {
         "a titled panel"
     );
     assert!(
-        fig.panels.iter().any(|p| p.title_align != TitleAlign::Left),
+        fig.panels
+            .iter()
+            .filter_map(|p| p.title.as_ref())
+            .any(|title| title.align != TitleAlign::Left),
         "a panel title aligned otherwise than the default"
     );
     let bars: Vec<PanelColourbar> = fig
@@ -564,8 +566,8 @@ fn a_titled_panel_is_valid_and_a_title_alone_is_nothing_to_draw() {
     let l = layout();
     let mut fig = l.fig.clone();
     for id in [l.bar, l.key] {
-        panel_mut(&mut fig, id).title = Some(Text::plain("Key"));
-        panel_mut(&mut fig, id).title_align = TitleAlign::Right;
+        panel_mut(&mut fig, id).title =
+            Some(Title::new(Text::plain("Key")).with_align(TitleAlign::Right));
     }
     let report = fig.validate();
     assert_eq!(report.errors, vec![]);
@@ -583,7 +585,7 @@ fn a_titled_panel_is_valid_and_a_title_alone_is_nothing_to_draw() {
             col_span: 1,
         },
     );
-    empty.title = Some(Text::plain("Nothing listed"));
+    empty.title = Some(Title::new(Text::plain("Nothing listed")).with_align(TitleAlign::Left));
     b.fig.panels.push(empty);
     let report = b.build().validate();
     assert!(
@@ -603,9 +605,9 @@ fn a_titled_panel_is_valid_and_a_title_alone_is_nothing_to_draw() {
 #[test]
 fn the_registry_lists_the_layout_properties() {
     let title = property(NodeKind::Panel, "title");
-    assert_eq!(title.value_type, ValueType::Text);
+    assert_eq!(title.value_type, ValueType::Title);
     assert!(title.optional);
-    let align = property(NodeKind::Panel, "title_align");
+    let align = property(NodeKind::Panel, "title.align");
     assert_eq!(align.value_type, ValueType::TitleAlign);
     assert!(!align.optional);
     let length = property(NodeKind::Panel, "content.colourbar.length");
@@ -630,8 +632,12 @@ fn the_layout_properties_are_set_by_path_and_undone() {
     let (edited, inverse) = applied(
         &l.fig,
         &tx([
-            set(l.key, "title", Value::Text(Text::plain("Legend"))),
-            set(l.key, "title_align", Value::TitleAlign(TitleAlign::Centre)),
+            set(
+                l.key,
+                "title",
+                Value::Title(Title::new(Text::plain("Legend")).with_align(TitleAlign::Left)),
+            ),
+            set(l.key, "title.align", Value::TitleAlign(TitleAlign::Centre)),
             set(
                 l.bar,
                 "content.colourbar.title_placement",
@@ -647,11 +653,11 @@ fn the_layout_properties_are_set_by_path_and_undone() {
     )
     .unwrap();
     assert_eq!(
-        edited.get(l.key, &path("title")).unwrap(),
+        edited.get(l.key, &path("title.text")).unwrap(),
         Value::Text(Text::plain("Legend"))
     );
     assert_eq!(
-        edited.get(l.key, &path("title_align")).unwrap(),
+        edited.get(l.key, &path("title.align")).unwrap(),
         Value::TitleAlign(TitleAlign::Centre)
     );
     assert_eq!(

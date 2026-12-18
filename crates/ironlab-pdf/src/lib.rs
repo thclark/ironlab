@@ -196,7 +196,10 @@ impl PdfOptions {
     pub fn for_figure(figure: &Figure) -> Self {
         let provenance = &figure.provenance;
         Self {
-            title: figure.title.as_ref().map(|title| title.content.clone()),
+            title: figure
+                .title
+                .as_ref()
+                .map(|title| title.text.content.clone()),
             subject: Some(format!(
                 "written by IronLAB {}; typesetter: {} {}; fonts: {}",
                 provenance.ironlab_version,

@@ -13,8 +13,8 @@ use std::f64::consts::TAU;
 
 use ironlab_ir::{
     Artist, Aspect, AspectAdjust, Axes, Colour, ColourScaleKind, Coords, Dimension, Figure, Image,
-    ImagePlacement, Limits, NdArray, NodeId, OutOfRange, PixelRange, PolarView, Projection,
-    ScalarImage, Scale, Series, SphericalView, Text, Value, View3d,
+    ImagePlacement, Label, Limits, NdArray, NodeId, OutOfRange, PixelRange, PolarView, Projection,
+    ScalarImage, Scale, Series, SphericalView, Text, Title, Value, View3d,
 };
 use ironlab_scene::display::{Point, Rect};
 use ironlab_scene::hit::{AxesHit, AxesHitKind, AxisMap, HitMap, LegendHit, LegendOwner};
@@ -759,7 +759,7 @@ fn figure_with_legend() -> (FigureState, HitMap) {
     let mut axes = axes_2d(2);
     axes.artists.push(Artist::Series(Series {
         id: NodeId(10),
-        label: Some(Text::new("series")),
+        label: Some(Label::new("series")),
         ..Series::default()
     }));
     let state = FigureState::new(figure_with(vec![axes], vec![]));
@@ -808,13 +808,13 @@ fn figure_with_a_merged_panel_entry() -> (FigureState, HitMap) {
     let mut left = axes_2d(2);
     left.artists.push(Artist::Series(Series {
         id: NodeId(10),
-        label: Some(Text::new("shared")),
+        label: Some(Label::new("shared")),
         ..Series::default()
     }));
     let mut right = axes_2d(3);
     right.artists.push(Artist::Series(Series {
         id: NodeId(11),
-        label: Some(Text::new("shared")),
+        label: Some(Label::new("shared")),
         ..Series::default()
     }));
     let state = FigureState::new(figure_with(vec![left, right], vec![]));
@@ -905,7 +905,7 @@ fn figure_with_an_explicit_key() -> (FigureState, HitMap) {
     let line = |id: u64| {
         Artist::Series(Series {
             id: NodeId(id),
-            label: Some(Text::plain("base")),
+            label: Some(Label::new(Text::plain("base"))),
             x: array_id(0),
             y: array_id(0),
             ..Series::default()
@@ -934,7 +934,6 @@ fn figure_with_an_explicit_key() -> (FigureState, HitMap) {
         },
         align: PanelLocation::Centre,
         title: None,
-        title_align: ironlab_ir::TitleAlign::Left,
         content: PanelContent::Legend(PanelLegend {
             layout: LegendEntryLayout {
                 columns: LegendEntryColumns::Count(1),
@@ -998,7 +997,7 @@ fn clicking_a_bar_item_or_a_category_entry_does_nothing() {
     };
     figure.colour_scales.push(ColourScale {
         id: NodeId(60),
-        title: Some(Text::plain("Speed")),
+        title: Some(Title::new(Text::plain("Speed"))),
         kind: ColourScaleKind::Continuous(ContinuousColourScale::default()),
         non_finite: outside.clone(),
     });
@@ -1345,7 +1344,7 @@ fn dense_line(n: usize) -> (FigureState, Vec<f64>, Vec<f64>) {
             id: NodeId(2),
             artists: vec![Artist::Series(Series {
                 id: NodeId(3),
-                label: Some(Text::plain("Measured")),
+                label: Some(Label::new(Text::plain("Measured"))),
                 x: xi,
                 y: yi,
                 ..Series::default()
@@ -1390,6 +1389,27 @@ fn a_datatip_on_a_decimated_series_reports_the_index_and_values_of_the_original_
     assert_eq!(tip.x, Some(x[tip.index]));
     assert_eq!(tip.y, Some(y[tip.index]));
     assert_eq!(tip.z, None);
+}
+
+// Why: an author hides the label of an artist to take it out of the legend, and a reader who points at the artist
+// still needs to be told which one it is; the datatip names the artist by the text of its label whether or not the
+// label is drawn.
+#[test]
+fn a_datatip_names_an_artist_whose_label_is_hidden() {
+    let (mut state, _, _) = dense_line(100);
+    assert!(state.try_record(&ironlab_ir::Transaction {
+        edits: vec![ironlab_ir::Edit::Set {
+            node: NodeId(3),
+            path: "label.visible".parse().expect("a property path"),
+            value: Value::Bool(false),
+        }],
+    }));
+    let scene = ironlab_scene::compile(state.figure(), &TEXT);
+    let sample = scene.hit_map.artists[0].samples[10];
+    let tip = state
+        .datatip(&scene.hit_map, sample.position)
+        .expect("a drawn point lies under its own position");
+    assert_eq!(tip.label.as_deref(), Some("Measured"));
 }
 
 // Why: the pointer is never exactly on a point, and a datatip that appeared for any position inside the axes would
@@ -1539,7 +1559,7 @@ fn pixel_tip_at(state: &FigureState, hit: &HitMap, x: f64, y: f64) -> PixelDatat
 #[test]
 fn a_pixel_datatip_under_a_pixel_centre_names_that_pixel_its_centre_and_its_stored_value() {
     let mut figure = figure_with_scalar_image(3, 4);
-    scalar_image_mut(&mut figure, 3).label = Some(Text::plain("Heat"));
+    scalar_image_mut(&mut figure, 3).label = Some(Label::new(Text::plain("Heat")));
     let (state, hit) = compiled(figure);
 
     for (j, i) in [(0, 0), (2, 3), (1, 2)] {
@@ -2390,7 +2410,7 @@ fn reversed_figure(reverse_x: bool, log: bool) -> Figure {
             id: NodeId(3),
             x: array_id(0),
             y: array_id(1),
-            label: Some(Text::plain("Cp")),
+            label: Some(Label::new(Text::plain("Cp"))),
             ..Series::default()
         })],
     );

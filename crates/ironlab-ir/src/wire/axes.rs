@@ -10,8 +10,8 @@ proto_file! {
         /// Whether the axes is two- or three-dimensional, Cartesian or angular, with its
         /// views.
         message Projection projection = 3;
-        /// The title drawn above the axes; absent when there is no title.
-        message Text title = 4;
+        /// The number of the title that was a text of its own.
+        reserved 4;
         /// The horizontal axis in 2D, or the first horizontal axis in 3D.
         message Axis x = 5;
         /// The vertical axis in 2D, or the second horizontal axis in 3D.
@@ -25,8 +25,9 @@ proto_file! {
         message Legend legend = 11;
         /// The artists drawn in this axes, in drawing order.
         repeated message Artist artists = 12;
-        /// How the title is aligned with the plot area.
-        enum TitleAlign title_align = 13;
+        /// The number and name of the alignment of the title, which the title now
+        /// holds.
+        reserved 13, title_align;
         /// The ratios of the length of one data unit of y, and of z, to that of x.
         message Aspect aspect = 14;
         /// How a fixed aspect is kept.
@@ -36,6 +37,8 @@ proto_file! {
         /// The numbers and names of the colourmap and colour limits of the axes, which
         /// colour scales replaced.
         reserved 9, 10, colourmap, clim;
+        /// The title drawn above the axes; absent when there is no title.
+        message Title title = 17;
     }
 
     /// A colourbar drawn inside the plot area of an axes, along one of its edges.
@@ -69,17 +72,6 @@ proto_file! {
         Along = 1;
         /// As an upright heading beside the bar.
         Above = 2;
-    }
-
-    /// How a title is aligned with what it heads: the plot area of an axes, or the
-    /// content of a panel.
-    enum TitleAlign {
-        /// The title is centred over what it heads.
-        Centre = 1;
-        /// The left edge of the title is on the left edge of what it heads.
-        Left = 2;
-        /// The right edge of the title is on the right edge of what it heads.
-        Right = 3;
     }
 
     /// The ratios of the length of one data unit of y, and of z, to that of one data unit
@@ -249,8 +241,8 @@ proto_file! {
 
     /// One coordinate axis of an axes.
     message Axis {
-        /// The axis label; absent when there is no label.
-        message Text label = 1;
+        /// The number of the label that was a text of its own.
+        reserved 1;
         /// The mapping from data values to positions along the axis.
         enum Scale scale = 2;
         /// The range of data values shown along the axis.
@@ -277,6 +269,8 @@ proto_file! {
         /// The grid lines drawn at the major ticks of the axis; absent means hidden grid
         /// lines.
         message GridLines grid = 14;
+        /// The axis label; absent when there is no label.
+        message Label label = 15;
     }
 
     /// The line of an axis, along which its tick marks stand.

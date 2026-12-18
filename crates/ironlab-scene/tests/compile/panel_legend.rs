@@ -2,8 +2,9 @@
 //! are merged, how entries fill columns, where the block of entries sits, and what happens when they do not fit.
 
 use ironlab_ir::{
-    Colour, ColourSpec, DashStyle, InsideLegend, Legend, LegendEntryColumns, LegendEntryLayout,
-    LegendEntryOrder, NodeId, PanelLocation, Projection, Series, TrackSize, View3d,
+    Colour, ColourSpec, DashStyle, InsideLegend, Label, Legend, LegendEntryColumns,
+    LegendEntryLayout, LegendEntryOrder, NodeId, PanelLocation, Projection, Series, TrackSize,
+    View3d,
 };
 use ironlab_scene::display::Rect;
 use ironlab_scene::hit::{LegendHit, LegendOwner};
@@ -390,7 +391,7 @@ fn a_three_dimensional_axes_lists_its_entries_in_a_panel() {
     let panel = fx.panel(cell(1, 0, 1, 2));
     let flat = fx.named_line(left, "Profile", coloured(RED));
     let raised = fx.line(solid, &[0.0, 1.0], &[0.0, 1.0], Some(&[0.0, 1.0]), |l| {
-        l.label = Some(ironlab_ir::Text::new("Profile"));
+        l.label = Some(Label::new(ironlab_ir::Text::new("Profile")));
         l.line.colour = ColourSpec::Rgba { colour: RED };
     });
     fx.legend_in(left, panel);

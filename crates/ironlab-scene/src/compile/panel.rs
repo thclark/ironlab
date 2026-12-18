@@ -9,7 +9,7 @@
 //! heading takes ([`Content::top_margin`]). The title of a panel heads its content whatever the content is, so it is
 //! measured here, once, and each kind of content places it above what it draws.
 
-use ironlab_ir::{Legend, NodeId, Panel, PanelContent, PanelLocation};
+use ironlab_ir::{Legend, NodeId, Panel, PanelContent, PanelLocation, Title, TitleAlign};
 
 use crate::display::{Item, Rect};
 use crate::hit::{HitMap, PanelHit};
@@ -82,10 +82,21 @@ pub(super) fn prepare<'a, 's>(
             let heading = panel
                 .title
                 .as_ref()
+                .and_then(Title::shown_text)
                 .map(|title| measure(ctx, title, fs, panel.id));
             Prepared { heading, content }
         })
         .collect()
+}
+
+/// Returns how the content of a panel and its heading are aligned with each other: as the visible title of the panel
+/// says, and as a new title of a panel is when it has none.
+pub(super) fn heading_align(panel: &Panel) -> TitleAlign {
+    panel
+        .title
+        .as_ref()
+        .filter(|title| title.visible)
+        .map_or(Panel::TITLE_ALIGN, |title| title.align)
 }
 
 impl Prepared<'_> {

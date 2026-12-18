@@ -6,14 +6,16 @@ proto_file! {
     message ColourScale {
         /// The node identifier of the scale, unique within the figure; it must be present.
         optional uint64 id = 1;
-        /// The title drawn with the scale; absent when there is no title.
-        message Text title = 2;
+        /// The number of the title that was a text of its own.
+        reserved 2;
         /// How values become colours and how the scale is drawn; absent means a
         /// continuous scale with the defaults of its kind.
         message ColourScaleKind kind = 3;
         /// What is drawn for a value that is NaN or infinite; absent means transparent,
         /// without a key.
         message ColourScaleOutOfRange non_finite = 4;
+        /// The title drawn with the scale; absent when there is no title.
+        message Title title = 5;
     }
 
     /// One category of values that a colour scale cannot place within its range.

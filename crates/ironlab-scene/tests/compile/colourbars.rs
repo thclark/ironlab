@@ -77,7 +77,7 @@ use ironlab_ir::{
     ColourbarTitlePlacement, Colourmap, ColourmapName, ContinuousColourScale, DiscreteColourScale,
     FigureSize, IndexedColourScale, InsideColourbar, InsideColourbarSide, Limits, NodeId,
     OutOfRange, Panel, PanelColourbar, PanelContent, PanelLocation, Text, TickLabelText, Ticks,
-    TitleAlign, TrackSize, View3d,
+    Title, TrackSize, View3d,
 };
 use ironlab_scene::Scene;
 use ironlab_scene::display::{Point, Rect, Rgba};
@@ -175,7 +175,6 @@ fn colourbar_panel(
         cell,
         align: PanelLocation::Centre,
         title: None,
-        title_align: TitleAlign::Left,
         content: PanelContent::Colourbar(PanelColourbar {
             colour_scale: scale,
             orientation,
@@ -602,8 +601,8 @@ fn a_vertical_bar_spanning_two_rows_is_as_long_as_the_span_of_their_plot_boxes()
     let (mut fx, axes, scale, panel) = column_beside_stack(2, TrackSize::Fit);
     // Decorations that make the aligned margins of the rows differ from those of a bare axes, so that a bar inset by
     // any fixed margin, or by the margins of the wrong rows, misses the plot boxes.
-    fx.ax(axes[0]).title = Some(Text::plain("Upper"));
-    fx.ax(axes[1]).x.label = Some(Text::plain("Time (s)"));
+    fx.ax(axes[0]).title = Some(Title::new(Text::plain("Upper")));
+    fx.ax(axes[1]).x.label = Some(ironlab_ir::Label::new(Text::plain("Time (s)")));
     let scene = compile_figure(&fx.build());
     let bar = bar_of(&scene, ColourbarOwner::Panel(panel));
     assert_eq!(bar.scale, scale);
@@ -624,7 +623,7 @@ fn a_vertical_bar_spanning_two_rows_is_as_long_as_the_span_of_their_plot_boxes()
 fn a_horizontal_bar_under_a_row_of_three_axes_is_as_long_as_the_span_of_their_plot_boxes() {
     let (mut fx, axes, _, panel) = row_over_fitted_bar();
     // A y label widens the left margin of the first column only, so the span is not the row inset by equal margins.
-    fx.ax(axes[0]).y.label = Some(Text::plain("Depth (m)"));
+    fx.ax(axes[0]).y.label = Some(ironlab_ir::Label::new(Text::plain("Depth (m)")));
     let scene = compile_figure(&fx.build());
     let bar = bar_of(&scene, ColourbarOwner::Panel(panel));
     assert_eq!(bar.orientation, ColourbarOrientation::Horizontal);
@@ -964,7 +963,7 @@ fn the_scale_title_placed_above_is_a_heading_above_the_bar() {
         };
         bar_mut(&mut fx, panel).title_placement = ColourbarTitlePlacement::Above;
         let untitled = compile_figure(&fx.fig.clone());
-        fx.scale_mut(scale).title = Some(Text::plain("Speed (m/s)"));
+        fx.scale_mut(scale).title = Some(Title::new(Text::plain("Speed (m/s)")));
         let scene = compile_figure(&fx.build());
         let bar = bar_of(&scene, ColourbarOwner::Panel(panel)).bar;
         let title = label_box(&owned(&scene, ColourbarOwner::Panel(panel)), "Speed (m/s)");
@@ -1014,7 +1013,9 @@ fn a_title_above_wider_than_the_bar_widens_its_fitted_column_to_hold_it() {
     let (mut fx, _, scale, panel) = column_beside_stack(1, TrackSize::Fit);
     bar_mut(&mut fx, panel).title_placement = ColourbarTitlePlacement::Above;
     let narrow = panel_rect(&compile_figure(&fx.fig.clone()), panel).width;
-    fx.scale_mut(scale).title = Some(Text::plain("Velocity magnitude in the wake (m/s)"));
+    fx.scale_mut(scale).title = Some(Title::new(Text::plain(
+        "Velocity magnitude in the wake (m/s)",
+    )));
     let scene = compile_figure(&fx.build());
     let area = panel_rect(&scene, panel);
     let title = label_box(
@@ -1984,7 +1985,7 @@ fn an_inside_bar_stands_on_a_box_over_the_artists_that_encloses_all_of_it() {
             .as_mut()
             .expect("the fixture's bar")
             .title_placement = placement;
-        fx.scale_mut(scale).title = Some(Text::plain("Speed (m/s)"));
+        fx.scale_mut(scale).title = Some(Title::new(Text::plain("Speed (m/s)")));
         let c = continuous_mut(&mut fx, scale);
         c.below = keyed(OutOfRange::Clamp);
         c.above = keyed(OutOfRange::Clamp);

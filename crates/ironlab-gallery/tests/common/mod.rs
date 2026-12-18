@@ -63,7 +63,7 @@ fn title_of(figure: &ironlab::ir::Figure) -> String {
     figure
         .title
         .as_ref()
-        .map_or_else(String::new, |t| t.content.clone())
+        .map_or_else(String::new, |t| t.text.content.clone())
 }
 
 impl Renderer for FakeRenderer {

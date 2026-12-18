@@ -583,7 +583,7 @@ fn draw_labels(ctx: &mut Ctx, input: &AxesInput, projector: &Projector, out: &mu
         // band.
         let band = high_band(input.axes, decor).map_or(0.0, |band| band + 0.7 * fs);
         let origin = Point::new(
-            super::axes2d::title_left(input.axes.title_align, plot, title.width()),
+            super::axes2d::title_left(decor.title_align, plot, title.width()),
             plot.y - band - 0.5 * fs - title.depth(),
         );
         title.draw_on_page(ctx, origin, INK, id, out);

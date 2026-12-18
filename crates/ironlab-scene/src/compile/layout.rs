@@ -1,6 +1,6 @@
 //! Page size, the figure title and the division of the page into tiles and plot rectangles.
 
-use ironlab_ir::{Cell, Figure, TileLayout, TrackSize};
+use ironlab_ir::{Cell, Figure, TileLayout, TitleAlign, TrackSize};
 
 use crate::display::{Item, Point, Rect};
 
@@ -69,17 +69,21 @@ pub(super) fn page_padding(ctx: &Ctx) -> f64 {
     0.4 * ctx.font_size
 }
 
-/// Draws the figure title centred at the top of the page and returns the area left for the tiles.
+/// Draws the figure title at the top of the page, aligned with the page inside its padding as the title says, and
+/// returns the area left for the tiles. A hidden title draws nothing and takes no room.
 pub(super) fn figure_title(ctx: &mut Ctx, page: Rect, out: &mut Vec<Item>) -> Rect {
     let pad = page_padding(ctx);
     let mut top = page.y + pad;
     let figure = ctx.figure;
-    if let Some(title) = &figure.title {
-        let block = measure(ctx, title, FIGURE_TITLE_SCALE * ctx.font_size, figure.id);
-        let origin = Point::new(
-            page.x + (page.width - block.width()) / 2.0,
-            top + block.height(),
-        );
+    if let Some(title) = figure.title.as_ref().filter(|title| title.visible) {
+        let size = FIGURE_TITLE_SCALE * ctx.font_size;
+        let block = measure(ctx, &title.text, size, figure.id);
+        let left = match title.align {
+            TitleAlign::Centre => page.x + (page.width - block.width()) / 2.0,
+            TitleAlign::Left => page.x + pad,
+            TitleAlign::Right => page.right() - pad - block.width(),
+        };
+        let origin = Point::new(left, top + block.height());
         block.draw_on_page(ctx, origin, INK, figure.id, out);
         top += block.total_height() + 0.3 * ctx.font_size;
     }

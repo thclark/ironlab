@@ -9,9 +9,9 @@ use std::sync::OnceLock;
 use ironlab_ir::{
     Artist, Axes, Bar, Cell, Cells, Colour, ColourScale, ColourScaleKind, ColourScaleOutOfRange,
     ColourSpec, ContinuousColourScale, Contour, DataArray, Figure, FillStyle, Grid, Image,
-    ImagePlacement, ImagePlane, IndexedColourScale, Legend, LineStyle, MarkerShape, MarkerStyle,
-    NdArray, NodeId, OutOfRange, Panel, PanelContent, PanelLegend, PixelRange, Projection, Quiver,
-    ScalarImage, Series, Stairs, StairsData, StepAt, Surface, Text, TitleAlign, View3d,
+    ImagePlacement, ImagePlane, IndexedColourScale, Label, Legend, LineStyle, MarkerShape,
+    MarkerStyle, NdArray, NodeId, OutOfRange, Panel, PanelContent, PanelLegend, PixelRange,
+    Projection, Quiver, ScalarImage, Series, Stairs, StairsData, StepAt, Surface, Text, View3d,
 };
 use ironlab_scene::display::Rgba;
 use ironlab_scene::maths::colourmap::{Lut, VIRIDIS};
@@ -655,7 +655,6 @@ impl Fx {
             cell,
             align: Default::default(),
             title: None,
-            title_align: TitleAlign::Left,
             content: PanelContent::Legend(PanelLegend::default()),
         });
         id
@@ -687,7 +686,7 @@ impl Fx {
         edit: impl FnOnce(&mut Series),
     ) -> NodeId {
         self.line(axes, &[0.0, 1.0], &[0.0, 1.0], None, |l| {
-            l.label = text(name);
+            l.label = text(name).map(Label::new);
             edit(l);
         })
     }

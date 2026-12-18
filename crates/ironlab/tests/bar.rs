@@ -33,8 +33,8 @@ mod common;
 use common::{bar, data, has_error_at};
 use ironlab::IssueKind;
 use ironlab::ir::{
-    BarOffset, BarWidth, ColourScaleKind, ColourSpec, DashStyle, NdArray, NodeId, Orientation,
-    PerBar,
+    BarOffset, BarWidth, ColourScaleKind, ColourSpec, DashStyle, Label, NdArray, NodeId,
+    Orientation, PerBar,
 };
 use ironlab::prelude::*;
 
@@ -190,7 +190,7 @@ fn bar_setters_write_the_properties_they_name() {
         .edge_opacity(0.25)
         .id();
     let b = bar(&fig, id);
-    assert_eq!(b.label, Some(Text::new("Revenue")));
+    assert_eq!(b.label, Some(Label::new("Revenue")));
     assert_eq!(b.width, BarWidth::Pitch(0.5));
     assert_eq!(b.offset, BarOffset::Widths(-1.0));
     assert_eq!(b.base, PerBar::Constant(1.0));
@@ -398,7 +398,7 @@ fn series_of_the_helper_are_columns_a_third_of_the_drawn_cluster_wide_side_by_si
         .enumerate()
     {
         let b = bar(&fig, id);
-        assert_eq!(b.label, Some(Text::new(name)), "column {k}");
+        assert_eq!(b.label, Some(Label::new(name)), "column {k}");
         assert_eq!(data(&fig, b.values), &NdArray::vector(values.to_vec()));
         assert_eq!(
             data(&fig, b.positions),
@@ -688,7 +688,7 @@ fn layout_of(
 ) {
     let b = bar(fig, id);
     (
-        b.label.clone(),
+        b.label.clone().map(|label| label.text),
         b.orientation,
         b.width,
         b.offset,

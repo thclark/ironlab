@@ -170,9 +170,9 @@ fn every_required_chart_type_is_present() {
         }),
         ("LaTeX math in an axis label", |_, axes, _| {
             [&axes.x, &axes.y, &axes.z].iter().any(|axis| {
-                axis.label
-                    .as_ref()
-                    .is_some_and(|l| l.interpreter == Interpreter::Latex && l.content.contains('$'))
+                axis.label.as_ref().is_some_and(|l| {
+                    l.text.interpreter == Interpreter::Latex && l.text.content.contains('$')
+                })
             })
         }),
         // WHY: the image entries are the fixtures of the raster paths of the exporter (an image XObject with a soft
@@ -695,11 +695,11 @@ fn legend_toggle_has_four_visible_latex_named_series() {
         .iter()
         .filter(|a| a.legend.is_some())
         .flat_map(|a| a.artists.iter())
-        .filter(|artist| artist.label().is_some())
+        .filter(|artist| artist.shown_label().is_some())
         .collect();
     assert_eq!(named.len(), 4);
     for artist in named {
-        let name = artist.label().expect("filtered on names");
+        let name = artist.shown_label().expect("filtered on names");
         assert_eq!(name.interpreter, Interpreter::Latex);
         assert!(
             name.content.contains('$'),

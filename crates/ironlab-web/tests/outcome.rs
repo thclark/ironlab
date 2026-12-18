@@ -15,7 +15,7 @@ use ironlab_canvas::{DATATIP_RING_POINTS, FigureCanvas, MAX_TILE_SIDE, Tool};
 use ironlab_ir::{
     Artist, Axes, Axis, Bar, BarWidth, Binning, Bins, CategoricalColourScale, CellEdges, CellGap,
     Cells, Colour, ColourCategory, ColourScale, ColourScaleKind, DataArray, Figure, FigureSize,
-    HistNorm, Limits, NdArray, NodeId, PerBar, Series, Text, TickLabelText, Ticks,
+    HistNorm, Label, Limits, NdArray, NodeId, PerBar, Series, Text, TickLabelText, Ticks,
 };
 use ironlab_scene::display::Point;
 use ironlab_scene::hit::AxesHitKind;
@@ -64,7 +64,7 @@ fn figure() -> Figure {
             },
             artists: vec![Artist::Series(Series {
                 id: NodeId(3),
-                label: Some(Text::plain("Samples")),
+                label: Some(Label::new(Text::plain("Samples"))),
                 x,
                 y,
                 ..Series::default()
@@ -367,7 +367,7 @@ fn hovering_a_bar_gives_a_datatip_outlining_the_bar_from_its_base_and_naming_its
     });
     figure.axes[0].artists = vec![Artist::Bar(Bar {
         id: NodeId(3),
-        label: Some(Text::plain("Revenue")),
+        label: Some(Label::new(Text::plain("Revenue"))),
         positions: NodeId(10),
         values: NodeId(11),
         base: PerBar::Data(NodeId(12)),
@@ -508,7 +508,7 @@ fn hovering_a_cell_gives_a_datatip_outlining_the_cell_and_naming_its_category_ro
     };
     axes.artists = vec![Artist::Cells(Cells {
         id: NodeId(3),
-        label: Some(Text::plain("Branches")),
+        label: Some(Label::new(Text::plain("Branches"))),
         values,
         columns: CellEdges::Edges(columns),
         rows: CellEdges::Edges(rows),

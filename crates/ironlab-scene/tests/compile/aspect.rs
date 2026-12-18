@@ -2,7 +2,7 @@
 //! by shrinking the plot area or by widening the limits of one axis.
 
 use ironlab_ir::{
-    Aspect, AspectAdjust, AxisLink, Dimension, FigureSize, Limits, NodeId, Scale, View3d,
+    Aspect, AspectAdjust, AxisLink, Dimension, FigureSize, Label, Limits, NodeId, Scale, View3d,
 };
 use ironlab_scene::Scene;
 use ironlab_scene::display::Rect;
@@ -308,7 +308,7 @@ fn the_aspect_holds_with_hidden_tick_labels() {
 fn a_legend_inside_a_shrunk_box_lies_inside_it() {
     let (mut fx, ax) = circle_axes(Aspect::Equal, AspectAdjust::Box);
     if let ironlab_ir::Artist::Series(line) = &mut fx.ax(ax).artists[0] {
-        line.label = Some(ironlab_ir::Text::plain("section"));
+        line.label = Some(Label::new(ironlab_ir::Text::plain("section")));
     }
     fx.ax(ax).legend = Some(ironlab_ir::Legend::Inside(
         ironlab_ir::InsideLegend::default(),

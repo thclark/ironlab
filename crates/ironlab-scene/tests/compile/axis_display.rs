@@ -1,7 +1,7 @@
 //! The visibility of an axis and the angle of its tick labels: what a hidden axis leaves out and the space it gives to
 //! the plot area, and where rotated tick labels are anchored and how much space the layout reserves for them.
 
-use ironlab_ir::{Limits, NodeId, Text, TickLabelText, Ticks, View3d};
+use ironlab_ir::{Label, Limits, NodeId, Text, TickLabelText, Ticks, View3d};
 use ironlab_scene::display::{Point, Rect, Transform};
 use ironlab_scene::{Scene, SceneWarningKind};
 use ironlab_text::FontId;
@@ -34,14 +34,14 @@ pub(crate) fn decorated_2d(box_: bool) -> (Fx, NodeId) {
     axes.box_ = box_;
     axes.x.limits = Limits::Manual { min: 0.0, max: 4e5 };
     axes.x.ticks = Ticks::Values(vec![1e5, 2e5, 3e5]);
-    axes.x.label = Some(Text::plain("Chord"));
+    axes.x.label = Some(Label::new(Text::plain("Chord")));
     axes.x.grid.visible = true;
     axes.y.limits = Limits::Manual {
         min: -1.0,
         max: 1.0,
     };
     axes.y.ticks = Ticks::Values(vec![-0.5, 0.0, 0.5]);
-    axes.y.label = Some(Text::plain("Lift"));
+    axes.y.label = Some(Label::new(Text::plain("Lift")));
     axes.y.grid.visible = true;
     (fx, ax)
 }
@@ -388,7 +388,7 @@ fn x_categories(angle: f64) -> (Fx, NodeId) {
     axes.x.tick_labels.text = TickLabelText::Custom {
         labels: NAMES.iter().map(|n| Text::plain(*n)).collect(),
     };
-    axes.x.label = Some(Text::plain("Case"));
+    axes.x.label = Some(Label::new(Text::plain("Case")));
     axes.x.tick_labels.angle_deg = angle;
     (fx, ax)
 }
@@ -414,7 +414,7 @@ fn y_categories(angle: f64) -> (Fx, NodeId) {
     axes.y.tick_labels.text = TickLabelText::Custom {
         labels: NAMES.iter().map(|n| Text::plain(*n)).collect(),
     };
-    axes.y.label = Some(Text::plain("Case"));
+    axes.y.label = Some(Label::new(Text::plain("Case")));
     axes.y.tick_labels.angle_deg = angle;
     (fx, ax)
 }
@@ -1074,9 +1074,9 @@ fn decorated_3d() -> (Fx, NodeId) {
         min: -95.0,
         max: -15.0,
     };
-    axes.x.label = Some(Text::plain("East"));
-    axes.y.label = Some(Text::plain("North"));
-    axes.z.label = Some(Text::plain("Height"));
+    axes.x.label = Some(Label::new(Text::plain("East")));
+    axes.y.label = Some(Label::new(Text::plain("North")));
+    axes.z.label = Some(Label::new(Text::plain("Height")));
     (fx, ax)
 }
 

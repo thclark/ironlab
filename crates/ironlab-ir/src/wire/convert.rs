@@ -18,14 +18,14 @@ use crate::{
     ContourPlacement, Coords, DEFAULT_BAR_ROWS, DashStyle, DataArray, Dimension,
     DiscreteColourScale, Edit, Embolden, Figure, FigureSize, FillStyle, FontSetId, Grid, GridLines,
     HistNorm, Image, ImagePlacement, ImagePlane, IndexedColourScale, InsideColourbar,
-    InsideColourbarSide, InsideLegend, Interpreter, Legend, LegendEntries, LegendEntryColumns,
-    LegendEntryLayout, LegendEntryOrder, LegendItem, LegendItemContent, LegendLocation,
-    LegendSample, Levels, Limits, LineStyle, MarkerShape, MarkerStyle, NdArray, NdArrayElement,
-    Node, NodeId, Orientation, OutOfRange, Panel, PanelColourbar, PanelContent, PanelLegend,
-    PanelLocation, Parameter, PerBar, PixelRange, PolarAngle, PolarView, Projection, Provenance,
-    Quiver, QuiverScale, ScalarImage, Scale, Series, SphericalView, Stairs, StairsData, StepAt,
-    Surface, Text, TickLabelText, TickLabels, TickMarks, Ticks, TileLayout, TitleAlign, TrackSize,
-    Transaction, Value, Values, View3d,
+    InsideColourbarSide, InsideLegend, Interpreter, Label, Legend, LegendEntries,
+    LegendEntryColumns, LegendEntryLayout, LegendEntryOrder, LegendItem, LegendItemContent,
+    LegendLocation, LegendSample, Levels, Limits, LineStyle, MarkerShape, MarkerStyle, NdArray,
+    NdArrayElement, Node, NodeId, Orientation, OutOfRange, Panel, PanelColourbar, PanelContent,
+    PanelLegend, PanelLocation, Parameter, PerBar, PixelRange, PolarAngle, PolarView, Projection,
+    Provenance, Quiver, QuiverScale, ScalarImage, Scale, Series, SphericalView, Stairs, StairsData,
+    StepAt, Surface, Text, TickLabelText, TickLabels, TickMarks, Ticks, TileLayout, Title,
+    TitleAlign, TrackSize, Transaction, Value, Values, View3d,
 };
 
 type Result<T> = std::result::Result<T, ProtobufError>;
@@ -143,7 +143,7 @@ impl From<&Figure> for w::Figure {
         w::Figure {
             schema_version: figure.schema_version.clone(),
             id: Some(figure.id.0),
-            title: figure.title.as_ref().map(encode_text),
+            title: figure.title.as_ref().map(encode_title),
             size: Some(encode_figure_size(figure.size)),
             font_set: figure.font_set.to_wire(),
             font_size_pt: Some(figure.font_size_pt),
@@ -275,6 +275,21 @@ fn encode_text(text: &Text) -> w::Text {
     }
 }
 
+fn encode_title(title: &Title) -> w::Title {
+    w::Title {
+        visible: Some(title.visible),
+        text: Some(encode_text(&title.text)),
+        align: title.align.to_wire(),
+    }
+}
+
+fn encode_label(label: &Label) -> w::Label {
+    w::Label {
+        visible: Some(label.visible),
+        text: Some(encode_text(&label.text)),
+    }
+}
+
 fn encode_colour(colour: Colour) -> w::Colour {
     w::Colour {
         r: colour.r,
@@ -388,7 +403,7 @@ fn encode_grid_lines(grid: GridLines) -> w::GridLines {
 
 fn encode_axis(axis: &Axis) -> w::Axis {
     w::Axis {
-        label: axis.label.as_ref().map(encode_text),
+        label: axis.label.as_ref().map(encode_label),
         scale: axis.scale.to_wire(),
         limits: Some(encode_limits(axis.limits)),
         grid: Some(encode_grid_lines(axis.grid)),
@@ -503,8 +518,7 @@ impl Encode for Panel {
             cell: Some(encode_cell(self.cell)),
             align: self.align.to_wire(),
             content: Some(encode_panel_content(&self.content)),
-            title: self.title.as_ref().map(encode_text),
-            title_align: self.title_align.to_wire(),
+            title: self.title.as_ref().map(encode_title),
         }
     }
 }
@@ -608,14 +622,13 @@ impl Encode for Axes {
             id: Some(self.id.0),
             cell: Some(encode_cell(self.cell)),
             projection: Some(encode_projection(self.projection)),
-            title: self.title.as_ref().map(encode_text),
+            title: self.title.as_ref().map(encode_title),
             x: Some(encode_axis(&self.x)),
             y: Some(encode_axis(&self.y)),
             z: Some(encode_axis(&self.z)),
             r#box: Some(self.box_),
             legend: self.legend.as_ref().map(encode_legend),
             artists: self.artists.iter().map(Artist::encode).collect(),
-            title_align: self.title_align.to_wire(),
             aspect: Some(encode_aspect(self.aspect)),
             aspect_adjust: self.aspect_adjust.to_wire(),
             colourbar: self.colourbar.map(encode_inside_colourbar),
@@ -746,7 +759,7 @@ impl Encode for Series {
     fn encode(&self) -> w::Series {
         w::Series {
             id: Some(self.id.0),
-            label: self.label.as_ref().map(encode_text),
+            label: self.label.as_ref().map(encode_label),
             visible: Some(self.visible),
             x: Some(self.x.0),
             y: Some(self.y.0),
@@ -771,7 +784,7 @@ impl Encode for Contour {
     fn encode(&self) -> w::Contour {
         w::Contour {
             id: Some(self.id.0),
-            label: self.label.as_ref().map(encode_text),
+            label: self.label.as_ref().map(encode_label),
             visible: Some(self.visible),
             grid: Some(encode_grid(self.grid)),
             z: Some(self.z.0),
@@ -790,7 +803,7 @@ impl Encode for Quiver {
     fn encode(&self) -> w::Quiver {
         w::Quiver {
             id: Some(self.id.0),
-            label: self.label.as_ref().map(encode_text),
+            label: self.label.as_ref().map(encode_label),
             visible: Some(self.visible),
             x: Some(self.x.0),
             y: Some(self.y.0),
@@ -811,7 +824,7 @@ impl Encode for Surface {
     fn encode(&self) -> w::Surface {
         w::Surface {
             id: Some(self.id.0),
-            label: self.label.as_ref().map(encode_text),
+            label: self.label.as_ref().map(encode_label),
             visible: Some(self.visible),
             grid: Some(encode_grid(self.grid)),
             z: Some(self.z.0),
@@ -831,7 +844,7 @@ impl Encode for Image {
     fn encode(&self) -> w::Image {
         w::Image {
             id: Some(self.id.0),
-            label: self.label.as_ref().map(encode_text),
+            label: self.label.as_ref().map(encode_label),
             visible: Some(self.visible),
             pixels: Some(self.pixels.0),
             placement: Some(encode_image_placement(self.placement)),
@@ -846,7 +859,7 @@ impl Encode for ScalarImage {
     fn encode(&self) -> w::ScalarImage {
         w::ScalarImage {
             id: Some(self.id.0),
-            label: self.label.as_ref().map(encode_text),
+            label: self.label.as_ref().map(encode_label),
             visible: Some(self.visible),
             values: Some(self.values.0),
             colour_scale: self.colour_scale.map(|id| id.0),
@@ -863,7 +876,7 @@ impl Encode for Bar {
     fn encode(&self) -> w::Bar {
         w::Bar {
             id: Some(self.id.0),
-            label: self.label.as_ref().map(encode_text),
+            label: self.label.as_ref().map(encode_label),
             visible: Some(self.visible),
             orientation: self.orientation.to_wire(),
             positions: Some(self.positions.0),
@@ -973,7 +986,7 @@ impl Encode for Stairs {
     fn encode(&self) -> w::Stairs {
         w::Stairs {
             id: Some(self.id.0),
-            label: self.label.as_ref().map(encode_text),
+            label: self.label.as_ref().map(encode_label),
             visible: Some(self.visible),
             orientation: self.orientation.to_wire(),
             data: Some(encode_stairs_data(self.data)),
@@ -1010,7 +1023,7 @@ impl Encode for Cells {
     fn encode(&self) -> w::Cells {
         w::Cells {
             id: Some(self.id.0),
-            label: self.label.as_ref().map(encode_text),
+            label: self.label.as_ref().map(encode_label),
             visible: Some(self.visible),
             values: Some(self.values.0),
             columns: Some(encode_cell_edges(self.columns)),
@@ -1048,7 +1061,7 @@ impl Encode for ColourScale {
     fn encode(&self) -> w::ColourScale {
         w::ColourScale {
             id: Some(self.id.0),
-            title: self.title.as_ref().map(encode_text),
+            title: self.title.as_ref().map(encode_title),
             kind: Some(encode_colour_scale_kind(&self.kind)),
             non_finite: Some(encode_colour_scale_out_of_range(&self.non_finite)),
         }
@@ -1267,7 +1280,7 @@ fn decode_figure(wire: w::Figure) -> Result<Figure> {
     Ok(Figure {
         schema_version: wire.schema_version,
         id: node_id(wire.id, "")?,
-        title: wire.title.map(|t| decode_text(t, "title")).transpose()?,
+        title: decode_optional_title(wire.title, TitleAlign::Centre, "")?,
         size: wire.size.map_or(default.size, decode_figure_size),
         font_set: decode_enum(wire.font_set, Some(default.font_set), "", "font_set")?,
         font_size_pt: wire.font_size_pt.unwrap_or(default.font_size_pt),
@@ -1468,13 +1481,7 @@ impl Decode for Panel {
             id: node_id(wire.id, at)?,
             cell: wire.cell.map_or(Cell::default(), decode_cell),
             align: decode_enum(wire.align, Some(PanelLocation::default()), at, "align")?,
-            title: wire
-                .title
-                .map(|t| decode_text(t, &join(at, "title")))
-                .transpose()?,
-            // A panel title is aligned with the left edge of its content unless it says
-            // otherwise, unlike an axes title, which is centred.
-            title_align: decode_enum(wire.title_align, Some(TitleAlign::Left), at, "title_align")?,
+            title: decode_optional_title(wire.title, Panel::TITLE_ALIGN, at)?,
             content: decode_panel_content(wire.content, &join(at, "content"))?,
         })
     }
@@ -1663,8 +1670,37 @@ fn decode_text(wire: w::Text, at: &str) -> Result<Text> {
     })
 }
 
-fn decode_label(wire: Option<w::Text>, at: &str) -> Result<Option<Text>> {
-    wire.map(|t| decode_text(t, &join(at, "label"))).transpose()
+/// Decodes a title, whose unspecified alignment is `align`: the alignment of a new title
+/// of the node that holds it.
+fn decode_title(wire: w::Title, align: TitleAlign, at: &str) -> Result<Title> {
+    Ok(Title {
+        visible: wire.visible.unwrap_or(true),
+        text: decode_text(required(wire.text, at, "text")?, &join(at, "text"))?,
+        align: decode_enum(wire.align, Some(align), at, "align")?,
+    })
+}
+
+/// Decodes the optional title of the node at `at`.
+fn decode_optional_title(
+    wire: Option<w::Title>,
+    align: TitleAlign,
+    at: &str,
+) -> Result<Option<Title>> {
+    wire.map(|title| decode_title(title, align, &join(at, "title")))
+        .transpose()
+}
+
+fn decode_label(wire: w::Label, at: &str) -> Result<Label> {
+    Ok(Label {
+        visible: wire.visible.unwrap_or(true),
+        text: decode_text(required(wire.text, at, "text")?, &join(at, "text"))?,
+    })
+}
+
+/// Decodes the optional label of the artist or axis at `at`.
+fn decode_optional_label(wire: Option<w::Label>, at: &str) -> Result<Option<Label>> {
+    wire.map(|label| decode_label(label, &join(at, "label")))
+        .transpose()
 }
 
 fn decode_colour(wire: w::Colour) -> Colour {
@@ -1826,10 +1862,7 @@ fn decode_axis(wire: Option<w::Axis>, at: &str) -> Result<Axis> {
     let default = Axis::default();
     let wire = wire.unwrap_or_default();
     Ok(Axis {
-        label: wire
-            .label
-            .map(|t| decode_text(t, &join(at, "label")))
-            .transpose()?,
+        label: decode_optional_label(wire.label, at)?,
         scale: decode_enum(wire.scale, Some(default.scale), at, "scale")?,
         limits: decode_limits(wire.limits, default.limits, &join(at, "limits"))?,
         reverse: wire.reverse.unwrap_or(default.reverse),
@@ -1933,16 +1966,7 @@ impl Decode for Axes {
                 default.projection,
                 &join(at, "projection"),
             )?,
-            title: wire
-                .title
-                .map(|t| decode_text(t, &join(at, "title")))
-                .transpose()?,
-            title_align: decode_enum(
-                wire.title_align,
-                Some(default.title_align),
-                at,
-                "title_align",
-            )?,
+            title: decode_optional_title(wire.title, TitleAlign::Centre, at)?,
             aspect: decode_aspect(wire.aspect, &join(at, "aspect"))?,
             aspect_adjust: decode_enum(
                 wire.aspect_adjust,
@@ -1971,7 +1995,7 @@ impl Decode for Series {
         let default = Series::default();
         Ok(Series {
             id: node_id(wire.id, at)?,
-            label: decode_label(wire.label, at)?,
+            label: decode_optional_label(wire.label, at)?,
             visible: wire.visible.unwrap_or(default.visible),
             x: reference(wire.x, at, "x")?,
             y: reference(wire.y, at, "y")?,
@@ -2062,7 +2086,7 @@ impl Decode for Contour {
         let placement = decode_contour_placement(wire.placement);
         Ok(Contour {
             id: node_id(wire.id, at)?,
-            label: decode_label(wire.label, at)?,
+            label: decode_optional_label(wire.label, at)?,
             visible: wire.visible.unwrap_or(default.visible),
             grid: decode_grid(wire.grid, &join(at, "grid"))?,
             z: reference(wire.z, at, "z")?,
@@ -2083,7 +2107,7 @@ impl Decode for Quiver {
         let scale = decode_quiver_scale(wire.scale, &join(at, "scale"))?;
         Ok(Quiver {
             id: node_id(wire.id, at)?,
-            label: decode_label(wire.label, at)?,
+            label: decode_optional_label(wire.label, at)?,
             visible: wire.visible.unwrap_or(default.visible),
             x: reference(wire.x, at, "x")?,
             y: reference(wire.y, at, "y")?,
@@ -2105,7 +2129,7 @@ impl Decode for Surface {
         let default = Surface::default();
         Ok(Surface {
             id: node_id(wire.id, at)?,
-            label: decode_label(wire.label, at)?,
+            label: decode_optional_label(wire.label, at)?,
             visible: wire.visible.unwrap_or(default.visible),
             grid: decode_grid(wire.grid, &join(at, "grid"))?,
             z: reference(wire.z, at, "z")?,
@@ -2179,7 +2203,7 @@ impl Decode for Image {
         let default = Image::default();
         Ok(Image {
             id: node_id(wire.id, at)?,
-            label: decode_label(wire.label, at)?,
+            label: decode_optional_label(wire.label, at)?,
             visible: wire.visible.unwrap_or(default.visible),
             pixels: reference(wire.pixels, at, "pixels")?,
             placement: decode_image_placement(wire.placement, &join(at, "placement"))?,
@@ -2195,7 +2219,7 @@ impl Decode for ScalarImage {
         let default = ScalarImage::default();
         Ok(ScalarImage {
             id: node_id(wire.id, at)?,
-            label: decode_label(wire.label, at)?,
+            label: decode_optional_label(wire.label, at)?,
             visible: wire.visible.unwrap_or(default.visible),
             values: reference(wire.values, at, "values")?,
             colour_scale: wire.colour_scale.map(NodeId),
@@ -2213,7 +2237,7 @@ impl Decode for Bar {
         let default = Bar::default();
         Ok(Bar {
             id: node_id(wire.id, at)?,
-            label: decode_label(wire.label, at)?,
+            label: decode_optional_label(wire.label, at)?,
             visible: wire.visible.unwrap_or(default.visible),
             orientation: decode_enum(
                 wire.orientation,
@@ -2362,7 +2386,7 @@ impl Decode for Stairs {
         let default = Stairs::default();
         Ok(Stairs {
             id: node_id(wire.id, at)?,
-            label: decode_label(wire.label, at)?,
+            label: decode_optional_label(wire.label, at)?,
             visible: wire.visible.unwrap_or(default.visible),
             orientation: decode_enum(
                 wire.orientation,
@@ -2414,7 +2438,7 @@ impl Decode for Cells {
         let default = Cells::default();
         Ok(Cells {
             id: node_id(wire.id, at)?,
-            label: decode_label(wire.label, at)?,
+            label: decode_optional_label(wire.label, at)?,
             visible: wire.visible.unwrap_or(default.visible),
             values: reference(wire.values, at, "values")?,
             columns: decode_cell_edges(wire.columns, default.columns, &join(at, "columns"))?,
@@ -2464,10 +2488,7 @@ impl Decode for ColourScale {
         let default = ColourScale::default();
         Ok(ColourScale {
             id: node_id(wire.id, at)?,
-            title: wire
-                .title
-                .map(|title| decode_text(title, &join(at, "title")))
-                .transpose()?,
+            title: decode_optional_title(wire.title, TitleAlign::Centre, at)?,
             kind: decode_colour_scale_kind(wire.kind, &join(at, "kind"))?,
             non_finite: decode_colour_scale_out_of_range(
                 wire.non_finite,
@@ -2748,6 +2769,12 @@ fn encode_value(value: &Value) -> w::Value {
         }),
         Value::Text(v) => w::ValueKind::Text(w::ValueText {
             value: Some(encode_text(v)),
+        }),
+        Value::Title(v) => w::ValueKind::Title(w::ValueTitle {
+            value: Some(encode_title(v)),
+        }),
+        Value::Label(v) => w::ValueKind::Label(w::ValueLabel {
+            value: Some(encode_label(v)),
         }),
         Value::Interpreter(v) => {
             w::ValueKind::Interpreter(w::ValueInterpreter { value: v.to_wire() })
@@ -3117,6 +3144,14 @@ fn decode_value(wire: w::Value, at: &str) -> Result<Value> {
         w::ValueKind::Text(v) => {
             let (text, at) = value_message(v.value, at, "text_value")?;
             Value::Text(decode_text(text, &at)?)
+        }
+        w::ValueKind::Title(v) => {
+            let (title, at) = value_message(v.value, at, "title_value")?;
+            Value::Title(decode_title(title, TitleAlign::default(), &at)?)
+        }
+        w::ValueKind::Label(v) => {
+            let (label, at) = value_message(v.value, at, "label_value")?;
+            Value::Label(decode_label(label, &at)?)
         }
         w::ValueKind::Interpreter(v) => Value::Interpreter(decode_enum(
             v.value,

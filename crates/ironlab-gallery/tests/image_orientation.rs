@@ -281,7 +281,7 @@ fn every_tile_has_a_title_of_its_own() {
         .map(|a| {
             a.title
                 .as_ref()
-                .map_or_else(String::new, |t| t.content.trim().to_owned())
+                .map_or_else(String::new, |t| t.text.content.trim().to_owned())
         })
         .collect();
     for (col, title) in titles.iter().enumerate() {

@@ -20,7 +20,7 @@
 #![cfg(target_arch = "wasm32")]
 
 use ironlab_canvas::files::Format;
-use ironlab_ir::{Axes, Axis, Figure, Limits, NodeId, Text};
+use ironlab_ir::{Axes, Axis, Figure, Limits, NodeId, Text, Title};
 use ironlab_text::TextEngine;
 use ironlab_web::{FigureHandle, Session};
 use js_sys::Uint8Array;
@@ -213,7 +213,7 @@ fn nested_fractions(depth: usize) -> String {
 fn titled_figure(title: &str) -> Figure {
     Figure {
         id: NodeId(1),
-        title: Some(Text::new(title)),
+        title: Some(Title::new(Text::new(title))),
         axes: vec![Axes {
             id: NodeId(2),
             x: Axis {
@@ -884,7 +884,6 @@ fn figure_with_colourbar() -> Figure {
             },
             align: PanelLocation::Centre,
             title: None,
-            title_align: ironlab_ir::TitleAlign::Left,
             content: PanelContent::Colourbar(PanelColourbar {
                 colour_scale: NodeId(10),
                 orientation: ColourbarOrientation::Vertical,

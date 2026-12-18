@@ -13,7 +13,7 @@ use crate::artist::{
 use crate::axes::{
     AngleUnits, Aspect, AspectAdjust, Axis, AxisLine, AxisSide, ColourmapName, GridLines,
     InsideColourbar, InsideColourbarSide, Limits, PolarAngle, PolarView, Projection, Scale,
-    SphericalView, TickLabelText, TickLabels, TickMarks, Ticks, TitleAlign, View3d,
+    SphericalView, TickLabelText, TickLabels, TickMarks, Ticks, View3d,
 };
 use crate::colour_scale::{
     CategoricalColourScale, ColourScaleKind, ColourScaleLevels, ColourScaleNorm,
@@ -32,7 +32,7 @@ use crate::panel::{
     ColourbarOrientation, ColourbarTitlePlacement, PanelColourbar, PanelContent, PanelLocation,
 };
 use crate::style::{Colour, ColourSpec, DashStyle, FillStyle, LineStyle, MarkerShape, MarkerStyle};
-use crate::text::{Interpreter, Text};
+use crate::text::{Interpreter, Label, Text, Title, TitleAlign};
 
 /// The value of a property, as set by [`Edit::Set`](crate::Edit::Set) and returned by
 /// [`Figure::get`](crate::Figure::get).
@@ -73,8 +73,12 @@ pub enum Value {
     Doubles(Vec<f64>),
     /// A list of strings: the tags of a figure.
     Strings(Vec<String>),
-    /// A text, such as a title.
+    /// A text, such as the text of a title.
     Text(Text),
+    /// A title of a figure, an axes, a panel or a colour scale.
+    Title(Title),
+    /// A label of an axis or an artist.
+    Label(Label),
     /// A list of texts: the explicit labels of the ticks of an axis.
     Texts(Vec<Text>),
     /// How the source of a text is interpreted.
@@ -265,6 +269,10 @@ pub enum ValueType {
     Strings,
     /// See [`Value::Text`].
     Text,
+    /// See [`Value::Title`].
+    Title,
+    /// See [`Value::Label`].
+    Label,
     /// See [`Value::Texts`].
     Texts,
     /// See [`Value::Interpreter`].
@@ -450,6 +458,8 @@ impl Value {
             Value::Doubles(_) => ValueType::Doubles,
             Value::Strings(_) => ValueType::Strings,
             Value::Text(_) => ValueType::Text,
+            Value::Title(_) => ValueType::Title,
+            Value::Label(_) => ValueType::Label,
             Value::Texts(_) => ValueType::Texts,
             Value::Interpreter(_) => ValueType::Interpreter,
             Value::FigureSize(_) => ValueType::FigureSize,

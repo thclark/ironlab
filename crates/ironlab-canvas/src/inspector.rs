@@ -138,7 +138,7 @@ pub fn tree_rows(figure: &Figure) -> Vec<TreeRow> {
     let mut rows = vec![row(
         figure.id,
         NodeKind::Figure,
-        row_label(NodeKind::Figure, text_label(figure.title.as_ref())),
+        row_label(NodeKind::Figure, title_label(figure.title.as_ref())),
         0,
     )];
     if !figure.data.is_empty() {
@@ -152,7 +152,7 @@ pub fn tree_rows(figure: &Figure) -> Vec<TreeRow> {
         rows.push(group(NodeKind::ColourScale, "Colour scales"));
     }
     for scale in &figure.colour_scales {
-        let name = text_label(scale.title.as_ref()).unwrap_or_else(|| {
+        let name = title_label(scale.title.as_ref()).unwrap_or_else(|| {
             match scale.kind {
                 ColourScaleKind::Continuous(_) => "continuous",
                 ColourScaleKind::Discrete(_) => "discrete",
@@ -165,7 +165,7 @@ pub fn tree_rows(figure: &Figure) -> Vec<TreeRow> {
         rows.push(row(scale.id, NodeKind::ColourScale, name, 2));
     }
     for axes in &figure.axes {
-        let name = text_label(axes.title.as_ref()).unwrap_or_else(|| cell_label(axes.cell));
+        let name = title_label(axes.title.as_ref()).unwrap_or_else(|| cell_label(axes.cell));
         rows.push(row(
             axes.id,
             NodeKind::Axes,
@@ -179,7 +179,7 @@ pub fn tree_rows(figure: &Figure) -> Vec<TreeRow> {
                 ..row(
                     artist.id(),
                     kind,
-                    row_label(kind, text_label(artist.label())),
+                    row_label(kind, text_label(artist.label_text())),
                     2,
                 )
             });
@@ -231,6 +231,12 @@ fn text_label(text: Option<&ironlab_ir::Text>) -> Option<String> {
     (!content.is_empty()).then(|| content.to_owned())
 }
 
+/// The text of a title as [`text_label`] gives it. A hidden title names its node as a
+/// visible one does, because the name of a node does not depend on what is drawn.
+fn title_label(title: Option<&ironlab_ir::Title>) -> Option<String> {
+    text_label(title.map(|title| &title.text))
+}
+
 /// The name of a data array: its name, or its shape when it has none or its name is
 /// blank.
 fn data_array_name(data: &DataArray) -> String {
@@ -246,7 +252,7 @@ fn data_array_name(data: &DataArray) -> String {
 /// The name of a panel: its title, or the kind of its content when it has no title or a
 /// blank one, followed in brackets by its cell.
 fn panel_label(panel: &Panel) -> String {
-    let name = text_label(panel.title.as_ref()).unwrap_or_else(|| {
+    let name = title_label(panel.title.as_ref()).unwrap_or_else(|| {
         match panel.content {
             PanelContent::Legend(_) => "Legend panel",
             PanelContent::Colourbar(_) => "Colourbar panel",
@@ -721,6 +727,8 @@ pub fn is_composite(value_type: ValueType) -> bool {
         | ValueType::PanelLegend
         | ValueType::PanelColourbar
         | ValueType::InsideColourbar
+        | ValueType::Title
+        | ValueType::Label
         | ValueType::AxisLine
         | ValueType::TickMarks
         | ValueType::TickLabels
@@ -918,6 +926,8 @@ fn editor_for(
         | ValueType::PanelLegend
         | ValueType::PanelColourbar
         | ValueType::InsideColourbar
+        | ValueType::Title
+        | ValueType::Label
         | ValueType::AxisLine
         | ValueType::TickMarks
         | ValueType::TickLabels

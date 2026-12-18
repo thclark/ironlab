@@ -87,7 +87,7 @@ use ironlab_ir::{
     ContinuousColourScale, Dimension, DiscreteColourScale, Figure, ImagePlacement,
     IndexedColourScale, InsideColourbar, InsideColourbarSide, LegendEntries, LegendItem, Limits,
     NdArray, NodeId, Panel, PanelColourbar, PanelContent, PanelLegend, PanelLocation, PixelRange,
-    ScalarImage, Text, TickLabelText, TickLabels, Ticks, TileLayout, TrackSize, Value,
+    ScalarImage, Text, TickLabelText, TickLabels, Ticks, TileLayout, Title, TrackSize, Value,
 };
 use ironlab_scene::display::{Point, Rect};
 use ironlab_scene::hit::{
@@ -197,7 +197,7 @@ fn scales() -> Vec<ColourScale> {
             }),
         ),
         ColourScale {
-            title: Some(Text::plain("Pressure")),
+            title: Some(Title::new(Text::plain("Pressure"))),
             ..scale(
                 TITLED,
                 continuous(manual(0.0, 10.0), ColourScaleNorm::Linear),
@@ -248,7 +248,6 @@ fn figure() -> Figure {
                 },
                 align: PanelLocation::Centre,
                 title: None,
-                title_align: ironlab_ir::TitleAlign::Left,
                 content: PanelContent::Colourbar(PanelColourbar {
                     colour_scale: AUTO,
                     orientation: ColourbarOrientation::Vertical,
@@ -263,7 +262,6 @@ fn figure() -> Figure {
                 },
                 align: PanelLocation::Centre,
                 title: None,
-                title_align: ironlab_ir::TitleAlign::Left,
                 content: PanelContent::Legend(PanelLegend {
                     entries: LegendEntries::Explicit(vec![LegendItem::colour_scale(BANDS)]),
                     ..PanelLegend::default()

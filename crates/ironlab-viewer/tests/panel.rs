@@ -17,7 +17,7 @@ use ironlab_canvas::inspector::{
 use ironlab_canvas::{FigureState, Origin};
 use ironlab_ir::{
     Choice, ColourScaleKind, Colourmap, ColourmapName, ContinuousColourScale, Dimension, Figure,
-    NodeId, NodeKind, Parameter, Projection, Value, View3d,
+    Label, NodeId, NodeKind, Parameter, Projection, Title, Value, View3d,
 };
 use ironlab_scene::display::{Point, Rect};
 use ironlab_scene::hit::{HitMap, LegendHit, LegendOwner};
@@ -154,7 +154,7 @@ fn colour_scales_are_gathered_in_a_group_and_named_by_their_title_or_their_kind(
     figure.colour_scales.extend([
         ColourScale {
             id: NodeId(20),
-            title: Some(Text::new(r"$T$ (K)")),
+            title: Some(Title::new(r"$T$ (K)")),
             ..ColourScale::default()
         },
         ColourScale {
@@ -165,7 +165,7 @@ fn colour_scales_are_gathered_in_a_group_and_named_by_their_title_or_their_kind(
         ColourScale {
             id: NodeId(22),
             kind: ColourScaleKind::Indexed(IndexedColourScale::default()),
-            title: Some(Text::plain("  ")),
+            title: Some(Title::new(Text::plain("  "))),
             ..ColourScale::default()
         },
         ColourScale {
@@ -225,16 +225,16 @@ fn every_row_names_its_kind_first_and_its_own_name_in_brackets() {
 
     let titled = Axes {
         id: NodeId(2),
-        title: Some(Text::plain("Speed")),
+        title: Some(Title::new(Text::plain("Speed"))),
         artists: vec![
             Artist::Series(Series {
                 id: NodeId(3),
-                label: Some(Text::new(r"$\sin \omega t$")),
+                label: Some(Label::new(r"$\sin \omega t$")),
                 ..Series::default()
             }),
             Artist::Series(Series {
                 id: NodeId(4),
-                label: Some(Text::plain("Samples")),
+                label: Some(Label::new(Text::plain("Samples"))),
                 ..markers()
             }),
             Artist::Contour(Contour {
@@ -243,7 +243,7 @@ fn every_row_names_its_kind_first_and_its_own_name_in_brackets() {
             }),
             Artist::Quiver(Quiver {
                 id: NodeId(6),
-                label: Some(Text::plain("Wind")),
+                label: Some(Label::new(Text::plain("Wind"))),
                 ..Quiver::default()
             }),
             Artist::Surface(Surface {
@@ -256,7 +256,7 @@ fn every_row_names_its_kind_first_and_its_own_name_in_brackets() {
             }),
             Artist::ScalarImage(ScalarImage {
                 id: NodeId(9),
-                label: Some(Text::plain("Classes")),
+                label: Some(Label::new(Text::plain("Classes"))),
                 ..ScalarImage::default()
             }),
             Artist::ScalarImage(ScalarImage {
@@ -277,7 +277,7 @@ fn every_row_names_its_kind_first_and_its_own_name_in_brackets() {
     };
     let mut figure = Figure {
         id: NodeId(1),
-        title: Some(Text::plain("A damped oscillator")),
+        title: Some(Title::new(Text::plain("A damped oscillator"))),
         axes: vec![titled, untitled],
         ..Figure::new()
     };
@@ -340,7 +340,6 @@ fn data_arrays_and_panels_are_gathered_in_groups_and_named_by_what_tells_them_ap
         cell,
         align: PanelLocation::Centre,
         title: None,
-        title_align: ironlab_ir::TitleAlign::Left,
         content: PanelContent::Legend(PanelLegend::default()),
     };
     let figure = Figure {
@@ -458,8 +457,7 @@ fn a_titled_panel_is_named_by_its_title_and_its_cell() {
                 ..Cell::default()
             },
             align: PanelLocation::Centre,
-            title,
-            title_align: TitleAlign::Left,
+            title: title.map(|text| Title::new(text).with_align(TitleAlign::Left)),
             content,
         });
     }
@@ -488,6 +486,72 @@ fn a_titled_panel_is_named_by_its_title_and_its_cell() {
     );
 }
 
+// Why: an author hides a title or a label to keep it off the page, not to lose the name of
+// the node: a user who hid the label of a line must still find that line in the tree by the
+// text, and hide or show it again. So the tree names every node by its title or label
+// whether or not that is drawn, and hiding one renames nothing.
+#[test]
+fn a_node_is_named_by_its_title_or_label_whether_or_not_that_is_drawn() {
+    use ironlab_ir::{Cell, ColourScale, Label, Panel, PanelContent, PanelLegend, PanelLocation};
+
+    let mut figure = figure_with_artists();
+    figure.colour_scales.push(ColourScale {
+        id: NodeId(20),
+        ..ColourScale::default()
+    });
+    figure.panels.push(Panel {
+        id: NodeId(900),
+        cell: Cell::default(),
+        align: PanelLocation::Centre,
+        title: None,
+        content: PanelContent::Legend(PanelLegend::default()),
+    });
+    let mut state = FigureState::new(figure);
+    let named = |kind: NodeKind| match kind {
+        NodeKind::DataArray => None,
+        NodeKind::Figure | NodeKind::Axes | NodeKind::Panel | NodeKind::ColourScale => {
+            Some("title")
+        }
+        _ => Some("label"),
+    };
+    let nodes: Vec<(NodeId, &str)> = tree_rows(state.figure())
+        .into_iter()
+        .filter_map(|row| Some((row.node?, named(row.kind)?)))
+        .collect();
+    for &(node, property) in &nodes {
+        let text = ironlab_ir::Text::plain(format!("Name {}", node.0));
+        let value = if property == "title" {
+            Value::Title(Title::new(text))
+        } else {
+            Value::Label(Label::new(text))
+        };
+        assert!(state.try_record(&set(node.0, property, value)), "{node}");
+    }
+    let shown = tree_rows(state.figure());
+    for &(node, _) in &nodes {
+        let row = shown.iter().find(|row| row.node == Some(node)).unwrap();
+        assert!(
+            row.label.contains(&format!("Name {}", node.0)),
+            "{node} is named by its text: {:?}",
+            row.label
+        );
+    }
+    for &(node, property) in &nodes {
+        let at = format!("{property}.visible");
+        assert!(
+            state.try_record(&set(node.0, &at, Value::Bool(false))),
+            "{node}"
+        );
+    }
+    let hidden = tree_rows(state.figure());
+    let names = |rows: &[ironlab_canvas::inspector::TreeRow]| -> Vec<(Option<NodeId>, String)> {
+        rows.iter()
+            .map(|row| (row.node, row.label.clone()))
+            .collect()
+    };
+    assert_eq!(names(&hidden), names(&shown));
+}
+
 // Why: a panel's title and its alignment, a bar's length and where a scale's title is drawn
 // beside a bar change how the figure looks, not what it holds or how it is arranged, so the
 // inspector offers them for editing like an axes title: the panel title as an optional text,
@@ -497,7 +561,7 @@ fn a_titled_panel_is_named_by_its_title_and_its_cell() {
 fn the_layout_of_panels_and_colourbars_is_edited_in_the_inspector() {
     use ironlab_ir::{
         Cell, ColourbarTitlePlacement, InsideColourbar, Panel, PanelColourbar, PanelContent,
-        PanelLegend, PanelLocation, Text, TitleAlign,
+        PanelLegend, PanelLocation, Text,
     };
 
     let mut figure = figure_with_artists();
@@ -517,7 +581,6 @@ fn the_layout_of_panels_and_colourbars_is_edited_in_the_inspector() {
             cell: Cell::default(),
             align: PanelLocation::Centre,
             title: None,
-            title_align: TitleAlign::Left,
             content,
         });
     }
@@ -536,11 +599,17 @@ fn the_layout_of_panels_and_colourbars_is_edited_in_the_inspector() {
             title.editor
         );
         assert!(title.optional, "a panel need not have a title");
-        assert_eq!(
-            offered(&groups, "title_align", ""),
-            ["Centre", "Left", "Right"]
-        );
     }
+    // The alignment belongs to the title, so it is offered once the panel has one.
+    assert!(state.try_record(&set(
+        key.0,
+        "title",
+        Value::Title(Title::new(Text::plain("Key")).with_align(Panel::TITLE_ALIGN))
+    )));
+    assert_eq!(
+        offered(&groups_of(&state, key), "title", "align"),
+        ["Centre", "Left", "Right"]
+    );
     let groups = groups_of(&state, bar);
     let length = row(&groups, "content", "colourbar.length");
     assert!(
@@ -562,14 +631,18 @@ fn the_layout_of_panels_and_colourbars_is_edited_in_the_inspector() {
         2
     );
 
-    assert!(state.try_record(&set(bar.0, "title", Value::Text(Text::plain("Speed")))));
+    assert!(state.try_record(&set(
+        bar.0,
+        "title",
+        Value::Title(Title::new(Text::plain("Speed")))
+    )));
     assert!(state.try_record(&set(
         bar.0,
         "content.colourbar.title_placement",
         Value::ColourbarTitlePlacement(ColourbarTitlePlacement::Above)
     )));
     let panel = state.figure().panel(bar).expect("the bar's panel");
-    assert_eq!(panel.title, Some(Text::plain("Speed")));
+    assert_eq!(panel.title, Some(Title::new(Text::plain("Speed"))));
     assert!(matches!(
         panel.content,
         PanelContent::Colourbar(PanelColourbar {
@@ -733,6 +806,12 @@ fn the_z_axis_is_shown_only_while_the_axes_is_three_dimensional() {
 fn the_aspect_and_the_title_alignment_are_offered_on_every_axes() {
     let mut state = state_with_artists();
     for node in [FLAT, SOLID] {
+        // The alignment belongs to the title, so it is offered on an axes that has one.
+        assert!(state.try_record(&set(
+            node.0,
+            "title",
+            Value::Title(Title::new(ironlab_ir::Text::plain("Section")))
+        )));
         let groups = groups_of(&state, node);
         assert_eq!(
             offered(&groups, "aspect", ""),
@@ -743,7 +822,7 @@ fn the_aspect_and_the_title_alignment_are_offered_on_every_axes() {
             ["Shape the box", "Widen the limits"]
         );
         assert_eq!(
-            offered(&groups, "title_align", ""),
+            offered(&groups, "title", "align"),
             ["Centre", "Left", "Right"]
         );
         assert!(choice(&groups, "aspect", "", "Equal").unavailable.is_none());
@@ -1538,7 +1617,7 @@ fn typing_into_a_text_field_is_one_undo_step_that_closes_when_the_field_is_left(
             .expect("the axes is in the figure")
             .title
             .clone()
-            .map(|text| text.content)
+            .map(|title| title.text.content)
     };
     assert_eq!(
         title(&harness.state().figure),
@@ -2384,7 +2463,6 @@ fn the_inspector_is_ordered_by_the_names_it_shows() {
             "legend",
             "projection",
             "title",
-            "title_align",
             "x",
             "y",
             "z"
@@ -2601,11 +2679,11 @@ fn change_every_node_but(state: &mut FigureState, spared: NodeId) -> usize {
         if node == spared || row.kind == NodeKind::Figure {
             continue;
         }
-        let name = Value::Text(ironlab_ir::Text::plain(format!("Renamed {}", node.0)));
-        let property = if row.kind == NodeKind::Axes {
-            "title"
+        let text = ironlab_ir::Text::plain(format!("Renamed {}", node.0));
+        let (property, name) = if row.kind == NodeKind::Axes {
+            ("title", Value::Title(Title::new(text)))
         } else {
-            "label"
+            ("label", Value::Label(Label::new(text)))
         };
         assert!(
             state.try_record(&set(node.0, property, name)),

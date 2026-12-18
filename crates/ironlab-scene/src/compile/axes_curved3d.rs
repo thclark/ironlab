@@ -644,7 +644,7 @@ pub(super) fn emit(
     if let Some(title) = &input.decor.title {
         let plot = input.plot;
         let origin = Point::new(
-            super::axes2d::title_left(axes.title_align, plot, title.width()),
+            super::axes2d::title_left(input.decor.title_align, plot, title.width()),
             plot.y - 0.5 * ctx.font_size - title.depth(),
         );
         title.draw_on_page(ctx, origin, INK, axes.id, out);

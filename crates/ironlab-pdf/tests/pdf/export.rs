@@ -5,8 +5,8 @@
 
 use ironlab_ir::{
     Artist, Axes, Axis, Colour, ColourScale, ColourSpec, DataArray, Figure, FigureSize, FillStyle,
-    Grid, Image, ImagePlacement, Limits, LineStyle, NdArray, NodeId, PixelRange, Provenance, Scale,
-    Series, Surface, Text,
+    Grid, Image, ImagePlacement, Label, Limits, LineStyle, NdArray, NodeId, PixelRange, Provenance,
+    Scale, Series, Surface, Title,
 };
 use ironlab_pdf::{PdfError, PdfOptions, export_pdf, write_pdf};
 
@@ -24,7 +24,7 @@ fn damped_oscillation() -> Figure {
         width_mm: WIDTH_MM,
         height_mm: HEIGHT_MM,
     };
-    figure.title = Some(Text::new("Damped oscillation"));
+    figure.title = Some(Title::new("Damped oscillation"));
     let t: Vec<f64> = (0..200).map(|i| f64::from(i) * 0.05).collect();
     let y: Vec<f64> = t
         .iter()
@@ -37,7 +37,7 @@ fn damped_oscillation() -> Figure {
     figure.axes.push(Axes {
         id: axes_id,
         x: Axis {
-            label: Some(Text::new("Time (s)")),
+            label: Some(Label::new("Time (s)")),
             ..Axis::default()
         },
         artists: vec![Artist::Series(Series {
@@ -186,7 +186,7 @@ fn figure_options_take_the_title_source_and_record_provenance() {
     // text, so that a figure whose rendering changes between releases can be traced; values must come from the figure,
     // not from defaults compiled into the exporter.
     let mut figure = Figure::new();
-    figure.title = Some(Text::new("Decay of $\\alpha$ particles"));
+    figure.title = Some(Title::new("Decay of $\\alpha$ particles"));
     figure.provenance = distinctive_provenance();
 
     let options = PdfOptions::for_figure(&figure);
