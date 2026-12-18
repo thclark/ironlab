@@ -58,6 +58,15 @@ jobs:
         run: cargo test --workspace
         env:
           IRONLAB_REQUIRE_GPU: "1"
+          # mesa-vulkan-drivers also installs the drivers of hardware the runner lacks. The Vulkan loader of Ubuntu
+          # 26.04 (libvulkan1 1.4.341) unloads every driver that reports no physical device each time an instance
+          # enumerates its devices, without holding the lock under which it searches the drivers of every instance
+          # to name an object for the debug utilities, which wgpu enables in a debug build. The offscreen tests each
+          # create a device on parallel threads, so one test's enumeration frees what another test's search is
+          # reading and the process dies with SIGSEGV (issue #197). Restricting the loader to lavapipe leaves it
+          # nothing to unload; the restriction can go once the image ships a loader that searches under its global
+          # lock.
+          VK_LOADER_DRIVERS_SELECT: "*lvp*"
       - name: Test (macOS)
         if: runner.os == 'macOS'
         run: cargo test --workspace
