@@ -163,9 +163,9 @@ pub enum IssueKind {
     /// listed where it stands.
     DuplicateLegendItem,
     /// An item of an explicit list of legend entries names an artist that has no label,
-    /// so the item shows its sample without a label. This is a warning, not an error,
-    /// because the legend can still be drawn and a label can be given later, in code or
-    /// in the viewer.
+    /// or whose label is hidden, so the item shows its sample without a label. This is a
+    /// warning, not an error, because the legend can still be drawn and a label can be
+    /// given or shown later, in code or in the viewer.
     UnnamedLegendItem,
     /// A legend, inside a plot area or in a panel, has a fixed number of columns of
     /// zero.
@@ -225,8 +225,9 @@ pub enum IssueKind {
     /// before its data arrives, or streamed from nothing, passes through these states. It
     /// is reported only when the artist's references and shapes are otherwise valid, so
     /// that an artist reported for an error is not reported twice. It is also reported
-    /// against a panel holding a legend that has no entries to list, because no axes
-    /// names it in its legend or no axes that names it has an artist with a label.
+    /// against a visible panel holding a legend that has no entries to list, because no
+    /// axes names it in its legend or no axes that names it has an artist with a label; a
+    /// hidden panel is not reported, because its author has chosen that it draws nothing.
     NothingToDraw,
     /// A figure parameter has an empty name, or is a number that is not finite (which
     /// JSON cannot represent).
@@ -543,7 +544,11 @@ impl Check for Panel {
             PanelContent::Legend(legend) => {
                 validator.check_legend_entry_layout(self.id, legend.layout);
                 validator.check_legend_items(self.id, None, &legend.entries);
-                validator.check_panel_has_entries(self.id, &legend.entries);
+                // A panel that its author has hidden draws nothing by choice, so it is
+                // not warned of as a panel with nothing to draw.
+                if self.visible {
+                    validator.check_panel_has_entries(self.id, &legend.entries);
+                }
             }
             PanelContent::Colourbar(colourbar) => {
                 validator.check_colour_scale_reference(self.id, Some(colourbar.colour_scale), None);
@@ -950,8 +955,8 @@ impl<'a> Validator<'a> {
                     Some(legend),
                     IssueKind::UnnamedLegendItem,
                     format!(
-                        "legend item {index} names {artist}, which has no label, so the item \
-                         has no label"
+                        "legend item {index} names {artist}, which has no visible label, so \
+                         the item has no label"
                     ),
                 ),
                 Some(_) => {}
@@ -1779,8 +1784,9 @@ impl<'a> Validator<'a> {
         }
     }
 
-    /// Warns of a panel holding a legend that has no entries to list, because no axes
-    /// names it or no axes that names it has an artist with a label.
+    /// Warns of a visible panel holding a legend that has no entries to list, because no
+    /// axes names it or no axes that names it has an artist with a label. A hidden panel
+    /// is not checked, because its author has chosen that it draws nothing.
     fn check_panel_has_entries(&mut self, panel: NodeId, entries: &LegendEntries) {
         if let LegendEntries::Explicit(items) = entries {
             if items.is_empty() {

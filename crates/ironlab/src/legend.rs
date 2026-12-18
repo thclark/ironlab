@@ -63,11 +63,28 @@ impl PanelMut<'_> {
     /// fig.panel(0, 1).align(PanelLocation::NorthWest);
     /// ```
     pub fn align(&mut self, location: PanelLocation) -> &mut Self {
-        self.panel().align = location;
+        self.panel().location = location;
         self
     }
 
-    /// Sets the heading drawn at the top of the panel's content. In a boxed legend the
+    /// Shows or hides the panel, keeping its title and its content. A hidden panel draws
+    /// nothing and keeps its cells: a row or column sized by weight keeps its size, and a
+    /// row or column that fits its content takes no room for the panel. Axes that list
+    /// their entries in a hidden panel still do so, so they are listed nowhere until the
+    /// panel is shown again.
+    ///
+    /// ```
+    /// use ironlab::prelude::*;
+    ///
+    /// let mut fig = Figure::new().tiles(1, 2);
+    /// fig.panel(0, 1).visible(false);
+    /// ```
+    pub fn visible(&mut self, visible: bool) -> &mut Self {
+        self.panel().visible = visible;
+        self
+    }
+
+    /// Sets the heading drawn at the top of the panel's content. In a framed legend the
     /// heading lies inside the border, above the entries; above a vertical colourbar that
     /// spans plots it lies in the margin above them, as an axes title does. The title is the
     /// panel's, so it stays when the content changes between a legend and a colourbar, and
@@ -214,8 +231,8 @@ impl PanelLegendMut<'_> {
     }
 
     /// Sets whether the area of the panel is outlined by a border, which is the default.
-    /// The border is drawn as the box of an axes is drawn, and continues the edges of the
-    /// boxes of the axes in the panel's rows and columns, because the area of the panel is
+    /// The border is drawn as the frame of an axes is drawn, and continues the edges of the
+    /// frames of the axes in the panel's rows and columns, because the area of the panel is
     /// aligned with their plot areas.
     ///
     /// ```
@@ -225,7 +242,7 @@ impl PanelLegendMut<'_> {
     /// fig.panel(0, 1).legend().boxed(false);
     /// ```
     pub fn boxed(&mut self, on: bool) -> &mut Self {
-        self.panel().boxed = on;
+        self.panel().frame.visible = on;
         self
     }
 

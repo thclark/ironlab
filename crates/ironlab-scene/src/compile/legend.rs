@@ -320,7 +320,7 @@ pub(super) enum Fill {
     Width,
 }
 
-/// Returns the box of a boxed inside legend drawn at `rect`: a white background with a thin frame, which keeps what is
+/// Returns the box of a framed inside legend drawn at `rect`: a white background with a thin frame, which keeps what is
 /// drawn on it readable over the artists beneath. An inside colourbar draws the same box behind itself.
 pub(super) fn backdrop(source: NodeId, rect: Rect) -> Option<Item> {
     let mut b = PathBuilder::new();
@@ -334,7 +334,7 @@ pub(super) fn backdrop(source: NodeId, rect: Rect) -> Option<Item> {
 }
 
 /// Returns the padding between the box of an inside legend and its entries, and the inset of that box from the edges
-/// of the plot area, for the base font size `fs`; an inside colourbar is boxed and placed with the same distances.
+/// of the plot area, for the base font size `fs`; an inside colourbar is framed and placed with the same distances.
 pub(super) fn inside_box_spacing(fs: f64) -> (f64, f64) {
     let m = Metrics::new(fs);
     (m.pad, m.inset)
@@ -375,12 +375,12 @@ impl Metrics {
 }
 
 /// Returns the inset that a legend panel keeps between its border and its entries, for the base font size
-/// `font_size`: the inset of an inside legend when the panel is boxed, and none otherwise.
+/// `font_size`: the inset of an inside legend when the panel is framed, and none otherwise.
 fn panel_inset(font_size: f64, legend: &PanelLegend) -> f64 {
-    // Why: entries against a border look cramped and read as part of the frame, so a boxed panel keeps them the
-    // inset an inside legend keeps from the box of its axes; an unboxed panel has no frame to clear, and its block
+    // Why: entries against a border look cramped and read as part of the frame, so a framed panel keeps them the
+    // inset an inside legend keeps from the box of its axes; an unframed panel has no frame to clear, and its block
     // sits flush with the edges it is aligned to.
-    if legend.boxed {
+    if legend.frame.visible {
         Metrics::new(font_size).inset
     } else {
         0.0
@@ -698,8 +698,9 @@ fn explicit_panel_entry<'a>(
     }
 }
 
-/// Draws the legend inside the plot area of an axes, if it has one with at least one entry, and records the entries
-/// that stand for artists in the hit map.
+/// Draws the legend inside the plot area of an axes, if it has a visible one with at least one entry, and records the
+/// entries that stand for artists in the hit map. A hidden legend draws nothing, records nothing and warns of nothing,
+/// as an axes without a legend does.
 ///
 /// `data_points` are figure-space vertices of the drawn data, used to choose the `Best` location.
 pub(super) fn draw_inside(
@@ -715,6 +716,9 @@ pub(super) fn draw_inside(
     let Some(Legend::Inside(legend)) = &axes.legend else {
         return;
     };
+    if !legend.visible {
+        return;
+    }
     let own = candidates(axes, input.prepared, input.scales, primaries);
     let chosen = inside_entries(&legend.entries, &own, input.scales);
     let listing = Listing::new(ctx, LegendOwner::Axes(axes.id), axes.id, chosen);
@@ -733,7 +737,7 @@ pub(super) fn draw_inside(
             source: axes.id,
             layout: legend.layout,
             fill: Fill::Height,
-            boxed: legend.boxed,
+            framed: legend.frame.visible,
             available,
         },
         &listing,
@@ -746,11 +750,11 @@ pub(super) fn draw_inside(
 /// Draws the legend of a panel in the panel's `area`, headed by the panel's title `heading` when it has one,
 /// arranging automatic columns as `fill` says, and records the entries that stand for artists in the hit map.
 ///
-/// A boxed legend outlines `area` as an axes outlines its plot area, and keeps its entries and its heading the legend
+/// A framed legend outlines `area` as an axes outlines its plot area, and keeps its entries and its heading the legend
 /// inset inside that border. The heading lies above the block of entries, aligned with the left edge, the centre or
 /// the right edge of the entries' click targets as the panel's title alignment says; a block narrower than its
-/// heading is aligned with the heading in the same way. A boxed legend with no entries draws only its border and its
-/// heading, and an unboxed one only its heading.
+/// heading is aligned with the heading in the same way. A framed legend with no entries draws only its border and its
+/// heading, and an unframed one only its heading.
 #[allow(clippy::too_many_arguments)]
 pub(super) fn draw_panel(
     ctx: &mut Ctx,
@@ -765,7 +769,7 @@ pub(super) fn draw_panel(
     let PanelListing { legend, listing } = content;
     // Why: the panel's area is aligned with the plot areas of the axes in its rows and columns, so a border drawn
     // as their box is drawn continues the edges of their boxes.
-    if legend.boxed {
+    if legend.frame.visible {
         out.extend(axes2d::frame(panel.id, area));
     }
     let inset = panel_inset(ctx.font_size, legend);
@@ -791,13 +795,13 @@ pub(super) fn draw_panel(
             source: panel.id,
             layout: legend.layout,
             fill,
-            boxed: false,
+            framed: false,
             available,
         },
         listing,
         |width, height| {
             let whole = width.max(least);
-            let r = panel::place(area, whole, height + part, panel.align, inset);
+            let r = panel::place(area, whole, height + part, panel.location, inset);
             Rect::new(aligned(r.x, r.right(), width), r.y + part, width, height)
         },
         out,
@@ -822,7 +826,7 @@ pub(super) fn draw_panel(
                 area,
                 heading.width(),
                 heading.total_height(),
-                panel.align,
+                panel.location,
                 inset,
             );
             (r.x, r.y)
@@ -888,7 +892,7 @@ struct Block {
     fill: Fill,
     /// Whether the block is drawn with a background and outline, as an inside legend may be; the border of a panel
     /// is drawn around the panel, not the block.
-    boxed: bool,
+    framed: bool,
     /// The area the block must fit: the plot area less the legend inset, or the area of a legend panel less the
     /// legend inset when the panel has a border.
     available: Rect,
@@ -941,7 +945,7 @@ fn render(
     };
 
     let mut items = Vec::new();
-    if block.boxed {
+    if block.framed {
         items.extend(backdrop(
             block.source,
             if overflow {

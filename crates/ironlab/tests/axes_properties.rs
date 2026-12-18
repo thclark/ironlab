@@ -204,8 +204,8 @@ fn legend_is_shown_at_a_location_and_can_be_removed() {
 fn box_on_sets_its_field() {
     let mut fig = Figure::new();
     let id = fig.axes(0, 0).box_on(false).id();
-    assert!(!axes(&fig, id).box_);
+    assert!(!axes(&fig, id).frame.visible);
 
     fig.axes(0, 0).box_on(true);
-    assert!(axes(&fig, id).box_);
+    assert!(axes(&fig, id).frame.visible);
 }

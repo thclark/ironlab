@@ -181,7 +181,7 @@ pub(super) fn emit(
     let mut back_edges = PathBuilder::new();
     let mut front_edges = PathBuilder::new();
     for (a, b) in box_edges() {
-        if !axes.box_ && !carries_ticks(&a, &b) {
+        if !axes.frame.visible && !carries_ticks(&a, &b) {
             continue;
         }
         let (Some((p, _)), Some((q, _))) = (projector.project(a), projector.project(b)) else {

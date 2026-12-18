@@ -159,7 +159,8 @@ fn layout() -> Layout {
             row_span: 1,
             col_span: 1,
         },
-        align: PanelLocation::Centre,
+        visible: true,
+        location: PanelLocation::Centre,
         title: None,
         content: PanelContent::Colourbar(PanelColourbar {
             colour_scale: speed,

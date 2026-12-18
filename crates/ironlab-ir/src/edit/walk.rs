@@ -30,7 +30,7 @@ use crate::axes::{
 use crate::colour_scale::{
     CategoricalColourScale, ColourCategory, ColourScale, ColourScaleKind, ColourScaleLevels,
     ColourScaleNorm, ColourScaleOutOfRange, Colourmap, ContinuousColourScale, DiscreteColourScale,
-    IndexedColourScale, OutOfRange,
+    IndexedColourScale, Key, OutOfRange,
 };
 use crate::data::DataArray;
 use crate::edit::path::PropertyPath;
@@ -49,7 +49,9 @@ use crate::panel::{
     ColourbarOrientation, ColourbarTitlePlacement, Panel, PanelColourbar, PanelContent,
     PanelLocation,
 };
-use crate::style::{Colour, ColourSpec, DashStyle, FillStyle, LineStyle, MarkerShape, MarkerStyle};
+use crate::style::{
+    Colour, ColourSpec, DashStyle, FillStyle, Frame, LineStyle, MarkerShape, MarkerStyle,
+};
 use crate::text::{Interpreter, Label, Text, Title, TitleAlign};
 
 /// Why a step of a path walk failed, before it is given the node and the path that make
@@ -695,8 +697,8 @@ ir_node! {
             "How a fixed aspect is kept: by shaping the plot area or the box of a three-dimensional axes to the limits, or by widening the limits.";
         optional "colourbar" => colourbar: InsideColourbar =
             "The colourbar drawn inside the plot area along one of its edges, over the artists, or absent when the axes shows none.";
-        plain "box" => box_: bool =
-            "Whether the full outline of the plot box is drawn, rather than only the edges that carry tick labels.";
+        plain "frame" => frame: Frame =
+            "The frame of the axes: the full outline of the plot box, without which only the edges that carry tick labels are drawn.";
         optional "legend" => legend: Legend =
             "Where the legend entries of the axes are listed, or absent when they are not listed.";
         hidden "artists" => artists: () = "";
@@ -705,10 +707,12 @@ ir_node! {
     Panel {
         hidden "id" => id: () = "";
         plain "cell" => cell: Cell = "The cells of the figure's tile layout that the panel occupies.";
-        plain "align" => align: PanelLocation =
+        plain "visible" => visible: bool =
+            "Whether the panel is drawn; a hidden panel keeps its title, its content and its cells, and takes no room in a fitted row or column.";
+        plain "location" => location: PanelLocation =
             "Where the content is placed within the panel, and where a colourbar shorter than its span is placed along it.";
         optional "title" => title: Title =
-            "The heading drawn at the top of the panel's content, aligned with it; inside the border of a boxed legend.";
+            "The heading drawn at the top of the panel's content, aligned with it; inside the border of a framed legend.";
         plain "content" => content: PanelContent = "What the panel holds.";
     }
 
@@ -1030,11 +1034,17 @@ ir_value! {
         plain "visible" => visible: bool = "Whether the grid lines are drawn.";
     }
 
+    Frame as Frame {
+        plain "visible" => visible: bool = "Whether the frame is drawn.";
+    }
+
     InsideLegend as InsideLegend {
+        plain "visible" => visible: bool =
+            "Whether the legend is drawn; a hidden legend keeps its properties and its entries.";
         plain "location" => location: LegendLocation =
             "Where the legend is placed inside the plot area.";
-        plain "boxed" => boxed: bool =
-            "Whether the legend is drawn with a background and outline.";
+        plain "frame" => frame: Frame =
+            "The frame of the legend: its background and outline.";
         plain "layout" => layout: LegendEntryLayout = "How the entries are arranged in columns.";
         hidden "entries" => entries: () = "";
     }
@@ -1044,12 +1054,14 @@ ir_value! {
         plain "orientation" => orientation: ColourbarOrientation =
             "Whether the bar stands upright, with low values at the bottom, or lies flat, with low values at the left.";
         optional "length" => length: f64 =
-            "The length of the bar, with any keys it shows, as a fraction of the span of the plot boxes beside it, placed along the span by the panel's alignment; greater than 0 and at most 1. Absent means the whole span for an upright bar and half of it for a flat one.";
+            "The length of the bar, with any keys it shows, as a fraction of the span of the plot boxes beside it, placed along the span by the panel's location; greater than 0 and at most 1. Absent means the whole span for an upright bar and half of it for a flat one.";
         plain "title_placement" => title_placement: ColourbarTitlePlacement =
             "Where the title of the scale is drawn: along the bar beyond its tick labels, or as a heading above it.";
     }
 
     InsideColourbar as InsideColourbar {
+        plain "visible" => visible: bool =
+            "Whether the colourbar is drawn; a hidden colourbar keeps its properties.";
         plain "colour_scale" => colour_scale: NodeId = "The colour scale that the colourbar shows.";
         plain "side" => side: InsideColourbarSide =
             "The edge of the plot area along which the bar lies, which also sets whether it lies flat or stands upright.";
@@ -1060,8 +1072,8 @@ ir_value! {
     }
 
     PanelLegend as PanelLegend {
-        plain "boxed" => boxed: bool =
-            "Whether the area of the panel is outlined by a border drawn as the box of an axes is drawn.";
+        plain "frame" => frame: Frame =
+            "The frame of the legend: a border that outlines the area of the panel, drawn as the frame of an axes is drawn.";
         plain "layout" => layout: LegendEntryLayout = "How the entries are arranged in columns.";
         hidden "entries" => entries: () = "";
     }
@@ -1110,10 +1122,15 @@ ir_value! {
 
     ColourScaleOutOfRange as ColourScaleOutOfRange {
         plain "policy" => policy: OutOfRange = "What is drawn for a value of the category.";
-        plain "show_key" => show_key: bool =
-            "Whether a colourbar that shows the scale draws a key square for the category, separate from the bar.";
+        plain "key" => key: Key =
+            "The key of the category: a square with a label, which a colourbar that shows the scale draws separate from the bar.";
+    }
+
+    Key as Key {
+        plain "visible" => visible: bool =
+            "Whether the key is drawn; a hidden key keeps its label.";
         optional "label" => label: Text =
-            "The label of the key square, or absent for the default label.";
+            "The label of the key square, or absent for the standard label.";
     }
 
     ContinuousColourScale as ContinuousColourScale {

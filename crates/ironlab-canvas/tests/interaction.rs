@@ -13,8 +13,8 @@ use std::f64::consts::TAU;
 
 use ironlab_ir::{
     Artist, Aspect, AspectAdjust, Axes, Colour, ColourScaleKind, Coords, Dimension, Figure, Image,
-    ImagePlacement, Label, Limits, NdArray, NodeId, OutOfRange, PixelRange, PolarView, Projection,
-    ScalarImage, Scale, Series, SphericalView, Text, Title, Value, View3d,
+    ImagePlacement, Key, Label, Limits, NdArray, NodeId, OutOfRange, PixelRange, PolarView,
+    Projection, ScalarImage, Scale, Series, SphericalView, Text, Title, Value, View3d,
 };
 use ironlab_scene::display::{Point, Rect};
 use ironlab_scene::hit::{AxesHit, AxesHitKind, AxisMap, HitMap, LegendHit, LegendOwner};
@@ -932,7 +932,8 @@ fn figure_with_an_explicit_key() -> (FigureState, HitMap) {
             row: 2,
             ..Cell::default()
         },
-        align: PanelLocation::Centre,
+        visible: true,
+        location: PanelLocation::Centre,
         title: None,
         content: PanelContent::Legend(PanelLegend {
             layout: LegendEntryLayout {
@@ -992,8 +993,10 @@ fn clicking_a_bar_item_or_a_category_entry_does_nothing() {
     let mut figure = state.figure().clone();
     let outside = ColourScaleOutOfRange {
         policy: OutOfRange::Strict,
-        show_key: false,
-        label: None,
+        key: Key {
+            visible: false,
+            label: None,
+        },
     };
     figure.colour_scales.push(ColourScale {
         id: NodeId(60),

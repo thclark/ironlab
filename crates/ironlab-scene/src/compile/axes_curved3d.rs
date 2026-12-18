@@ -797,7 +797,7 @@ fn cylinder(
 
     // The frame: the floor, the axis of the cylinder and, with the box, the top.
     let mut rims = vec![floor];
-    if axes.box_ {
+    if axes.frame.visible {
         rims.push(top);
     }
     for &z in &rims {
@@ -863,7 +863,7 @@ fn cylinder(
     };
     // With the box, every vertical line of the outline is drawn; without it, only the one that carries the z axis.
     for &(a, q) in &uprights {
-        if axes.box_ || z_wall == Some((a, q)) {
+        if axes.frame.visible || z_wall == Some((a, q)) {
             f.segment(Kind::Lines, at(a, q, floor), at(a, q, top), Layering::Split);
         }
     }

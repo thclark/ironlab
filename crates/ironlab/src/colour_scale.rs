@@ -363,7 +363,16 @@ impl ColourScaleMut<'_> {
     /// ```
     pub fn show_key(&mut self, key: ColourScaleKey) -> &mut Self {
         if let Some(category) = self.key(key) {
-            category.show_key = true;
+            category.key.visible = true;
+        }
+        self
+    }
+
+    /// Shows or hides the key of one out-of-range category, keeping its label. A key that
+    /// the kind of the scale does not have leaves the scale as it is.
+    pub fn key_visible(&mut self, key: ColourScaleKey, visible: bool) -> &mut Self {
+        if let Some(category) = self.key(key) {
+            category.key.visible = visible;
         }
         self
     }
@@ -372,8 +381,8 @@ impl ColourScaleMut<'_> {
     /// [`show_key`](Self::show_key) does with the default label.
     pub fn key_label(&mut self, key: ColourScaleKey, label: impl Into<Text>) -> &mut Self {
         if let Some(category) = self.key(key) {
-            category.show_key = true;
-            category.label = Some(label.into());
+            category.key.visible = true;
+            category.key.label = Some(label.into());
         }
         self
     }

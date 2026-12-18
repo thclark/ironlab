@@ -68,6 +68,12 @@ proto_file! {
         optional double opacity = 3;
     }
 
+    /// The frame of an axes or a legend.
+    message Frame {
+        /// Whether the frame is drawn; absent means visible.
+        optional bool visible = 1;
+    }
+
     /// The dash pattern of a stroked line.
     enum DashStyle {
         /// A continuous line.

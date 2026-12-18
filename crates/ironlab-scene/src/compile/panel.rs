@@ -35,13 +35,17 @@ pub(super) enum Content<'a> {
     /// A colourbar, with its scale resolved, or `None` when it names no colour scale of the figure, which leaves the
     /// panel empty.
     Colourbar(Option<Colourbar<'a>>),
+    /// Nothing, which is the content of a hidden panel: it has no size, needs no margin and draws nothing, and
+    /// preparing it measures nothing, so that it warns of nothing.
+    Hidden,
 }
 
 /// Prepares the content of every panel of the figure, in the order the figure lists them.
 ///
 /// `candidates` holds the legend candidates of every axes of the figure, in the order the figure lists them. When
 /// two panels share an identifier, only the first is named by the axes that name that identifier; the later ones are
-/// prepared as if no axes named them.
+/// prepared as if no axes named them. A hidden panel is prepared as [`Content::Hidden`] without a heading, and still
+/// counts as the first panel of its identifier.
 pub(super) fn prepare<'a, 's>(
     ctx: &mut Ctx<'a>,
     candidates: &'s [Vec<Candidate<'a>>],
@@ -63,6 +67,12 @@ pub(super) fn prepare<'a, 's>(
         .map(|panel| {
             let first = !seen.contains(&panel.id);
             seen.push(panel.id);
+            if !panel.visible {
+                return Prepared {
+                    heading: None,
+                    content: Content::Hidden,
+                };
+            }
             let naming = order
                 .iter()
                 .copied()
@@ -123,6 +133,7 @@ impl Content<'_> {
             Content::Colourbar(bar) => bar
                 .as_ref()
                 .map_or(0.0, |b| b.size(ctx, along, cross, heading)),
+            Content::Hidden => 0.0,
         }
     }
 
@@ -132,7 +143,7 @@ impl Content<'_> {
     fn top_margin(&self, ctx: &Ctx, heading: Option<&TextBlock>) -> f64 {
         match self {
             Content::Colourbar(Some(bar)) => bar.top_margin(ctx, heading),
-            Content::Legend(_) | Content::Colourbar(None) => 0.0,
+            Content::Legend(_) | Content::Colourbar(None) | Content::Hidden => 0.0,
         }
     }
 
@@ -166,11 +177,13 @@ impl Content<'_> {
                     bar.draw_panel(ctx, panel, heading, area, out, hits);
                 }
             }
+            Content::Hidden => {}
         }
     }
 }
 
-/// Draws every panel of the figure in its area, after every axes, and records the area of each in the hit map.
+/// Draws every visible panel of the figure in its area, after every axes, and records the area of each in the hit
+/// map. A hidden panel draws nothing and is not recorded, so that it cannot be hit.
 ///
 /// `areas` and `contents` hold the area and the prepared content of each panel, in the order the figure lists them, and
 /// `plots` the drawn plot box of each axes, in the order the figure lists them.
@@ -185,6 +198,9 @@ pub(super) fn draw(
 ) {
     let figure = ctx.figure;
     for ((panel, area), content) in figure.panels.iter().zip(areas).zip(contents) {
+        if !panel.visible {
+            continue;
+        }
         hits.panels.push(PanelHit {
             id: panel.id,
             rect: area,

@@ -408,10 +408,10 @@ fn arrange(
 ///   towards the automatic limits of the colour scale it names, as those of a hidden image do.
 /// - **Tile sizes.** The aligned margins of every row and column of the tile layout are taken out of the area below
 ///   the figure title first. A fitted row then takes the share that the tallest panel lying in that row alone needs:
-///   a legend panel for its block of entries and its title (with the border inset of a boxed panel), and a colourbar
+///   a legend panel for its block of entries and its title (with the border inset of a framed panel), and a colourbar
 ///   panel for the extent of its bar, ticks, labels and titles across its length, with the page padding added on a side at which no
 ///   axes starts or ends; a fitted column takes the widest such share in the same way, and a fitted track in which no
-///   panel lies alone takes none. The plot areas of the weighted rows share the rest of the height, and
+///   visible panel lies alone takes none, because a hidden panel takes no room. The plot areas of the weighted rows share the rest of the height, and
 ///   those of the weighted columns the rest of the width, in proportion to their weights; a missing size, and a weight
 ///   that is not finite and positive, counts as a weight of one, so that equal weights draw exactly what no weights
 ///   draw. Plot areas of equal weight are therefore of equal size whatever their tick labels, axis labels, titles and
@@ -497,6 +497,13 @@ fn arrange(
 ///   quantised red, green and blue components of its pixels whose components are all finite, or no patch when it
 ///   has no such pixel. The four corners of every drawn image count among the data points that the `best` location
 ///   keeps clear of.
+/// - **Hidden legends, colourbars and panels.** A hidden legend inside a plot area and a hidden colourbar inside a
+///   plot area draw nothing, record nothing in the hit map and raise no warning, so the axes compiles as an axes
+///   without one does; the entries of the axes are listed nowhere, and no panel gains them. A hidden panel draws
+///   neither its title nor its content, is not recorded in the hit map and raises no warning. It keeps its cells, so
+///   a weighted row or column that holds it keeps its share, and it takes no room in a fitted row or column and no
+///   margin above its area, so the figure compiles as the figure without the panel does. An axes that lists its
+///   entries in a hidden panel draws none of its own.
 /// - **Colourbars.** A colourbar shows a colour scale through the resolved scale its artists use, so every bar of a
 ///   scale agrees with every other and with the artists. A continuous bar is one image item of 256 samples along the
 ///   bar, the sample at `(k + 0.5) / 256` of the way from the low end taking the colour of that position of the scale;
@@ -585,7 +592,7 @@ fn arrange(
 ///   through a mesh whose nodes lie on its pixel edges, thinned to about a point apart and refined evenly along an
 ///   angle so that no chord strays more than 0.05 pt from its arc; every node carries its depth less
 ///   [`crate::maths::camera::FACE_DEPTH_BIAS`], and the image is sorted at the mean of those depths. The frame is made
-///   of circles instead of box edges: the floor rim, the hole, the central z axis and, with `box_`, the top rim of a
+///   of circles instead of box edges: the floor rim, the hole, the central z axis and, with a visible frame of the axes, the top rim of a
 ///   cylinder; the equator, the meridian of azimuth 0 and the radial axis along azimuth 0 of a sphere. A line of the
 ///   outer frame (rims, hole, sector edges, the z grid rings on the wall, equator, meridian) is split where it passes
 ///   the depth of the centre of the box, the part behind painted before the depth group and the part in front after

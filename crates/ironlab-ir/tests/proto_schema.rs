@@ -929,7 +929,7 @@ fn the_colour_scale_and_scalar_image_messages_are_declared_where_clients_read_th
     );
     assert_eq!(
         names("ColourScaleOutOfRange"),
-        BTreeSet::from(["policy", "show_key", "label"].map(str::to_owned)),
+        BTreeSet::from(["policy", "key"].map(str::to_owned)),
     );
     assert_eq!(
         names("ScalarImage"),

@@ -345,7 +345,7 @@ fn draw_grid(input: &AxesInput, g: &Geometry, out: &mut Vec<Item>) {
 /// Draws the frame when the box is on: the rim, the edge of the hole when there is one, and the two radial edges of a
 /// partial sector, with the stroke of the box of a 2D axes.
 fn draw_frame(input: &AxesInput, g: &Geometry, out: &mut Vec<Item>) {
-    if !input.axes.box_ || g.rim <= 0.0 {
+    if !input.axes.frame.visible || g.rim <= 0.0 {
         return;
     }
     let mut b = PathBuilder::new();

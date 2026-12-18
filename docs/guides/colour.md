@@ -283,7 +283,7 @@ let s = ax.colour_scale().title("Distance").id();
 ax.colourbar(s, InsideColourbarSide::East).length(0.6);
 ```
 
-The side is an `InsideColourbarSide`: `South`, the default, and `North` lay the bar flat along the bottom or top edge, and `East` and `West` stand it upright along the right or left edge. The tick labels face the interior of the plot area. The bar, its keys, its labels and its title stand on a white box with an outline, drawn as the box of an inside legend is drawn, so that they read over any plot. The length is the length of the box, keys included, as a fraction of the edge, centred along it; it is 0.8 by default, and a length that is not a finite number greater than 0 and at most 1 is the validation error `InvalidColourbarLength`. Calling `colourbar` again moves the bar to the new side or scale and keeps its length and the placement of its title, and `colourbar_off` removes it.
+The side is an `InsideColourbarSide`: `South`, the default, and `North` lay the bar flat along the bottom or top edge, and `East` and `West` stand it upright along the right or left edge. The tick labels face the interior of the plot area. The bar, its keys, its labels and its title stand on a white box with an outline, drawn as the box of an inside legend is drawn, so that they read over any plot. The length is the length of the box, keys included, as a fraction of the edge, centred along it; it is 0.8 by default, and a length that is not a finite number greater than 0 and at most 1 is the validation error `InvalidColourbarLength`. Calling `colourbar` again moves the bar to the new side or scale and keeps its length and the placement of its title, and `colourbar_off` removes it. `colourbar_visible(false)` hides the bar instead and keeps its scale, its side, its length and the placement of its title, so that `colourbar_visible(true)`, or another call of `colourbar`, shows it again.
 
 An inside colourbar takes no margin, so the plot area keeps its size whether or not the bar is shown, and the bar covers what is drawn beneath it. It suits a plot with a quiet region along one edge, such as open water on a map. A bar that needs room of its own belongs in a panel.
 
@@ -355,7 +355,7 @@ fig.colour_scale()
     .key_label(ColourScaleKey::NonFinite, "No reading");
 ```
 
-A `ColourScaleKey` names the category: `Below` and `Above` on a continuous or discrete scale, `Outside` on an indexed or categorical scale, and `NonFinite` on every kind. A key that the kind of the scale does not have leaves the scale as it is, as the policy setters do.
+A `ColourScaleKey` names the category: `Below` and `Above` on a continuous or discrete scale, `Outside` on an indexed or categorical scale, and `NonFinite` on every kind. A key that the kind of the scale does not have leaves the scale as it is, as the policy setters do. `key_visible(key, false)` hides a key and keeps its label, so that `key_visible(key, true)` shows it again with the same text.
 
 The default labels use strict inequalities, because a value exactly at a limit lies inside the range. The limits are written as the ticks write them, and for a discrete scale they are its first and last band edges:
 

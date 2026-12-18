@@ -338,7 +338,8 @@ fn data_arrays_and_panels_are_gathered_in_groups_and_named_by_what_tells_them_ap
     let panel = |id: u64, cell: Cell| Panel {
         id: NodeId(id),
         cell,
-        align: PanelLocation::Centre,
+        visible: true,
+        location: PanelLocation::Centre,
         title: None,
         content: PanelContent::Legend(PanelLegend::default()),
     };
@@ -416,11 +417,11 @@ fn data_arrays_and_panels_are_gathered_in_groups_and_named_by_what_tells_them_ap
         "the content of a panel is shown read-only, not {:?}",
         content.editor
     );
-    let boxed = row(&groups, "content", "legend.boxed");
+    let framed = row(&groups, "content", "legend.frame.visible");
     assert!(
-        !matches!(boxed.editor, Editor::ReadOnly { .. }),
+        !matches!(framed.editor, Editor::ReadOnly { .. }),
         "the properties of the legend a panel holds stay editable, not {:?}",
-        boxed.editor
+        framed.editor
     );
 }
 
@@ -456,7 +457,8 @@ fn a_titled_panel_is_named_by_its_title_and_its_cell() {
                 row,
                 ..Cell::default()
             },
-            align: PanelLocation::Centre,
+            visible: true,
+            location: PanelLocation::Centre,
             title: title.map(|text| Title::new(text).with_align(TitleAlign::Left)),
             content,
         });
@@ -502,7 +504,8 @@ fn a_node_is_named_by_its_title_or_label_whether_or_not_that_is_drawn() {
     figure.panels.push(Panel {
         id: NodeId(900),
         cell: Cell::default(),
-        align: PanelLocation::Centre,
+        visible: true,
+        location: PanelLocation::Centre,
         title: None,
         content: PanelContent::Legend(PanelLegend::default()),
     });
@@ -579,7 +582,8 @@ fn the_layout_of_panels_and_colourbars_is_edited_in_the_inspector() {
         figure.panels.push(Panel {
             id,
             cell: Cell::default(),
-            align: PanelLocation::Centre,
+            visible: true,
+            location: PanelLocation::Centre,
             title: None,
             content,
         });
@@ -703,7 +707,7 @@ fn the_properties_of_a_node_are_grouped_by_the_first_segment_of_their_path() {
         "each axis is its own group"
     );
     assert!(
-        group(&groups, "box")
+        group(&groups, "aspect_adjust")
             .rows
             .iter()
             .any(|row| row.label.is_empty()),
@@ -803,7 +807,7 @@ fn the_z_axis_is_shown_only_while_the_axes_is_three_dimensional() {
 // the ratios of y and of z beneath it, keeping the values of a ratio already set. The two
 // new dash patterns are choices of a line's dash like the others.
 #[test]
-fn the_aspect_and_the_title_alignment_are_offered_on_every_axes() {
+fn the_aspect_is_offered_on_every_axes_and_the_title_alignment_on_titled_axes() {
     let mut state = state_with_artists();
     for node in [FLAT, SOLID] {
         // The alignment belongs to the title, so it is offered on an axes that has one.
@@ -946,7 +950,7 @@ fn a_data_reference_is_read_only_and_carries_the_shape_of_its_array() {
 #[test]
 fn exactly_the_properties_the_overlay_overrides_are_marked() {
     let mut state = state_with_artists();
-    state.record(&set(FLAT.0, "box", Value::Bool(false)));
+    state.record(&set(FLAT.0, "frame.visible", Value::Bool(false)));
 
     let overridden: Vec<String> = groups_of(&state, FLAT)
         .iter()
@@ -954,7 +958,7 @@ fn exactly_the_properties_the_overlay_overrides_are_marked() {
         .filter(|row| row.overridden)
         .map(|row| row.path.to_string())
         .collect();
-    assert_eq!(overridden, ["box".to_owned()]);
+    assert_eq!(overridden, ["frame.visible".to_owned()]);
 }
 
 // ---------------------------------------------------------------------------------
@@ -1205,7 +1209,7 @@ fn the_selection_survives_a_gesture() {
 #[test]
 fn a_refused_edit_leaves_the_figure_unchanged_with_a_problem_and_no_undo_step() {
     let mut state = state_with_artists();
-    state.try_record(&set(FLAT.0, "box", Value::Bool(false)));
+    state.try_record(&set(FLAT.0, "frame.visible", Value::Bool(false)));
     let before = state.figure().clone();
     assert_eq!(state.problems(), &[]);
 
@@ -2447,7 +2451,7 @@ fn the_inspector_is_ordered_by_the_names_it_shows() {
     }
 
     // The three-dimensional axes is the node with the most groups, and mixes headings
-    // (cell, x, y, z) with properties that belong to no group (box, title).
+    // (cell, frame, x, y, z) with properties that belong to no group (aspect_adjust, title).
     let names: Vec<String> = groups_of(&state, SOLID)
         .iter()
         .map(|group| group.name.clone())
@@ -2457,9 +2461,9 @@ fn the_inspector_is_ordered_by_the_names_it_shows() {
         [
             "aspect",
             "aspect_adjust",
-            "box",
             "cell",
             "colourbar",
+            "frame",
             "legend",
             "projection",
             "title",

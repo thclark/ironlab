@@ -1148,7 +1148,8 @@ impl Figure {
         self.ir.panels.push(Panel {
             id,
             cell,
-            align: PanelLocation::default(),
+            visible: true,
+            location: PanelLocation::default(),
             title: None,
             content: PanelContent::Legend(PanelLegend::default()),
         });

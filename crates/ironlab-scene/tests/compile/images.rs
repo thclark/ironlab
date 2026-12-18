@@ -9,8 +9,8 @@
 //! definition of a logarithmic axis.
 
 use ironlab_ir::{
-    Colour, ColourScaleKind, ColourSpec, ColourmapName, Dimension, ImagePlane, InsideLegend, Label,
-    Legend, LegendLocation, Limits, NodeId, OutOfRange, Scale, View3d,
+    Colour, ColourScaleKind, ColourSpec, ColourmapName, Dimension, Frame, ImagePlane, InsideLegend,
+    Label, Legend, LegendLocation, Limits, NodeId, OutOfRange, Scale, View3d,
 };
 use ironlab_scene::Scene;
 use ironlab_scene::display::{
@@ -877,7 +877,7 @@ fn in_three_dimensions_an_image_lies_on_its_plane_with_columns_along_its_first_a
             |_| {},
         );
         manual_unit_limits(&mut fx, ax);
-        fx.ax(ax).box_ = true;
+        fx.ax(ax).frame.visible = true;
         let scene = compile_figure(&fx.build());
         assert!(scene.warnings.is_empty(), "{plane:?}: {:?}", scene.warnings);
         let leaf = image_leaf(&scene, image);
@@ -3114,7 +3114,7 @@ fn a_named_image_has_a_legend_entry_and_a_true_colour_image_is_keyed_by_its_mean
     );
     fx.ax(ax).legend = Some(Legend::Inside(InsideLegend {
         location: LegendLocation::NorthEast,
-        boxed: true,
+        frame: Frame { visible: true },
         ..InsideLegend::default()
     }));
     let scene = compile_figure(&fx.build());
@@ -3191,7 +3191,7 @@ fn the_best_legend_location_keeps_clear_of_an_image() {
         };
         axes.legend = Some(Legend::Inside(InsideLegend {
             location: LegendLocation::Best,
-            boxed: true,
+            frame: Frame { visible: true },
             ..InsideLegend::default()
         }));
         let scene = compile_figure(&fx.build());

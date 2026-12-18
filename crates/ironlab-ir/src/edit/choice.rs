@@ -255,6 +255,8 @@ pub fn choices(value_type: ValueType, replacing: Option<&Value>) -> Vec<Choice> 
         | ValueType::TickMarks
         | ValueType::TickLabels
         | ValueType::GridLines
+        | ValueType::Frame
+        | ValueType::Key
         | ValueType::LineStyle
         | ValueType::FillStyle
         | ValueType::MarkerStyle
@@ -763,6 +765,8 @@ fn label_of(value: &Value) -> Option<&'static str> {
         | Value::TickMarks(_)
         | Value::TickLabels(_)
         | Value::GridLines(_)
+        | Value::Frame(_)
+        | Value::Key(_)
         | Value::LineStyle(_)
         | Value::FillStyle(_)
         | Value::MarkerStyle(_)

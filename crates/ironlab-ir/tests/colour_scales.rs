@@ -169,7 +169,7 @@ fn the_json_form_of_a_colour_scale_tags_its_kind_colourmap_levels_and_norm() {
     assert_eq!(magma["colourmap"]["name"], json!("magma"));
     assert_eq!(magma["colourmap"]["reverse"], json!(true));
     assert_eq!(magma["norm"], json!("linear"));
-    assert_eq!(magma["below"]["show_key"], json!(true));
+    assert_eq!(magma["below"]["key"]["visible"], json!(true));
     let listed = &scales[1]["kind"];
     assert_eq!(listed["colourmap"]["type"], json!("listed"));
     assert_eq!(
@@ -210,8 +210,8 @@ fn each_kind_has_the_defaults_the_model_promises() {
     let scale = ColourScale::default();
     assert_eq!(scale.title, None);
     assert_eq!(scale.non_finite.policy, OutOfRange::Transparent);
-    assert!(!scale.non_finite.show_key);
-    assert_eq!(scale.non_finite.label, None);
+    assert!(!scale.non_finite.key.visible);
+    assert_eq!(scale.non_finite.key.label, None);
     assert_eq!(
         scale.kind,
         ColourScaleKind::Continuous(ContinuousColourScale::default())
@@ -224,7 +224,7 @@ fn each_kind_has_the_defaults_the_model_promises() {
     assert_eq!(c.norm, ColourScaleNorm::Linear);
     assert_eq!(c.below.policy, OutOfRange::Clamp);
     assert_eq!(c.above.policy, OutOfRange::Clamp);
-    assert!(!c.below.show_key && !c.above.show_key);
+    assert!(!c.below.key.visible && !c.above.key.visible);
     assert_eq!(c.ticks, Ticks::Auto);
     assert_eq!(c.tick_labels, TickLabels::default());
 
@@ -244,7 +244,7 @@ fn each_kind_has_the_defaults_the_model_promises() {
 
     let i = IndexedColourScale::default();
     assert_eq!(i.outside.policy, OutOfRange::Strict);
-    assert!(!i.outside.show_key);
+    assert!(!i.outside.key.visible);
     assert_eq!(i.ticks, Ticks::Auto);
 
     let k = CategoricalColourScale::default();
@@ -1205,15 +1205,15 @@ fn the_registry_lists_the_properties_of_a_colour_scale() {
         "kind",
         "non_finite",
         "non_finite.policy",
-        "non_finite.show_key",
-        "non_finite.label",
+        "non_finite.key.visible",
+        "non_finite.key.label",
         "kind.continuous.colourmap",
         "kind.continuous.limits",
         "kind.continuous.limits.min",
         "kind.continuous.limits.max",
         "kind.continuous.norm",
         "kind.continuous.below.policy",
-        "kind.continuous.above.show_key",
+        "kind.continuous.above.key.visible",
         "kind.continuous.ticks",
         "kind.continuous.tick_labels",
         "kind.discrete.colourmap",
@@ -1352,7 +1352,7 @@ fn the_policies_of_a_scale_are_set_by_path_and_undone() {
                 "kind.indexed.outside.policy",
                 Value::OutOfRange(OutOfRange::Clamp),
             ),
-            set(scale, "kind.indexed.outside.show_key", Value::Bool(true)),
+            set(scale, "kind.indexed.outside.key.visible", Value::Bool(true)),
             set(
                 scale,
                 "non_finite.policy",
@@ -1360,7 +1360,7 @@ fn the_policies_of_a_scale_are_set_by_path_and_undone() {
             ),
             set(
                 scale,
-                "non_finite.label",
+                "non_finite.key.label",
                 Value::Text(Text::plain("not entered")),
             ),
         ]),
@@ -1371,13 +1371,13 @@ fn the_policies_of_a_scale_are_set_by_path_and_undone() {
         panic!("the scale stayed indexed: {:?}", edited_scale.kind);
     };
     assert_eq!(kind.outside.policy, OutOfRange::Clamp);
-    assert!(kind.outside.show_key);
+    assert!(kind.outside.key.visible);
     assert_eq!(
         edited_scale.non_finite.policy,
         OutOfRange::Rgba { colour: RED }
     );
     assert_eq!(
-        edited_scale.non_finite.label,
+        edited_scale.non_finite.key.label,
         Some(Text::plain("not entered"))
     );
     assert_eq!(applied(&edited, &inverse).unwrap().0, fig);

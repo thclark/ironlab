@@ -48,7 +48,7 @@ fn sided_2d_with(
     let ax = fx.axes2d(0, 0);
     fx.line(ax, &[5.0, 35.0], &[-0.8, 0.8], None, |_| {});
     let axes = fx.ax(ax);
-    axes.box_ = box_;
+    axes.frame.visible = box_;
     axes.title = Some(Title::new(Text::plain("Polar curve")));
     axes.x.limits = Limits::Manual {
         min: 0.0,

@@ -10,7 +10,7 @@ proto_file! {
         /// The cells of the figure's tile layout that the panel occupies.
         message Cell cell = 2;
         /// Where the content is placed within the panel.
-        enum PanelLocation align = 3;
+        enum PanelLocation location = 3;
         /// What the panel holds; it must be present.
         message PanelContent content = 4;
         /// The number of the title that was a text of its own.
@@ -21,6 +21,8 @@ proto_file! {
         /// The heading drawn at the top of the panel's content; absent when there is no
         /// title.
         message Title title = 7;
+        /// Whether the panel is drawn; absent means visible.
+        optional bool visible = 8;
     }
 
     /// The placement of the content of a panel within the panel.

@@ -187,7 +187,7 @@ fn hidden_axes_and_finite_angles_in_two_dimensions_raise_no_issue() {
         // A hidden axis removes the box edges along it, so a drawn box with a hidden axis
         // is an open box by design, not a conflict between the two settings.
         ("hidden y with the box drawn", |axes| {
-            axes.box_ = true;
+            axes.frame.visible = true;
             axes.y.visible = false;
         }),
         ("vertical x labels", |axes| {

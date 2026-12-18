@@ -60,9 +60,9 @@
 use ironlab_ir::{
     Cell, Colour, ColourScaleKey, ColourScaleKind, ColourScaleOutOfRange, ColourbarOrientation,
     ColourbarTitlePlacement, ContinuousColourScale, FigureSize, InsideColourbar,
-    InsideColourbarSide, LegendEntries, LegendEntryColumns, LegendEntryLayout, LegendEntryOrder,
-    LegendItem, LegendSample, Limits, MarkerShape, NodeId, OutOfRange, Panel, PanelColourbar,
-    PanelContent, PanelLocation, Text, Title, TitleAlign, TrackSize,
+    InsideColourbarSide, Key, LegendEntries, LegendEntryColumns, LegendEntryLayout,
+    LegendEntryOrder, LegendItem, LegendSample, Limits, MarkerShape, NodeId, OutOfRange, Panel,
+    PanelColourbar, PanelContent, PanelLocation, Text, Title, TitleAlign, TrackSize,
 };
 use ironlab_scene::Scene;
 use ironlab_scene::display::{Point, Rect, Rgba};
@@ -110,8 +110,10 @@ fn viridis(min: f64, max: f64) -> ColourScaleKind {
 fn keyed(policy: OutOfRange) -> ColourScaleOutOfRange {
     ColourScaleOutOfRange {
         policy,
-        show_key: true,
-        label: None,
+        key: Key {
+            visible: true,
+            label: None,
+        },
     }
 }
 
@@ -140,7 +142,8 @@ fn colourbar_panel(
     fx.fig.panels.push(Panel {
         id,
         cell,
-        align: PanelLocation::Centre,
+        visible: true,
+        location: PanelLocation::Centre,
         title: None,
         content: PanelContent::Colourbar(PanelColourbar {
             colour_scale: scale,
@@ -234,6 +237,7 @@ fn inside_bar(side: InsideColourbarSide, placement: ColourbarTitlePlacement) -> 
         |_| {},
     );
     fx.ax(ax).colourbar = Some(InsideColourbar {
+        visible: true,
         colour_scale: scale,
         side,
         length: 0.8,
@@ -1211,7 +1215,7 @@ fn a_shortened_bar_is_placed_along_its_span_by_the_alignment_of_the_panel() {
             } else {
                 row_over_bar(TrackSize::Fit)
             };
-            fx.panel_mut(panel).align = align;
+            fx.panel_mut(panel).location = align;
             bar_mut(&mut fx, panel).length = Some(0.5);
             let scene = compile_figure(&fx.build());
             (
@@ -1611,7 +1615,7 @@ fn a_boxed_legend_panel_s_title_lies_inside_its_border_above_its_entries() {
 #[test]
 fn an_unboxed_legend_panel_s_title_lies_above_its_entries() {
     let (mut fx, panel) = legend_under_two_axes(TrackSize::Fit);
-    fx.legend_mut(panel).boxed = false;
+    fx.legend_mut(panel).frame.visible = false;
     fx.panel_mut(panel).title =
         Some(Title::new(Text::plain("Boundaries")).with_align(TitleAlign::Left));
     let scene = compile_figure(&fx.build());

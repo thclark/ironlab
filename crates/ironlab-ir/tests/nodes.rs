@@ -228,6 +228,6 @@ fn panel_lookup_finds_only_panels() {
         assert!(fig.panel(other).is_none(), "{other:?}");
     }
 
-    fig.panel_mut(target).unwrap().align = PanelLocation::North;
-    assert_eq!(fig.panels[1].align, PanelLocation::North);
+    fig.panel_mut(target).unwrap().location = PanelLocation::North;
+    assert_eq!(fig.panels[1].location, PanelLocation::North);
 }

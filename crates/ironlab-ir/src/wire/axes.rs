@@ -18,9 +18,9 @@ proto_file! {
         message Axis y = 6;
         /// The vertical axis in 3D; ignored by 2D axes.
         message Axis z = 7;
-        /// Whether the full outline of the plot box is drawn, rather than only the
-        /// edges that carry tick labels.
-        optional bool r#box = 8;
+        /// The number and name of the flag that drew the full outline of the plot box,
+        /// which the frame replaced.
+        reserved 8, r#box;
         /// The legend; absent when no legend is shown.
         message Legend legend = 11;
         /// The artists drawn in this axes, in drawing order.
@@ -39,6 +39,9 @@ proto_file! {
         reserved 9, 10, colourmap, clim;
         /// The title drawn above the axes; absent when there is no title.
         message Title title = 17;
+        /// The frame of the axes, the full outline of the plot box; absent means a
+        /// visible frame.
+        message Frame frame = 18;
     }
 
     /// A colourbar drawn inside the plot area of an axes, along one of its edges.
@@ -51,6 +54,8 @@ proto_file! {
         optional double length = 3;
         /// Where the title of the scale is drawn beside the bar.
         enum ColourbarTitlePlacement title_placement = 4;
+        /// Whether the colourbar is drawn; absent means visible.
+        optional bool visible = 5;
     }
 
     /// The edge of the plot area along which an inside colourbar lies.

@@ -69,7 +69,7 @@ fn stack_over_fitted_row(
     let axes: Vec<NodeId> = (0..axes_rows).map(|row| fx.axes2d(row, 0)).collect();
     let panel = fx.panel(cell(axes_rows, 0, 1, 1));
     fx.legend_mut(panel).layout = layout;
-    fx.legend_mut(panel).boxed = boxed;
+    fx.legend_mut(panel).frame.visible = boxed;
     let lines = names
         .iter()
         .map(|name| fx.named_line(axes[0], name, |_| {}))

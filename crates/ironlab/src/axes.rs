@@ -1598,7 +1598,7 @@ impl AxesMut<'_> {
         self
     }
 
-    /// Shows a boxed legend of every artist that has a label, at the given
+    /// Shows a framed legend of every artist that has a label, at the given
     /// location.
     pub fn legend(&mut self, location: LegendLocation) -> &mut Self {
         self.axes().legend = Some(Legend::Inside(InsideLegend {
@@ -1633,7 +1633,7 @@ impl AxesMut<'_> {
     }
 
     /// Sets the number of columns of the legend inside the plot area, showing a legend
-    /// with the default location and box if the axes has none or lists its entries in a
+    /// with the default location and frame if the axes has none or lists its entries in a
     /// legend panel.
     ///
     /// ```
@@ -1649,7 +1649,7 @@ impl AxesMut<'_> {
     }
 
     /// Sets the order in which the entries of the legend inside the plot area fill its
-    /// columns, showing a legend with the default location and box if the axes has none or
+    /// columns, showing a legend with the default location and frame if the axes has none or
     /// lists its entries in a legend panel.
     ///
     /// ```
@@ -1676,11 +1676,32 @@ impl AxesMut<'_> {
     /// fig.axes(0, 0).legend(LegendLocation::NorthWest).legend_boxed(false);
     /// ```
     pub fn legend_boxed(&mut self, boxed: bool) -> &mut Self {
-        self.inside_legend(|inside| inside.boxed = boxed)
+        self.inside_legend(|inside| inside.frame.visible = boxed)
+    }
+
+    /// Shows or hides the legend inside the plot area, keeping its location, its frame,
+    /// its layout and its entries. A hidden legend draws nothing, so the axes is drawn as
+    /// it is without a legend; [`legend_off`](AxesMut::legend_off) removes the legend
+    /// instead. An axes that has no legend, or lists its entries in a legend panel, is left
+    /// as it is.
+    ///
+    /// ```
+    /// use ironlab::prelude::*;
+    ///
+    /// let mut fig = Figure::new();
+    /// let mut ax = fig.axes(0, 0);
+    /// ax.plot(&[0.0, 1.0], &[0.0, 1.0]).label("Linear");
+    /// ax.legend(LegendLocation::NorthWest).legend_visible(false);
+    /// ```
+    pub fn legend_visible(&mut self, visible: bool) -> &mut Self {
+        if let Some(Legend::Inside(inside)) = &mut self.axes().legend {
+            inside.visible = visible;
+        }
+        self
     }
 
     /// Sets which entries the legend inside the plot area lists, and in what order,
-    /// showing a legend with the default location and box if the axes has none or lists
+    /// showing a legend with the default location and frame if the axes has none or lists
     /// its entries in a legend panel.
     ///
     /// `LegendEntries::Auto`, the default, lists every artist of the axes that has a
@@ -1721,7 +1742,7 @@ impl AxesMut<'_> {
         self
     }
 
-    /// Hides the legend (MATLAB's `legend off`).
+    /// Removes the legend (MATLAB's `legend off`).
     pub fn legend_off(&mut self) -> &mut Self {
         self.axes().legend = None;
         self
@@ -1733,11 +1754,11 @@ impl AxesMut<'_> {
     ///
     /// The bar is horizontal along the south and north edges and vertical along the east
     /// and west edges, with its tick labels facing the interior of the plot area. It stands
-    /// on a boxed backdrop over the artists and takes no margin, so the plot area keeps its
+    /// on a framed backdrop over the artists and takes no margin, so the plot area keeps its
     /// size; a bar that needs room of its own belongs in a panel (see
     /// [`PanelMut::colourbar`](crate::PanelMut::colourbar)). A colourbar the axes already
-    /// shows keeps its length and the placement of its title and takes the new scale and
-    /// edge; a new one is four fifths of the edge long, with the scale's title along it. An identifier that names no colour scale is reported by
+    /// holds keeps its length and the placement of its title, takes the new scale and
+    /// edge, and is shown if it was hidden; a new one is four fifths of the edge long, with the scale's title along it. An identifier that names no colour scale is reported by
     /// [`validate`](crate::Figure::validate).
     ///
     /// ```
@@ -1760,6 +1781,7 @@ impl AxesMut<'_> {
         let axes = self.axes();
         let kept = axes.colourbar.unwrap_or_default();
         axes.colourbar = Some(InsideColourbar {
+            visible: true,
             colour_scale: scale,
             side,
             ..kept
@@ -1767,7 +1789,18 @@ impl AxesMut<'_> {
         InsideColourbarMut::new(self.fig, self.id)
     }
 
-    /// Hides the colourbar inside the plot area (MATLAB's `colorbar off`). A panel that
+    /// Shows or hides the colourbar inside the plot area, keeping its scale, its edge, its
+    /// length and the placement of its title. A hidden colourbar draws nothing, so the axes
+    /// is drawn as it is without a colourbar; [`colourbar_off`](AxesMut::colourbar_off)
+    /// removes the colourbar instead. An axes that has no colourbar is left as it is.
+    pub fn colourbar_visible(&mut self, visible: bool) -> &mut Self {
+        if let Some(colourbar) = &mut self.axes().colourbar {
+            colourbar.visible = visible;
+        }
+        self
+    }
+
+    /// Removes the colourbar inside the plot area (MATLAB's `colorbar off`). A panel that
     /// shows a scale of the axes is not affected.
     pub fn colourbar_off(&mut self) -> &mut Self {
         self.axes().colourbar = None;
@@ -1788,10 +1821,10 @@ impl AxesMut<'_> {
         self
     }
 
-    /// Sets whether the full outline of the plot box is drawn (MATLAB's `box on` and
-    /// `box off`).
+    /// Sets whether the frame of the axes, the full outline of the plot box, is drawn
+    /// (MATLAB's `box on` and `box off`).
     pub fn box_on(&mut self, on: bool) -> &mut Self {
-        self.axes().box_ = on;
+        self.axes().frame.visible = on;
         self
     }
 

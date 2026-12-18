@@ -9,7 +9,7 @@ use std::sync::OnceLock;
 use ironlab_ir::{
     Artist, Axes, Bar, Cell, Cells, Colour, ColourScale, ColourScaleKind, ColourScaleOutOfRange,
     ColourSpec, ContinuousColourScale, Contour, DataArray, Figure, FillStyle, Grid, Image,
-    ImagePlacement, ImagePlane, IndexedColourScale, Label, Legend, LineStyle, MarkerShape,
+    ImagePlacement, ImagePlane, IndexedColourScale, Key, Label, Legend, LineStyle, MarkerShape,
     MarkerStyle, NdArray, NodeId, OutOfRange, Panel, PanelContent, PanelLegend, PixelRange,
     Projection, Quiver, ScalarImage, Series, Stairs, StairsData, StepAt, Surface, Text, View3d,
 };
@@ -653,7 +653,8 @@ impl Fx {
         self.fig.panels.push(Panel {
             id,
             cell,
-            align: Default::default(),
+            visible: true,
+            location: Default::default(),
             title: None,
             content: PanelContent::Legend(PanelLegend::default()),
         });
@@ -734,8 +735,10 @@ pub fn cell(row: u32, col: u32, row_span: u32, col_span: u32) -> Cell {
 pub fn out_of_range(policy: OutOfRange) -> ColourScaleOutOfRange {
     ColourScaleOutOfRange {
         policy,
-        show_key: false,
-        label: None,
+        key: Key {
+            visible: false,
+            label: None,
+        },
     }
 }
 

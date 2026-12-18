@@ -472,11 +472,11 @@
       },
       "aspect_adjust": "box",
       "colourbar": null,
-      "box": true,
+      "frame": {},
       "legend": {
         "type": "inside",
         "location": "north_east",
-        "boxed": true,
+        "frame": {},
         "layout": {
           "columns": {
             "type": "count",

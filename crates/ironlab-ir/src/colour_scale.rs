@@ -28,7 +28,7 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use crate::artist::Artist;
-use crate::axes::{ColourmapName, Limits, TickLabels, Ticks};
+use crate::axes::{ColourmapName, Limits, TickLabels, Ticks, is_hidden};
 use crate::data::Values;
 use crate::figure::Figure;
 use crate::ids::NodeId;
@@ -80,23 +80,46 @@ impl Default for ColourScale {
 pub struct ColourScaleOutOfRange {
     /// What is drawn for a value of the category.
     pub policy: OutOfRange,
-    /// Whether a colourbar that shows the scale draws a key square for the category,
-    /// separate from the bar. Keys are off by default.
-    pub show_key: bool,
-    /// The label of the key square, or `None` for the default label: `> upper` above
+    /// The key of the category: a square that a colourbar showing the scale draws for
+    /// it, separate from the bar, with a label.
+    pub key: Key,
+}
+
+/// The key of a category of values that a colour scale cannot place within its range: a
+/// square of the colour of the category, with a label, which a colourbar that shows the
+/// scale draws separate from its bar.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+pub struct Key {
+    /// Whether the key is drawn. A hidden key keeps its label.
+    ///
+    /// The property is omitted from JSON when it is false, and is false when JSON omits
+    /// it.
+    #[serde(default, skip_serializing_if = "is_hidden")]
+    pub visible: bool,
+    /// The label of the key square, or `None` for the standard label: `> upper` above
     /// the range, `< lower` below it, `NaN / Inf` for non-finite values and
     /// `Out of range` outside the entries, with the limits formatted as the ticks are.
     pub label: Option<Text>,
 }
 
+impl Default for Key {
+    /// A hidden key with the standard label.
+    #[allow(clippy::derivable_impls)]
+    fn default() -> Self {
+        Self {
+            visible: false,
+            label: None,
+        }
+    }
+}
+
 impl ColourScaleOutOfRange {
-    /// Returns a category of the given policy, without a key and with the default label.
+    /// Returns a category of the given policy, with a hidden key of the standard label.
     #[must_use]
     pub fn new(policy: OutOfRange) -> Self {
         Self {
             policy,
-            show_key: false,
-            label: None,
+            key: Key::default(),
         }
     }
 }

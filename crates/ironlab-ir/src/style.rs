@@ -155,6 +155,26 @@ pub(crate) fn is_shown(visible: &bool) -> bool {
     *visible
 }
 
+/// The frame of an axes or a legend: the outline drawn around it, with the background of a
+/// legend inside a plot area.
+///
+/// A frame holds only its visibility, because the compiler fixes the stroke of every frame.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
+pub struct Frame {
+    /// Whether the frame is drawn.
+    ///
+    /// The property is omitted from JSON when it is true, and is true when JSON omits it.
+    #[serde(default = "shown", skip_serializing_if = "is_shown")]
+    pub visible: bool,
+}
+
+impl Default for Frame {
+    /// A visible frame.
+    fn default() -> Self {
+        Self { visible: true }
+    }
+}
+
 /// Returns 1, the opacity that an opacity absent from JSON takes.
 pub(crate) fn opaque() -> f64 {
     1.0

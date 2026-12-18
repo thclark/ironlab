@@ -156,7 +156,7 @@ fn a_panel_colourbar_is_vertical_by_default_and_its_id_is_the_panel_s() {
         panel_colourbar(&fig, id).orientation,
         ColourbarOrientation::Vertical
     );
-    assert_eq!(panel(&fig, id).align, PanelLocation::West);
+    assert_eq!(panel(&fig, id).location, PanelLocation::West);
 }
 
 // PROMISE: one panel holds one key, so asking a legend panel for a colourbar replaces its
@@ -458,18 +458,18 @@ fn key_setters_show_keys_with_default_or_given_labels_and_keep_the_policy() {
     let ColourScaleKind::Continuous(c) = &sc.kind else {
         panic!("the scale is continuous");
     };
-    assert!(c.below.show_key);
-    assert_eq!(c.below.label, None);
+    assert!(c.below.key.visible);
+    assert_eq!(c.below.key.label, None);
     assert_eq!(
         c.below.policy,
         OutOfRange::Clamp,
         "the default policy is kept"
     );
-    assert!(c.above.show_key);
-    assert_eq!(c.above.label, Some(Text::from("too hot")));
+    assert!(c.above.key.visible);
+    assert_eq!(c.above.key.label, Some(Text::from("too hot")));
     assert_eq!(c.above.policy, OutOfRange::Rgba { colour: RED });
-    assert!(sc.non_finite.show_key);
-    assert_eq!(sc.non_finite.label, Some(Text::from("not entered")));
+    assert!(sc.non_finite.key.visible);
+    assert_eq!(sc.non_finite.key.label, Some(Text::from("not entered")));
     assert_eq!(sc.non_finite.policy, OutOfRange::Transparent);
 }
 
@@ -488,12 +488,12 @@ fn a_key_the_kind_does_not_have_leaves_the_scale_as_it_is() {
     let ColourScaleKind::Categorical(k) = &scale(&fig, s).kind else {
         panic!("the scale is categorical");
     };
-    assert!(k.outside.show_key);
+    assert!(k.outside.key.visible);
     assert_eq!(k.outside.policy, OutOfRange::Strict);
 
     let c = fig.colour_scale().show_key(ColourScaleKey::Outside).id();
     let ColourScaleKind::Continuous(kind) = &scale(&fig, c).kind else {
         panic!("the scale is continuous");
     };
-    assert!(!kind.below.show_key && !kind.above.show_key);
+    assert!(!kind.below.key.visible && !kind.above.key.visible);
 }

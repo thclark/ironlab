@@ -39,7 +39,7 @@ use ironlab_ir::{
     CategoricalColourScale, Cell, Colour, ColourCategory, ColourScaleKey, ColourScaleKind,
     ColourScaleLevels, ColourScaleNorm, ColourScaleOutOfRange, ColourbarOrientation,
     ContinuousColourScale, DiscreteColourScale, IndexedColourScale, InsideColourbar,
-    InsideColourbarSide, LegendEntries, LegendItem, Limits, NodeId, OutOfRange, Panel,
+    InsideColourbarSide, Key, LegendEntries, LegendItem, Limits, NodeId, OutOfRange, Panel,
     PanelColourbar, PanelContent, PanelLocation, Text, TrackSize,
 };
 use ironlab_scene::Scene;
@@ -98,8 +98,10 @@ fn categorical(labels: &[&str]) -> ColourScaleKind {
 fn keyed(policy: OutOfRange, label: Option<&str>) -> ColourScaleOutOfRange {
     ColourScaleOutOfRange {
         policy,
-        show_key: true,
-        label: label.map(Text::plain),
+        key: Key {
+            visible: true,
+            label: label.map(Text::plain),
+        },
     }
 }
 
@@ -114,7 +116,8 @@ fn colourbar_panel(
     fx.fig.panels.push(Panel {
         id,
         cell,
-        align: PanelLocation::Centre,
+        visible: true,
+        location: PanelLocation::Centre,
         title: None,
         content: PanelContent::Colourbar(PanelColourbar {
             colour_scale: scale,

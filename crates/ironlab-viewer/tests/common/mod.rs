@@ -545,7 +545,8 @@ pub fn figure_with_every_artist() -> Figure {
                 col: 1,
                 ..ironlab_ir::Cell::default()
             },
-            align: ironlab_ir::PanelLocation::Centre,
+            visible: true,
+            location: ironlab_ir::PanelLocation::Centre,
             title: None,
             content: ironlab_ir::PanelContent::Legend(ironlab_ir::PanelLegend::default()),
         }],

@@ -878,11 +878,12 @@ fn figure_with_colourbar() -> Figure {
         }],
         panels: vec![Panel {
             id: NodeId(20),
+            visible: true,
             cell: Cell {
                 col: 1,
                 ..Cell::default()
             },
-            align: PanelLocation::Centre,
+            location: PanelLocation::Centre,
             title: None,
             content: PanelContent::Colourbar(PanelColourbar {
                 colour_scale: NodeId(10),

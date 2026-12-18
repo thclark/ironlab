@@ -369,7 +369,7 @@ pub fn representative_figures() -> Vec<Figure> {
             .get_or_insert_with(|| Title::new(Text::plain("scale")));
         let paint = |category: &mut ColourScaleOutOfRange| {
             category.policy = painted;
-            category.label.get_or_insert_with(|| Text::plain("key"));
+            category.key.label.get_or_insert_with(|| Text::plain("key"));
         };
         paint(&mut scale.non_finite);
         // The ticks of each scale take a variant they do not have in the kitchen-sink
@@ -716,6 +716,13 @@ pub fn perturb(value: &Value) -> Value {
         Value::GridLines(grid) => Value::GridLines(GridLines {
             visible: !grid.visible,
         }),
+        Value::Frame(frame) => Value::Frame(Frame {
+            visible: !frame.visible,
+        }),
+        Value::Key(key) => Value::Key(Key {
+            visible: !key.visible,
+            ..key.clone()
+        }),
         Value::Orientation(Orientation::Vertical) => Value::Orientation(Orientation::Horizontal),
         Value::Orientation(Orientation::Horizontal) => Value::Orientation(Orientation::Vertical),
         Value::PerBar(PerBar::Constant(base)) => Value::PerBar(PerBar::Constant(base + 1.0)),
@@ -815,12 +822,16 @@ pub fn perturb(value: &Value) -> Value {
         Value::ColourmapName(ColourmapName::Grey) => Value::ColourmapName(ColourmapName::Viridis),
         Value::ColourmapName(_) => Value::ColourmapName(ColourmapName::Grey),
         Value::Legend(Legend::Inside(legend)) => Value::Legend(Legend::Inside(InsideLegend {
-            boxed: !legend.boxed,
+            frame: Frame {
+                visible: !legend.frame.visible,
+            },
             ..legend.clone()
         })),
         Value::Legend(Legend::Panel(panel)) => Value::Legend(Legend::Panel(NodeId(panel.0 + 1))),
         Value::InsideLegend(legend) => Value::InsideLegend(InsideLegend {
-            boxed: !legend.boxed,
+            frame: Frame {
+                visible: !legend.frame.visible,
+            },
             ..legend.clone()
         }),
         Value::LegendEntryLayout(layout) => Value::LegendEntryLayout(LegendEntryLayout {
@@ -852,12 +863,16 @@ pub fn perturb(value: &Value) -> Value {
         }
         Value::PanelLocation(_) => Value::PanelLocation(PanelLocation::Centre),
         Value::PanelLegend(legend) => Value::PanelLegend(PanelLegend {
-            boxed: !legend.boxed,
+            frame: Frame {
+                visible: !legend.frame.visible,
+            },
             ..legend.clone()
         }),
         Value::PanelContent(PanelContent::Legend(legend)) => {
             Value::PanelContent(PanelContent::Legend(PanelLegend {
-                boxed: !legend.boxed,
+                frame: Frame {
+                    visible: !legend.frame.visible,
+                },
                 ..legend.clone()
             }))
         }
@@ -950,7 +965,10 @@ pub fn perturb(value: &Value) -> Value {
         Value::OutOfRange(OutOfRange::Rgba { .. }) => Value::OutOfRange(OutOfRange::Strict),
         Value::ColourScaleOutOfRange(category) => {
             Value::ColourScaleOutOfRange(ColourScaleOutOfRange {
-                show_key: !category.show_key,
+                key: Key {
+                    visible: !category.key.visible,
+                    ..category.key.clone()
+                },
                 ..category.clone()
             })
         }
@@ -958,7 +976,10 @@ pub fn perturb(value: &Value) -> Value {
         Value::ColourScaleKind(ColourScaleKind::Continuous(c)) => {
             Value::ColourScaleKind(ColourScaleKind::Continuous(ContinuousColourScale {
                 above: ColourScaleOutOfRange {
-                    show_key: !c.above.show_key,
+                    key: Key {
+                        visible: !c.above.key.visible,
+                        ..c.above.key.clone()
+                    },
                     ..c.above.clone()
                 },
                 ..c.clone()
@@ -967,7 +988,10 @@ pub fn perturb(value: &Value) -> Value {
         Value::ColourScaleKind(ColourScaleKind::Discrete(d)) => {
             Value::ColourScaleKind(ColourScaleKind::Discrete(DiscreteColourScale {
                 above: ColourScaleOutOfRange {
-                    show_key: !d.above.show_key,
+                    key: Key {
+                        visible: !d.above.key.visible,
+                        ..d.above.key.clone()
+                    },
                     ..d.above.clone()
                 },
                 ..d.clone()
@@ -976,7 +1000,10 @@ pub fn perturb(value: &Value) -> Value {
         Value::ColourScaleKind(ColourScaleKind::Indexed(i)) => {
             Value::ColourScaleKind(ColourScaleKind::Indexed(IndexedColourScale {
                 outside: ColourScaleOutOfRange {
-                    show_key: !i.outside.show_key,
+                    key: Key {
+                        visible: !i.outside.key.visible,
+                        ..i.outside.key.clone()
+                    },
                     ..i.outside.clone()
                 },
                 ..i.clone()
@@ -985,7 +1012,10 @@ pub fn perturb(value: &Value) -> Value {
         Value::ColourScaleKind(ColourScaleKind::Categorical(k)) => {
             Value::ColourScaleKind(ColourScaleKind::Categorical(CategoricalColourScale {
                 outside: ColourScaleOutOfRange {
-                    show_key: !k.outside.show_key,
+                    key: Key {
+                        visible: !k.outside.key.visible,
+                        ..k.outside.key.clone()
+                    },
                     ..k.outside.clone()
                 },
                 ..k.clone()
@@ -1014,7 +1044,10 @@ pub fn perturb(value: &Value) -> Value {
         }),
         Value::CategoricalColourScale(k) => Value::CategoricalColourScale(CategoricalColourScale {
             outside: ColourScaleOutOfRange {
-                show_key: !k.outside.show_key,
+                key: Key {
+                    visible: !k.outside.key.visible,
+                    ..k.outside.key.clone()
+                },
                 ..k.outside.clone()
             },
             ..k.clone()
@@ -1069,7 +1102,7 @@ fn other_orientation(orientation: ColourbarOrientation) -> ColourbarOrientation 
 ///
 /// There is no `Value::DataId`: a reference to a data array is a [`Value::NodeId`] like
 /// any other reference to a node.
-pub const VALUE_VARIANTS: usize = 95;
+pub const VALUE_VARIANTS: usize = 97;
 
 /// Returns a distinct index from zero for each variant of [`Value`].
 ///
@@ -1173,6 +1206,8 @@ pub fn value_variant(value: &Value) -> usize {
         Value::GridLines(_) => 92,
         Value::Title(_) => 93,
         Value::Label(_) => 94,
+        Value::Frame(_) => 95,
+        Value::Key(_) => 96,
     }
 }
 
@@ -1189,7 +1224,7 @@ pub fn sample_values() -> Vec<Value> {
         Value::Float(0.5),
         Value::String("k–ω $\\alpha$".to_owned()),
         Value::PanelContent(PanelContent::Legend(PanelLegend {
-            boxed: false,
+            frame: Frame { visible: false },
             layout: LegendEntryLayout {
                 columns: LegendEntryColumns::Count(2),
                 order: LegendEntryOrder::RowMajor,
@@ -1198,7 +1233,7 @@ pub fn sample_values() -> Vec<Value> {
         })),
         Value::PanelLocation(PanelLocation::SouthWest),
         Value::PanelLegend(PanelLegend {
-            boxed: true,
+            frame: Frame { visible: true },
             layout: LegendEntryLayout {
                 columns: LegendEntryColumns::Auto,
                 order: LegendEntryOrder::ColumnMajor,
@@ -1295,6 +1330,11 @@ pub fn sample_values() -> Vec<Value> {
             labels: vec![Text::plain("lower surface"), Text::new("$y/c$")],
         }),
         Value::GridLines(GridLines { visible: true }),
+        Value::Frame(Frame { visible: false }),
+        Value::Key(Key {
+            visible: true,
+            label: Some(Text::new("$> u_\\infty$")),
+        }),
         Value::Title(
             Title::new("Wake of $u_\\infty$")
                 .with_align(TitleAlign::Right)
@@ -1309,13 +1349,14 @@ pub fn sample_values() -> Vec<Value> {
         Value::ColourmapName(ColourmapName::Coolwarm),
         Value::Legend(Legend::Inside(InsideLegend {
             location: LegendLocation::SouthWest,
-            boxed: false,
+            frame: Frame { visible: false },
             ..InsideLegend::default()
         })),
         Value::LegendLocation(LegendLocation::Best),
         Value::InsideLegend(InsideLegend {
+            visible: true,
             location: LegendLocation::Centre,
-            boxed: false,
+            frame: Frame { visible: false },
             layout: LegendEntryLayout {
                 columns: LegendEntryColumns::Count(3),
                 order: LegendEntryOrder::RowMajor,
@@ -1395,8 +1436,10 @@ pub fn sample_values() -> Vec<Value> {
         }),
         Value::ColourScaleOutOfRange(ColourScaleOutOfRange {
             policy: OutOfRange::Strict,
-            show_key: true,
-            label: Some(Text::new("$> 10$")),
+            key: Key {
+                visible: true,
+                label: Some(Text::new("$> 10$")),
+            },
         }),
         Value::ColourScaleKind(ColourScaleKind::Categorical(CategoricalColourScale {
             categories: vec![ColourCategory {
@@ -1405,8 +1448,10 @@ pub fn sample_values() -> Vec<Value> {
             }],
             outside: ColourScaleOutOfRange {
                 policy: OutOfRange::Clamp,
-                show_key: false,
-                label: None,
+                key: Key {
+                    visible: false,
+                    label: None,
+                },
             },
         })),
         Value::ContinuousColourScale(ContinuousColourScale {
@@ -1418,8 +1463,10 @@ pub fn sample_values() -> Vec<Value> {
             norm: ColourScaleNorm::Log,
             below: ColourScaleOutOfRange {
                 policy: OutOfRange::Rgba { colour: blue },
-                show_key: true,
-                label: Some(Text::plain("too low")),
+                key: Key {
+                    visible: true,
+                    label: Some(Text::plain("too low")),
+                },
             },
             ..ContinuousColourScale::default()
         }),
@@ -1458,8 +1505,10 @@ pub fn sample_values() -> Vec<Value> {
             ],
             outside: ColourScaleOutOfRange {
                 policy: OutOfRange::Transparent,
-                show_key: true,
-                label: Some(Text::plain("other")),
+                key: Key {
+                    visible: true,
+                    label: Some(Text::plain("other")),
+                },
             },
         }),
         Value::Colourmap(Colourmap::Listed {
@@ -1477,6 +1526,7 @@ pub fn sample_values() -> Vec<Value> {
         }),
         Value::ColourbarOrientation(ColourbarOrientation::Horizontal),
         Value::InsideColourbar(InsideColourbar {
+            visible: true,
             colour_scale: NodeId(12),
             side: InsideColourbarSide::West,
             length: 0.625,

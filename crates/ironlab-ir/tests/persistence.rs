@@ -92,10 +92,11 @@ fn decay_figure() -> Figure {
             aspect: Aspect::Ratio { y: 0.5, z: 2.0 },
             aspect_adjust: AspectAdjust::Limits,
             colourbar: None,
-            box_: true,
+            frame: Frame { visible: true },
             legend: Some(Legend::Inside(InsideLegend {
+                visible: true,
                 location: LegendLocation::NorthEast,
-                boxed: true,
+                frame: Frame { visible: true },
                 layout: LegendEntryLayout {
                     columns: LegendEntryColumns::Count(1),
                     order: LegendEntryOrder::ColumnMajor,
@@ -424,16 +425,20 @@ fn image_artists_are_written_in_the_documented_json_form() {
                 colours: vec![Colour::BLACK, Colour::WHITE],
                 outside: ColourScaleOutOfRange {
                     policy: OutOfRange::Strict,
-                    show_key: false,
-                    label: None,
+                    key: Key {
+                        visible: false,
+                        label: None,
+                    },
                 },
                 ticks: Ticks::Auto,
                 tick_labels: TickLabels::default(),
             }),
             non_finite: ColourScaleOutOfRange {
                 policy: OutOfRange::Transparent,
-                show_key: false,
-                label: None,
+                key: Key {
+                    visible: false,
+                    label: None,
+                },
             },
         },
         ColourScale {
@@ -442,13 +447,17 @@ fn image_artists_are_written_in_the_documented_json_form() {
             kind: ColourScaleKind::Continuous(ContinuousColourScale {
                 below: ColourScaleOutOfRange {
                     policy: OutOfRange::Transparent,
-                    show_key: false,
-                    label: None,
+                    key: Key {
+                        visible: false,
+                        label: None,
+                    },
                 },
                 above: ColourScaleOutOfRange {
                     policy: OutOfRange::Clamp,
-                    show_key: true,
-                    label: Some(Text::plain("hot")),
+                    key: Key {
+                        visible: true,
+                        label: Some(Text::plain("hot")),
+                    },
                 },
                 ..ContinuousColourScale::default()
             }),
@@ -456,8 +465,10 @@ fn image_artists_are_written_in_the_documented_json_form() {
                 policy: OutOfRange::Rgba {
                     colour: Colour::rgba(1.0, 0.0, 0.0, 128.0 / 255.0),
                 },
-                show_key: false,
-                label: None,
+                key: Key {
+                    visible: false,
+                    label: None,
+                },
             },
         },
     ]);
@@ -563,7 +574,13 @@ fn image_artists_are_written_in_the_documented_json_form() {
         })
     );
     let scales = &value["colour_scales"];
-    let category = |policy: Value, show_key: bool, label: Value| json!({"policy": policy, "show_key": show_key, "label": label});
+    let category = |policy: Value, shown: bool, label: Value| {
+        let mut key = json!({"label": label});
+        if shown {
+            key["visible"] = json!(true);
+        }
+        json!({"policy": policy, "key": key})
+    };
     assert_eq!(
         scales[0]["kind"]["outside"],
         category(json!({"type": "strict"}), false, Value::Null)
@@ -652,8 +669,7 @@ fn image_artists_default_to_visible_unnamed_on_the_floor_with_transparent_polici
             "placement": placement
         })
     );
-    let category =
-        |policy: &str| json!({"policy": {"type": policy}, "show_key": false, "label": null});
+    let category = |policy: &str| json!({"policy": {"type": policy}, "key": {"label": null}});
     let scale = &value["colour_scales"][0];
     assert_eq!(scale["non_finite"], category("transparent"));
     assert_eq!(scale["kind"]["type"], "continuous");
@@ -835,19 +851,20 @@ fn legends_panels_and_layout_weights_are_written_in_the_documented_json_form() {
         json!([{
             "id": 9,
             "cell": { "row": 1, "col": 0, "row_span": 1, "col_span": 1 },
-            "align": "centre",
+            "location": "centre",
             "title": null,
             "content": {
                 "type": "legend",
-                "boxed": true,
+                "frame": {},
                     "layout": { "columns": { "type": "auto" }, "order": "column_major" }}
         }])
     );
     assert_eq!(Figure::from_json(&value.to_string()).unwrap(), fig);
 
     fig.axes[0].legend = Some(Legend::Inside(InsideLegend {
+        visible: true,
         location: LegendLocation::SouthWest,
-        boxed: false,
+        frame: Frame { visible: false },
         layout: LegendEntryLayout {
             columns: LegendEntryColumns::Count(2),
             order: LegendEntryOrder::RowMajor,
@@ -860,7 +877,7 @@ fn legends_panels_and_layout_weights_are_written_in_the_documented_json_form() {
         json!({
             "type": "inside",
             "location": "south_west",
-                "boxed": false,
+                "frame": { "visible": false },
                 "layout": { "columns": { "type": "count", "count": 2 }, "order": "row_major" }})
     );
     assert_eq!(Figure::from_json(&value.to_string()).unwrap(), fig);
@@ -962,7 +979,8 @@ fn explicit_legend_entries_are_written_in_the_documented_json_form() {
             col: 1,
             ..Cell::default()
         },
-        align: PanelLocation::Centre,
+        visible: true,
+        location: PanelLocation::Centre,
         title: None,
         content: PanelContent::Legend(PanelLegend {
             entries: LegendEntries::Explicit(items),

@@ -12,8 +12,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use ironlab_ir::{
-    Colour, ColourSpec, DashStyle, Embolden, Figure, InsideColourbar, InsideLegend, Label, Legend,
-    LineStyle, MarkerShape, MarkerStyle, NodeId, Title, View3d,
+    Colour, ColourSpec, DashStyle, Embolden, Figure, Frame, InsideColourbar, InsideLegend, Label,
+    Legend, LineStyle, MarkerShape, MarkerStyle, NodeId, Title, View3d,
 };
 use ironlab_scene::display::ItemKind;
 use ironlab_scene::{CompileOptions, Scene, compile, compile_with};
@@ -117,7 +117,7 @@ fn many_kinds() -> (Figure, Kinds) {
         axes.x.label = text("Time (s)").map(Label::new);
         axes.y.label = text("$\\Delta p$ (kPa)").map(Label::new);
         axes.legend = Some(Legend::Inside(InsideLegend {
-            boxed: true,
+            frame: Frame { visible: true },
             ..InsideLegend::default()
         }));
     }

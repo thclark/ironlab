@@ -125,7 +125,8 @@ fn bars() -> Bars {
             row_span: 2,
             col_span: 1,
         },
-        align: PanelLocation::Centre,
+        visible: true,
+        location: PanelLocation::Centre,
         title: None,
         content: PanelContent::Colourbar(PanelColourbar {
             colour_scale: scale,
@@ -134,6 +135,7 @@ fn bars() -> Bars {
         }),
     });
     b.axes(axes[1]).colourbar = Some(InsideColourbar {
+        visible: true,
         colour_scale: scale,
         side: InsideColourbarSide::South,
         length: 0.8,
@@ -212,7 +214,8 @@ fn colourbars_round_trip_through_json_and_protobuf() {
             row_span: 1,
             col_span: 1,
         },
-        align: PanelLocation::SouthWest,
+        visible: true,
+        location: PanelLocation::SouthWest,
         title: None,
         content: PanelContent::Colourbar(PanelColourbar {
             colour_scale: fig.colour_scales[0].id,
@@ -343,10 +346,10 @@ fn a_scale_has_exactly_the_keys_of_its_kind() {
     // Each key is the category of that name, not a neighbour.
     let mut keyed = continuous_scale.clone();
     if let ColourScaleKind::Continuous(c) = &mut keyed.kind {
-        c.above.show_key = true;
+        c.above.key.visible = true;
     }
-    assert!(keyed.key(ColourScaleKey::Above).unwrap().show_key);
-    assert!(!keyed.key(ColourScaleKey::Below).unwrap().show_key);
+    assert!(keyed.key(ColourScaleKey::Above).unwrap().key.visible);
+    assert!(!keyed.key(ColourScaleKey::Below).unwrap().key.visible);
 }
 
 // ---------------------------------------------------------------------------------
@@ -615,7 +618,8 @@ fn a_colourbar_panel_alone_in_a_fitted_column_is_valid() {
             row_span: 1,
             col_span: 3,
         },
-        align: PanelLocation::Centre,
+        visible: true,
+        location: PanelLocation::Centre,
         title: None,
         content: PanelContent::Colourbar(PanelColourbar {
             colour_scale: scale,
@@ -754,6 +758,7 @@ fn the_orientation_side_and_length_are_set_by_path_and_undone() {
     assert_eq!(
         edited.get(s.axes[1], &path("colourbar")).unwrap(),
         Value::InsideColourbar(InsideColourbar {
+            visible: true,
             colour_scale: s.scale,
             side: InsideColourbarSide::East,
             length: 0.5,
@@ -775,6 +780,7 @@ fn an_inside_colourbar_is_added_by_setting_it_and_its_fields_are_absent_until_th
     ));
     assert_eq!(s.fig.get(bare, &path("colourbar")).unwrap(), Value::Unset);
     let added = InsideColourbar {
+        visible: true,
         colour_scale: s.scale,
         side: InsideColourbarSide::West,
         length: 0.6,
@@ -806,7 +812,7 @@ fn a_path_into_the_other_kind_of_content_is_an_inactive_variant() {
         },
     ));
     for (node, at, value) in [
-        (s.panel, "content.legend.boxed", Value::Bool(true)),
+        (s.panel, "content.legend.frame.visible", Value::Bool(true)),
         (
             NodeId(5_000),
             "content.colourbar.orientation",
