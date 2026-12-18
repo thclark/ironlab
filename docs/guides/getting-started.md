@@ -64,7 +64,7 @@ ax.plot(&x, &y)
     .label("$x^2$")
     .colour(Colour::rgb(0.0, 0.45, 0.7))
     .line_width(1.5)
-    .dash(Dash::DashDot)       // Solid, Dashed, Dotted, DashDot, DashDotDot, LongDash, or None to draw only markers
+    .dash(Dash::DashDot)       // Solid, Dashed, Dotted, DashDot, DashDotDot or LongDash; `None` hides the line
     .marker(Marker::Square)    // Circle, Square, Diamond, TriangleUp, TriangleDown, Plus, Cross, Point, VLine, HLine
     .marker_size(5.0)
     .marker_face(Colour::WHITE)
@@ -73,7 +73,7 @@ ax.plot(&x, &y)
 
 Non-finite values (such as `f64::NAN`) break a line into separate pieces.
 
-A series can fill the area between its line and a constant value of y, its base. `base(y)` sets the base and `fill(colour)` the colour of the fill, which `ColourSpec::Auto` makes the colour of the series; `fill_opacity(a)` fades the fill without fading the line. The fill of each unbroken piece of the line is the polygon of its points closed straight down to the base at its first and last points, drawn beneath the line and the markers. The facade does not choose a base, because 0 is the wrong base for data far from 0 and has no place on a logarithmic axis, so a fill set without a base is reported by [`validate`](#validating-a-figure) as `FillWithoutBase`. A fill is drawn only in two-dimensional axes, Cartesian or [polar](#polar-axes).
+A series can fill the area between its line and a constant value of y, its base. `base(y)` sets the base and `fill(colour)` the colour of the fill, which `ColourSpec::Auto` makes the colour of the series; `fill_opacity(a)` fades the fill without fading the line, and `fill(None)` removes the fill. The fill of each unbroken piece of the line is the polygon of its points closed straight down to the base at its first and last points, drawn beneath the line and the markers. The facade does not choose a base, because 0 is the wrong base for data far from 0 and has no place on a logarithmic axis, so a fill set without a base is reported by [`validate`](#validating-a-figure) as `FillWithoutBase`. A fill is drawn only in two-dimensional axes, Cartesian or [polar](#polar-axes).
 
 ```rust
 ax.plot(&t, &power)
@@ -133,7 +133,7 @@ let missing: Vec<f64> = alpha
 ax.plot(&missing, vec![0.985; missing.len()])
     .y_coords(Coords::AxesFraction)   // 98.5 % of the way up the plot area
     .clip(false)                      // drawn whole where it overhangs the top edge; still clipped in x
-    .dash(Dash::None)
+    .dash(None)                       // hide the line, leaving the ticks
     .marker(Marker::VLine)
     .colour(Colour::rgb(0.9, 0.62, 0.0));
 ```
@@ -419,7 +419,7 @@ fig.axes3(0, 0)
     .colour_data(&c);                    // colour by another matrix instead of by height
 ```
 
-Wherever a colour is set, a `Colour` gives a fixed colour, `None` draws nothing, and a `ColourSpec` chooses the automatic colour (`ColourSpec::Auto`) or a colour mapped through the artist's colour scale (`ColourSpec::Colourmapped`). On the faces and edges of a surface and the isolines of a contour, which have no colour of their own, the automatic colour is the mapped colour.
+Wherever a colour is set, a `Colour` gives a fixed colour, `None` hides the part whose colour it is, and a `ColourSpec` chooses the automatic colour (`ColourSpec::Auto`) or a colour mapped through the artist's colour scale (`ColourSpec::Colourmapped`). On the faces and edges of a surface and the isolines of a contour, which have no colour of their own, the automatic colour is the mapped colour. A hidden line, edge, face or fill keeps its colour, width, dash pattern and opacity, and giving it a colour shows it again; `dash(None)` and `edge_dash(None)` hide a line in the same way, and a dash pattern shows it. The one exception is the line of a series: `colour` never shows a hidden line, so that the markers of a scatter can be coloured without joining them, and `dash(Dash::Solid)` shows it.
 
 A surface of ten thousand faces or more is exported as an image rather than as one path per face; see [dense surfaces](#dense-surfaces).
 

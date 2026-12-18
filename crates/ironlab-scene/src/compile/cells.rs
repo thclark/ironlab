@@ -90,9 +90,9 @@ fn bin_of(cells: &Cells, data: &CellsData, j: usize, i: usize) -> Option<BinRead
 /// The colour of a cell is the colour of its value through `scale`, the colour scale of the cells, which follows the
 /// scale's out-of-range policies; an 8-bit value is mapped as the whole number it denotes. A cell that the scale
 /// leaves transparent, such as the NaN padding of a ragged row, or whose alpha is 0, is not a thing on the page: it
-/// draws neither face nor outline and has no hit. Otherwise the face takes the colour faded by the cell's alpha and
-/// the face opacity, and the outline takes the colour of its edge (the cell's own colour when the edge is automatic
-/// or colourmapped) faded by the cell's alpha and the edge opacity. A cell bounded by an edge that a logarithmic axis
+/// draws neither face nor outline and has no hit. Otherwise a visible face takes the colour faded by the cell's alpha
+/// and the opacity of the face, and a visible outline takes the colour of its edge (the cell's own colour when the edge is automatic
+/// or colourmapped) faded by the cell's alpha and the opacity of the edge. A cell bounded by an edge that a logarithmic axis
 /// cannot place, and a cell wholly outside the plot area, is not drawn.
 pub(super) fn draw_cells(
     draw: &mut Draw,
@@ -118,9 +118,13 @@ pub(super) fn draw_cells(
     };
     let width = style::width_or(cells.edge.width_pt, 0.5);
     let dash = style::dash_array(cells.edge.dash, width);
-    let face_opacity = style::unit_opacity(cells.face_opacity);
-    let edge_opacity = style::unit_opacity(cells.edge_opacity);
-    let edge_paint = style::resolve(cells.edge.colour, Paint::Colourmapped);
+    let face_opacity = style::unit_opacity(cells.face.opacity);
+    let edge_opacity = style::unit_opacity(cells.edge.opacity);
+    // A fixed colour on the faces is invalid, because each takes the colour of its value; it is drawn as a
+    // colourmapped one.
+    let filled =
+        style::resolve(cells.face.shown_colour(), Paint::Colourmapped) != Paint::Fixed(None);
+    let edge_paint = style::resolve(cells.edge.shown_colour(), Paint::Colourmapped);
     let bounds = plane.bounds(draw.clip);
     let mut drawn: u64 = 0;
     for (j, row) in rows.iter().enumerate() {
@@ -145,20 +149,15 @@ pub(super) fn draw_cells(
                 continue;
             }
             let face_factor = alpha * face_opacity;
-            let fill = (face_factor > 0.0)
+            let fill = (filled && face_factor > 0.0)
                 .then(|| paths::fill(colour.with_alpha_factor(face_factor as f32)));
             let edge_colour = match edge_paint {
                 Paint::Fixed(fixed) => fixed,
                 Paint::Colourmapped => Some(colour),
             };
             let edge_factor = alpha * edge_opacity;
-            let stroke = edge_colour.filter(|_| edge_factor > 0.0).and_then(|c| {
-                let dash = dash.clone()?;
-                Some(paths::stroke(
-                    c.with_alpha_factor(edge_factor as f32),
-                    width,
-                    dash,
-                ))
+            let stroke = edge_colour.filter(|_| edge_factor > 0.0).map(|c| {
+                paths::stroke(c.with_alpha_factor(edge_factor as f32), width, dash.clone())
             });
             let mut path = PathBuilder::new();
             let outline = add_rect(&mut path, &plane, rect);

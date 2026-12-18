@@ -650,7 +650,7 @@ fn faces_are_painted_in_artist_order_and_clipped_to_the_plot_rectangle() {
 // default: one fill colour throughout and edges that take the colours of their cells.
 #[test]
 fn face_and_edge_colours_are_honoured_in_2d_axes() {
-    let (fx, _, flat) = fixture(|s| s.edge = ColourSpec::None);
+    let (fx, _, flat) = fixture(|s| s.edge.visible = false);
     let scene = compile_figure(&fx.build());
     let drawn = from_source(&leaves(&scene), flat);
     assert_eq!(drawn.len(), 6);
@@ -661,9 +661,9 @@ fn face_and_edge_colours_are_honoured_in_2d_axes() {
 
     let grey = ironlab_ir::Colour::rgb(0.5, 0.5, 0.5);
     let (fx, _, wire) = fixture(|s| {
-        s.face = ColourSpec::Rgba { colour: grey };
-        s.edge = ColourSpec::Colourmapped;
-        s.edge_width_pt = 2.0;
+        s.face.colour = ColourSpec::Rgba { colour: grey };
+        s.edge.colour = ColourSpec::Colourmapped;
+        s.edge.width_pt = 2.0;
     });
     let scene = compile_figure(&fx.build());
     let drawn = from_source(&leaves(&scene), wire);

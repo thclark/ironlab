@@ -1,21 +1,25 @@
-//! Alpha and opacity: the transparency that surfaces, images and contours carry into the display list.
+//! Alpha, opacity and visibility: the transparency that artists carry into the display list, and the parts of an
+//! artist that are left out of it.
 //!
 //! An alpha array gives every node of a surface, or every pixel of a colour-indexed or colour-mapped image, its own
 //! transparency, while an opacity is one number for the whole artist (or, for a surface, one for its faces and one
 //! for their edges, and for a contour, one for its filled bands and one for its isolines). What reaches the display list is the product of the colour's own alpha, the alpha array and the
 //! opacity, baked into the fill and stroke colours of a surface and into the samples of an image, so that every
 //! backend draws it without knowing where it came from.
+//!
+//! Every line and every fill of an artist holds an opacity and a visibility of its own. A hidden part is not drawn
+//! and leaves the other parts of the artist exactly as they are.
 
 use ironlab_ir::{
-    Colour, ColourSpec, InsideLegend, Legend, LegendLocation, Levels, Limits, NodeId, OutOfRange,
-    View3d,
+    Artist, Colour, ColourSpec, InsideLegend, Legend, LegendLocation, Levels, Limits, MarkerShape,
+    NodeId, OutOfRange, View3d,
 };
 use ironlab_scene::Scene;
 use ironlab_scene::display::ImageItem;
 use ironlab_scene::hit::LegendOwner;
 
 use crate::common::{Fx, compile_figure, out_of_range, rgb8, text, xy};
-use crate::probe::{Leaf, entry_artist, from_source, inside, leaves, pixel};
+use crate::probe::{Leaf, entry_artist, from_source, inside, leaves, marker_instances, pixel};
 
 /// Columns and rows of the fixture surface: two faces side by side.
 const X: [f64; 3] = [0.0, 1.0, 2.0];
@@ -53,11 +57,11 @@ fn alpha_surface(three_d: bool, face: f64, edge: f64) -> (Scene, NodeId) {
         &Y,
         |x, y| x + y,
         |s| {
-            s.face = ColourSpec::Rgba { colour: RED };
+            s.face.colour = ColourSpec::Rgba { colour: RED };
             s.face_alpha = Some(face_alpha);
             s.edge_alpha = Some(edge_alpha);
-            s.face_opacity = face;
-            s.edge_opacity = edge;
+            s.face.opacity = face;
+            s.edge.opacity = edge;
         },
     );
     (compile_figure(&fx.build()), surface)
@@ -204,7 +208,7 @@ fn alpha_of_one_and_opacity_of_one_leave_a_surface_exactly_as_it_was() {
                 &Y,
                 |x, y| x * y,
                 |s| {
-                    s.edge = ColourSpec::Rgba {
+                    s.edge.colour = ColourSpec::Rgba {
                         colour: Colour::rgba(0.0, 0.0, 0.0, 0.3),
                     };
                     if with_alpha {
@@ -246,10 +250,10 @@ fn opacity_contour(
             c.levels = Some(Levels::Explicit {
                 values: vec![1.0, 2.0],
             });
-            c.fill = fill;
+            c.fill.visible = fill;
             c.line.colour = line;
-            c.line_opacity = line_opacity;
-            c.fill_opacity = fill_opacity;
+            c.line.opacity = line_opacity;
+            c.fill.opacity = fill_opacity;
         },
     );
     (compile_figure(&fx.build()), contour)
@@ -545,8 +549,8 @@ fn the_legend_sample_of_a_surface_or_image_takes_its_opacity() {
         |x, y| x + y,
         |s| {
             s.label = text("surface");
-            s.face = ColourSpec::Rgba { colour: RED };
-            s.face_opacity = 0.4;
+            s.face.colour = ColourSpec::Rgba { colour: RED };
+            s.face.opacity = 0.4;
         },
     );
     let image = fx.imagesc(ax, vec![1, 2], vec![1.0, 2.0], xy(None, None), |m| {
@@ -580,10 +584,10 @@ fn the_legend_sample_of_a_contour_takes_its_opacities() {
         |x, y| x + y,
         |c| {
             c.label = text("filled");
-            c.fill = true;
+            c.fill.visible = true;
             c.line.colour = ColourSpec::Rgba { colour: HALF_BLUE };
-            c.line_opacity = 0.8;
-            c.fill_opacity = 0.4;
+            c.line.opacity = 0.8;
+            c.fill.opacity = 0.4;
         },
     );
     let lines = fx.contour(
@@ -593,9 +597,9 @@ fn the_legend_sample_of_a_contour_takes_its_opacities() {
         |x, y| x + y,
         |c| {
             c.label = text("lines");
-            c.fill = false;
-            c.line_opacity = 0.25;
-            c.fill_opacity = 0.4;
+            c.fill.visible = false;
+            c.line.opacity = 0.25;
+            c.fill.opacity = 0.4;
         },
     );
     fx.ax(ax).legend = Some(Legend::Inside(InsideLegend {
@@ -639,5 +643,328 @@ fn an_alpha_array_of_the_wrong_shape_leaves_the_artist_out_with_a_warning() {
             .collect();
         assert_eq!(warnings.len(), 1, "{:?}", scene.warnings);
         assert!(warnings[0].message.contains("alpha"), "{:?}", warnings[0]);
+    }
+}
+
+// ---------------------------------------------------------------------------------
+// The opacity of the line of a series and of a quiver
+// ---------------------------------------------------------------------------------
+
+/// Sets the line of the quiver that was added last to an axes.
+fn quiver_line(fx: &mut Fx, ax: NodeId, edit: impl FnOnce(&mut ironlab_ir::LineStyle)) {
+    match fx.ax(ax).artists.last_mut() {
+        Some(Artist::Quiver(q)) => edit(&mut q.line),
+        other => panic!("expected a quiver, found {other:?}"),
+    }
+}
+
+// Why: a line laid over other data is faded so that what lies beneath stays readable, so the opacity of the line of
+// a series must multiply the alpha of its colour, whether the line has one colour or takes a colour per segment from
+// its data. The markers and the fill are parts of their own: markers whose edge follows the colour of the line keep
+// the alpha of that colour, and the fill keeps its own opacity, so that a faint line can join bold markers.
+#[test]
+fn a_series_fades_its_line_by_the_opacity_of_the_line_and_nothing_else() {
+    let mut fx = Fx::new();
+    let ax = fx.axes2d(0, 0);
+    let plain = fx.line(ax, &[0.0, 1.0, 2.0], &[0.0, 1.0, 0.0], None, |s| {
+        s.line.colour = ColourSpec::Rgba { colour: HALF_BLUE };
+        s.line.opacity = 0.5;
+        s.marker.shape = MarkerShape::Circle;
+        s.marker.face = ColourSpec::Rgba { colour: RED };
+        s.base = Some(0.0);
+        s.fill.visible = true;
+        s.fill.colour = ColourSpec::Rgba { colour: RED };
+        s.fill.opacity = 0.8;
+    });
+    let scale = fx.axes_scale(ax);
+    let segments = fx.series(ax, &[0.0, 1.0, 2.0], &[1.0, 2.0, 1.0], None, |s, fx| {
+        s.colour = Some(fx.vector(&[0.0, 1.0]));
+        s.colour_scale = Some(scale);
+        s.line.colour = ColourSpec::Colourmapped;
+        s.line.opacity = 0.25;
+    });
+    let figure = fx.build();
+    assert_eq!(figure.validate().errors, vec![]);
+    let scene = compile_figure(&figure);
+
+    let (fills, strokes) = alphas(&scene, plain);
+    assert_all_alpha(&strokes, 0.5 * 0.5, "the line of a series");
+    assert_all_alpha(&fills, 0.8, "the fill of a series");
+    let markers = marker_instances(&leaves(&scene), plain);
+    assert_eq!(markers.len(), 3, "every point has its marker");
+    for marker in markers {
+        assert_alpha(marker.face.expect("a face").a, 1.0, "a marker face");
+        assert_alpha(
+            marker.edge.expect("an edge").a,
+            0.5,
+            "a marker edge that follows the line",
+        );
+    }
+
+    let (_, strokes) = alphas(&scene, segments);
+    assert_eq!(strokes.len(), 2, "each segment is drawn: {strokes:?}");
+    assert_all_alpha(&strokes, 0.25, "a segment coloured by data");
+}
+
+// Why: arrows drawn over a field hide it unless they can be faded, so the opacity of the line of a quiver must
+// multiply the alpha of the colour of every arrow; an opacity of 0 draws no arrow at all, as it draws no isoline of
+// a contour, and warns about nothing.
+#[test]
+fn a_quiver_fades_its_arrows_by_the_opacity_of_its_line() {
+    let arrows = |opacity: f64| {
+        let mut fx = Fx::new();
+        let ax = fx.axes2d(0, 0);
+        let quiver = fx.quiver(
+            ax,
+            &[0.0, 1.0],
+            &[0.0, 1.0],
+            None,
+            &[1.0, 0.5],
+            &[0.5, 1.0],
+            None,
+        );
+        quiver_line(&mut fx, ax, |line| {
+            line.colour = ColourSpec::Rgba { colour: HALF_BLUE };
+            line.opacity = opacity;
+        });
+        let figure = fx.build();
+        assert_eq!(figure.validate().errors, vec![]);
+        let scene = compile_figure(&figure);
+        assert!(scene.warnings.is_empty(), "{:?}", scene.warnings);
+        alphas(&scene, quiver)
+    };
+    let (fills, strokes) = arrows(0.4);
+    assert!(fills.is_empty(), "an arrow is stroked: {fills:?}");
+    assert_all_alpha(&strokes, 0.5 * 0.4, "an arrow");
+    let (_, opaque) = arrows(1.0);
+    assert!(
+        !opaque.is_empty() && opaque.iter().all(|&a| a == 0.5),
+        "an opacity of 1 leaves the alpha of the colour exactly: {opaque:?}"
+    );
+    let (fills, strokes) = arrows(0.0);
+    assert!(
+        fills.is_empty() && strokes.is_empty(),
+        "no arrow is drawn: {strokes:?}"
+    );
+}
+
+// Why: the legend key of an artist should look like the artist, so the line sample of a series and the arrow of a
+// quiver are faded by the opacity of their line, as the sample of a contour is.
+#[test]
+fn the_legend_sample_of_a_series_or_quiver_takes_the_opacity_of_its_line() {
+    let mut fx = Fx::new();
+    let ax = fx.axes2d(0, 0);
+    let series = fx.line(ax, &[0.0, 1.0], &[0.0, 1.0], None, |s| {
+        s.label = text("series");
+        s.line.colour = ColourSpec::Rgba { colour: HALF_BLUE };
+        s.line.opacity = 0.5;
+    });
+    let quiver = fx.quiver(ax, &[0.5], &[0.5], None, &[0.1], &[0.1], None);
+    match fx.ax(ax).artists.last_mut() {
+        Some(Artist::Quiver(q)) => q.label = text("quiver"),
+        other => panic!("expected a quiver, found {other:?}"),
+    }
+    quiver_line(&mut fx, ax, |line| {
+        line.colour = ColourSpec::Rgba { colour: RED };
+        line.opacity = 0.25;
+    });
+    fx.ax(ax).legend = Some(Legend::Inside(InsideLegend {
+        location: LegendLocation::NorthEast,
+        boxed: true,
+        ..InsideLegend::default()
+    }));
+    let scene = compile_figure(&fx.build());
+    let (_, strokes) = sample_alphas(&scene, ax, series);
+    assert_all_alpha(&strokes, 0.5 * 0.5, "the line sample of a series");
+    let (_, strokes) = sample_alphas(&scene, ax, quiver);
+    assert_all_alpha(&strokes, 0.25, "the arrow of a quiver");
+}
+
+// ---------------------------------------------------------------------------------
+// The visibility of each part
+// ---------------------------------------------------------------------------------
+
+/// The colours that an artist fills with and the colours that it strokes with, each list sorted. The pixels of an
+/// image count as fills, so that faces count however they are drawn.
+fn part_colours(scene: &Scene, id: NodeId) -> (Vec<[u8; 4]>, Vec<[u8; 4]>) {
+    let bytes = |c: ironlab_scene::display::Rgba| {
+        [c.r, c.g, c.b, c.a].map(|channel| (channel * 255.0).round() as u8)
+    };
+    let drawn = from_source(&leaves(scene), id);
+    let mut fills: Vec<[u8; 4]> = drawn
+        .iter()
+        .filter_map(Leaf::path)
+        .filter_map(|p| p.fill.as_ref().map(|f| bytes(f.colour)))
+        .collect();
+    for image in drawn.iter().filter_map(Leaf::image) {
+        for row in 0..image.height as usize {
+            for column in 0..image.width as usize {
+                fills.push(pixel(image, row, column));
+            }
+        }
+    }
+    let mut strokes: Vec<[u8; 4]> = drawn
+        .iter()
+        .filter_map(Leaf::path)
+        .filter_map(|p| p.stroke.as_ref().map(|s| bytes(s.colour)))
+        .collect();
+    fills.sort_unstable();
+    strokes.sort_unstable();
+    (fills, strokes)
+}
+
+/// Whether the area of an artist (its fill or its faces) and its line (its line or its edges) are visible.
+#[derive(Clone, Copy)]
+struct Shown {
+    area: bool,
+    line: bool,
+}
+
+/// Adds one artist of the named kind whose area and line are both styled away from their defaults, visible as
+/// `shown` says, and returns its identifier.
+fn two_part_artist(fx: &mut Fx, ax: NodeId, kind: &str, shown: Shown) -> NodeId {
+    let blue = ColourSpec::Rgba { colour: HALF_BLUE };
+    let red = ColourSpec::Rgba { colour: RED };
+    match kind {
+        "series" => fx.line(ax, &[0.0, 1.0, 2.0], &[1.0, 2.0, 1.0], None, |s| {
+            s.base = Some(0.0);
+            s.fill.colour = red;
+            s.fill.visible = shown.area;
+            s.line.colour = blue;
+            s.line.visible = shown.line;
+        }),
+        "stairs" => fx.stairs(ax, &[0.0, 1.0, 2.0], &[1.0, 2.0], |s| {
+            s.base = Some(0.0);
+            s.fill.colour = red;
+            s.fill.visible = shown.area;
+            s.line.colour = blue;
+            s.line.visible = shown.line;
+        }),
+        "bar" => fx.bar(ax, &[0.0, 1.0], &[1.0, 2.0], |b, _| {
+            b.face.colour = red;
+            b.face.visible = shown.area;
+            b.edge.colour = blue;
+            b.edge.visible = shown.line;
+        }),
+        "contour" => fx.contour(
+            ax,
+            &X,
+            &Y,
+            |x, y| x + y,
+            |c| {
+                c.levels = Some(Levels::Explicit {
+                    values: vec![1.0, 2.0],
+                });
+                c.fill.visible = shown.area;
+                c.line.colour = blue;
+                c.line.visible = shown.line;
+            },
+        ),
+        "surface" => fx.surface(
+            ax,
+            &X,
+            &Y,
+            |x, y| x + y,
+            |s| {
+                s.face.colour = red;
+                s.face.visible = shown.area;
+                s.edge.colour = blue;
+                s.edge.visible = shown.line;
+            },
+        ),
+        "cells" => {
+            let scale = fx.axes_scale(ax);
+            fx.cells(ax, vec![1, 2], vec![0.0, 1.0], Some(scale), |c, _| {
+                c.face.visible = shown.area;
+                c.edge.colour = blue;
+                c.edge.visible = shown.line;
+            })
+        }
+        other => panic!("no artist of the kind {other}"),
+    }
+}
+
+// Why: a part is hidden to show the other alone (a filled histogram without its outline, a wireframe surface, the
+// bands of a contour without isolines), so hiding one part must remove exactly what that part draws and leave the
+// other part as it was, colour for colour; and with both hidden the artist draws nothing. A hidden part that still
+// drew, or that took the other part with it, would make the visibility of a part mean something else on each artist.
+#[test]
+fn hiding_a_part_removes_that_part_alone_on_every_artist() {
+    for kind in ["series", "stairs", "bar", "contour", "surface", "cells"] {
+        let drawn = |shown: Shown| {
+            let mut fx = Fx::new();
+            let ax = fx.axes2d(0, 0);
+            let id = two_part_artist(&mut fx, ax, kind, shown);
+            let figure = fx.build();
+            assert_eq!(figure.validate().errors, vec![], "{kind}");
+            part_colours(&compile_figure(&figure), id)
+        };
+        let (fills, strokes) = drawn(Shown {
+            area: true,
+            line: true,
+        });
+        assert!(!fills.is_empty(), "the area of the {kind} is drawn");
+        assert!(!strokes.is_empty(), "the line of the {kind} is drawn");
+
+        let (without_area, lines_alone) = drawn(Shown {
+            area: false,
+            line: true,
+        });
+        assert_eq!(without_area, Vec::<[u8; 4]>::new(), "{kind}: a hidden area");
+        assert_eq!(
+            lines_alone, strokes,
+            "{kind}: the line beside a hidden area"
+        );
+
+        let (areas_alone, without_line) = drawn(Shown {
+            area: true,
+            line: false,
+        });
+        assert_eq!(without_line, Vec::<[u8; 4]>::new(), "{kind}: a hidden line");
+        assert_eq!(areas_alone, fills, "{kind}: the area beside a hidden line");
+
+        let (no_area, no_line) = drawn(Shown {
+            area: false,
+            line: false,
+        });
+        assert!(
+            no_area.is_empty() && no_line.is_empty(),
+            "{kind}: both parts are hidden"
+        );
+    }
+}
+
+// Why: the line is the only part of a quiver, and the line of a series is one of three (with its markers and its
+// fill), so hiding it must draw no arrow, and must leave the markers of a series, which are not part of the line,
+// where they were.
+#[test]
+fn hiding_the_line_of_a_quiver_or_of_a_series_with_markers_removes_the_line_alone() {
+    let mut fx = Fx::new();
+    let ax = fx.axes2d(0, 0);
+    let quiver = fx.quiver(ax, &[0.5], &[0.5], None, &[0.1], &[0.1], None);
+    quiver_line(&mut fx, ax, |line| line.visible = false);
+    let series = fx.line(ax, &[0.0, 1.0, 2.0], &[1.0, 2.0, 1.0], None, |s| {
+        s.line.visible = false;
+        s.line.colour = ColourSpec::Rgba { colour: HALF_BLUE };
+        s.marker.shape = MarkerShape::Circle;
+    });
+    let figure = fx.build();
+    assert_eq!(figure.validate().errors, vec![]);
+    let scene = compile_figure(&figure);
+    assert!(
+        from_source(&leaves(&scene), quiver).is_empty(),
+        "a quiver with a hidden line draws nothing"
+    );
+    let (fills, strokes) = part_colours(&scene, series);
+    assert!(fills.is_empty() && strokes.is_empty(), "no line is drawn");
+    let markers = marker_instances(&leaves(&scene), series);
+    assert_eq!(markers.len(), 3, "every point keeps its marker");
+    for marker in markers {
+        // An automatic marker follows the colour of the line, which the hidden line still holds.
+        assert_eq!(
+            rgb8(marker.edge.expect("an edge")),
+            [0, 0, 255],
+            "a marker takes the colour of the hidden line"
+        );
     }
 }

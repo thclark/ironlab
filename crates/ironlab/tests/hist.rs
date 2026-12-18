@@ -230,7 +230,7 @@ fn hist_stores_one_touching_bar_per_bin_from_zero_to_its_count() {
     let b = bar(&fig, id);
     assert_eq!(b.orientation, Orientation::Vertical);
     assert_eq!(
-        b.face,
+        b.face.colour,
         ColourSpec::Auto,
         "the next colour of the colour order"
     );
@@ -371,7 +371,7 @@ fn the_step_styles_store_stairs_on_the_bin_edges_closed_down_to_zero() {
         .style(HistStyle::Step)
         .id();
     let s = stairs(&fig, step);
-    assert_eq!(s.fill, ColourSpec::None, "a step outline is not filled");
+    assert!(!s.fill.visible, "a step outline is not filled");
     assert_eq!(
         s.line.colour,
         ColourSpec::Auto,
@@ -754,9 +754,8 @@ fn switching_the_style_keeps_the_identifier_position_label_colour_and_record() {
         ColourSpec::Rgba { colour: RED },
         "the colour survives the switches"
     );
-    assert_eq!(
-        s.fill,
-        ColourSpec::None,
+    assert!(
+        !s.fill.visible,
         "the last style, a step outline, is not filled"
     );
     assert_eq!(
@@ -797,7 +796,10 @@ fn a_style_switched_and_switched_back_is_the_histogram_it_was() {
         bar_extents(&fig, round_trip),
         "the same widths, offsets and bases"
     );
-    assert_eq!(bar(&fig, round_trip).face, ColourSpec::Rgba { colour: RED });
+    assert_eq!(
+        bar(&fig, round_trip).face.colour,
+        ColourSpec::Rgba { colour: RED }
+    );
     assert!(fig.validate().warnings.is_empty(), "{:?}", fig.validate());
 }
 
@@ -828,11 +830,7 @@ fn overlaid_step_histograms_of_two_samples_share_their_bins_and_differ_in_colour
     });
     for id in ids {
         let s = stairs(&fig, id);
-        assert_eq!(
-            s.fill,
-            ColourSpec::None,
-            "an overlaid outline is not filled"
-        );
+        assert!(!s.fill.visible, "an overlaid outline is not filled");
         let (drawn, values) = drawn_bins(&fig, id);
         assert_close(&drawn, &edges, "the shared edges");
         let area: f64 = drawn
@@ -1407,7 +1405,7 @@ fn the_members_of_hists_are_labelled_coloured_apart_and_clean() {
         let b = bar(&fig, *id);
         assert_eq!(b.label, Some(Text::new(label)));
         assert_eq!(
-            b.face,
+            b.face.colour,
             ColourSpec::Auto,
             "the next colour of the colour order"
         );

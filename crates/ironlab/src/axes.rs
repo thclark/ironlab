@@ -2,9 +2,9 @@
 
 use ironlab_ir::{
     Artist, Aspect, AspectAdjust, Axes, Axis, AxisSide, Bar, CellGap, Cells, Colour, ColourSpec,
-    Contour, ContourPlacement, Coords, DashStyle, Dimension, Image, InsideColourbar,
+    Contour, ContourPlacement, Coords, Dimension, FillStyle, Image, InsideColourbar,
     InsideColourbarSide, InsideLegend, IrError, Legend, LegendEntries, LegendEntryColumns,
-    LegendEntryOrder, LegendLocation, Limits, MarkerShape, NdArray, NodeId, Orientation,
+    LegendEntryOrder, LegendLocation, Limits, LineStyle, MarkerShape, NdArray, NodeId, Orientation,
     Projection, Quiver, ScalarImage, Scale, Series, Stairs, StairsData, StepAt, Surface, Text,
     TickLabels, Ticks, TitleAlign, View3d,
 };
@@ -174,7 +174,7 @@ impl AxesMut<'_> {
     /// and colour each marker by data.
     pub fn scatter(&mut self, x: impl Into<DataSource>, y: impl Into<DataSource>) -> SeriesMut<'_> {
         let mut series = self.add_series(x.into(), y.into(), None);
-        series.dash(DashStyle::None).marker(MarkerShape::Circle);
+        series.dash(None).marker(MarkerShape::Circle);
         series
     }
 
@@ -188,7 +188,7 @@ impl AxesMut<'_> {
     ) -> SeriesMut<'_> {
         self.make_3d();
         let mut series = self.add_series(x.into(), y.into(), Some(z.into()));
-        series.dash(DashStyle::None).marker(MarkerShape::Circle);
+        series.dash(None).marker(MarkerShape::Circle);
         series
     }
 
@@ -592,8 +592,8 @@ impl AxesMut<'_> {
         z: impl Into<DataSource>,
     ) -> SurfaceMut<'_> {
         self.make_3d();
-        let defaults = Surface::default();
-        self.add_surface(x.into(), y.into(), z.into(), defaults.face, defaults.edge)
+        let Surface { face, edge, .. } = Surface::default();
+        self.add_surface(x.into(), y.into(), z.into(), face, edge)
     }
 
     /// Draws the surface of heights `z` over a grid as a wireframe (MATLAB's `mesh`),
@@ -609,10 +609,17 @@ impl AxesMut<'_> {
         z: impl Into<DataSource>,
     ) -> SurfaceMut<'_> {
         self.make_3d();
-        let face = ColourSpec::Rgba {
-            colour: self.fig.background,
+        let face = FillStyle {
+            colour: ColourSpec::Rgba {
+                colour: self.fig.background,
+            },
+            ..FillStyle::default()
         };
-        self.add_surface(x.into(), y.into(), z.into(), face, ColourSpec::Colourmapped)
+        let edge = LineStyle {
+            colour: ColourSpec::Colourmapped,
+            ..Surface::default().edge
+        };
+        self.add_surface(x.into(), y.into(), z.into(), face, edge)
     }
 
     /// Draws the surface of the field `z` over a grid and leaves the axes as it is: a
@@ -662,8 +669,8 @@ impl AxesMut<'_> {
         y: impl Into<DataSource>,
         z: impl Into<DataSource>,
     ) -> SurfaceMut<'_> {
-        let defaults = Surface::default();
-        self.add_surface(x.into(), y.into(), z.into(), defaults.face, defaults.edge)
+        let Surface { face, edge, .. } = Surface::default();
+        self.add_surface(x.into(), y.into(), z.into(), face, edge)
     }
 
     // Images.
@@ -1802,23 +1809,30 @@ impl AxesMut<'_> {
         StairsMut::new(self.fig, id)
     }
 
-    /// Adds contours of a gridded field.
+    /// Adds contours of a gridded field. Filled contours draw no isolines, whose colours would coincide with those of
+    /// the bands.
     fn add_contour(
         &mut self,
         x: DataSource,
         y: DataSource,
         z: DataSource,
-        fill: bool,
+        filled: bool,
         placement: ContourPlacement,
     ) -> ContourMut<'_> {
         let (grid, z) = store_grid(self.fig, x, y, z);
         let (scale, created) = self.default_scale();
+        let Contour {
+            mut fill, mut line, ..
+        } = Contour::default();
+        fill.visible = filled;
+        line.visible = !filled;
         let id = self.push_artist(|id| {
             Artist::Contour(Contour {
                 id,
                 grid,
                 z,
                 fill,
+                line,
                 placement,
                 colour_scale: Some(scale),
                 ..Contour::default()
@@ -1833,8 +1847,8 @@ impl AxesMut<'_> {
         x: DataSource,
         y: DataSource,
         z: DataSource,
-        face: ColourSpec,
-        edge: ColourSpec,
+        face: FillStyle,
+        edge: LineStyle,
     ) -> SurfaceMut<'_> {
         let (grid, z) = store_grid(self.fig, x, y, z);
         let (scale, created) = self.default_scale();

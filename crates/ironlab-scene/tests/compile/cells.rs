@@ -644,6 +644,7 @@ fn the_nan_padding_of_ragged_rows_draws_nothing_even_when_cells_are_outlined() {
         Some(scale),
         |c, _| {
             c.gap = CellGap { x: 0.2, y: 0.2 };
+            c.edge.visible = true;
             c.edge.colour = ColourSpec::Rgba { colour: BLACK };
         },
     );
@@ -817,7 +818,7 @@ fn the_alpha_of_each_cell_multiplies_its_colour_and_the_face_opacity() {
         Some(scale),
         |c, fx| {
             c.alpha = Some(fx.matrix(1, 5, vec![0.5, f64::NAN, 2.0, -1.0, 0.5]));
-            c.face_opacity = 0.5;
+            c.face.opacity = 0.5;
         },
     );
     let scene = compile_figure(&fx.build());
@@ -863,10 +864,11 @@ fn cells_have_no_outline_by_default_and_a_fixed_edge_outlines_every_cell() {
     );
 
     let (scene, ax, cells) = distinct_grid(|c, _| {
+        c.edge.visible = true;
         c.edge.colour = ColourSpec::Rgba { colour: BLACK };
         c.edge.width_pt = 1.5;
-        c.edge_opacity = 0.5;
-        c.face_opacity = 0.75;
+        c.edge.opacity = 0.5;
+        c.face.opacity = 0.75;
     });
     let drawn_cells = drawn(&scene, ax, cells);
     assert_eq!(drawn_cells.len(), 6);
@@ -886,6 +888,7 @@ fn a_colourmapped_edge_gives_each_outline_the_colour_of_its_cell() {
     let (mut fx, ax) = axes();
     let scale = fx.colour_scale(red_to_blue());
     let cells = fx.cells(ax, vec![1, 2], vec![0.0, 1.0], Some(scale), |c, _| {
+        c.edge.visible = true;
         c.edge.colour = ColourSpec::Colourmapped;
         c.edge.width_pt = 1.0;
     });
@@ -913,6 +916,7 @@ fn an_automatic_edge_gives_each_outline_the_colour_of_its_cell() {
     let (mut fx, ax) = axes();
     let scale = fx.colour_scale(red_to_blue());
     let cells = fx.cells(ax, vec![1, 2], vec![0.0, 1.0], Some(scale), |c, _| {
+        c.edge.visible = true;
         c.edge.colour = ColourSpec::Auto;
         c.edge.width_pt = 1.0;
     });

@@ -499,13 +499,14 @@ impl Paint {
     }
 }
 
-/// Resolves a colour specification whose `Auto` means `auto`.
-pub(super) fn resolve(spec: ColourSpec, auto: Paint) -> Paint {
-    match spec {
-        ColourSpec::Auto => auto,
-        ColourSpec::Rgba { colour } => Paint::Fixed(Some(ir_colour(colour))),
-        ColourSpec::None => Paint::Fixed(None),
-        ColourSpec::Colourmapped => Paint::Colourmapped,
+/// Resolves the colour of a part, as [`ironlab_ir::LineStyle::shown_colour`] and
+/// [`ironlab_ir::FillStyle::shown_colour`] give it, whose `Auto` means `auto`. A hidden part has no colour.
+pub(super) fn resolve(shown: Option<ColourSpec>, auto: Paint) -> Paint {
+    match shown {
+        Some(ColourSpec::Auto) => auto,
+        Some(ColourSpec::Rgba { colour }) => Paint::Fixed(Some(ir_colour(colour))),
+        Some(ColourSpec::Colourmapped) => Paint::Colourmapped,
+        Some(ColourSpec::None) | None => Paint::Fixed(None),
     }
 }
 
@@ -523,22 +524,26 @@ fn takes_order_for_markers(figure: &Figure, series: &Series) -> bool {
 }
 
 /// Returns whether a bar series takes a colour of the colour order as the colour of its series: it does when its
-/// face or its edge is automatic, or is colourmapped without colour data, which has no value to map and is drawn as an
-/// automatic one would be.
+/// face or its edge is visible and is automatic, or is colourmapped without colour data, which has no value to map and
+/// is drawn as an automatic one would be.
 fn takes_order_for_bars(bar: &Bar) -> bool {
-    [bar.face, bar.edge.colour].iter().any(|&spec| {
-        spec == ColourSpec::Auto || (spec == ColourSpec::Colourmapped && bar.colour.is_none())
-    })
+    [bar.face.shown_colour(), bar.edge.shown_colour()]
+        .into_iter()
+        .flatten()
+        .any(|spec| {
+            spec == ColourSpec::Auto || (spec == ColourSpec::Colourmapped && bar.colour.is_none())
+        })
 }
 
 /// Resolves the primary colour of every artist of an axes, assigning automatic colours in artist order.
 ///
-/// The primary colour of a series is the colour of its line, which its automatic marker colours follow. A series
-/// whose line is colour-mapped takes no colour from the order, unless its colour data holds one value per segment
+/// The primary colour of a series or a quiver is the colour of its line, whether or not the line is visible, and the
+/// automatic marker colours of a series follow it. A series whose line is colour-mapped takes no colour from the order, unless its colour data holds one value per segment
 /// and it draws automatic marker colours, which then take the next colour of the order as the series' own (see
 /// [`takes_order_for_markers`]). The primary colour of a bar series is the colour of its series, which it takes
 /// from the order when its face or edge needs it (see [`takes_order_for_bars`]), and is otherwise the colour of its
-/// face; that of stairs is the colour of their outline, which an automatic fill also takes. Contour, surface and
+/// face; that of stairs is the colour of their outline, which an automatic fill also takes, and they take it from the
+/// order when their line or their fill is visible and automatic. Contour, surface and
 /// image artists have no primary colour and receive `Paint::Colourmapped`; none of them takes a colour from the colour
 /// order.
 pub(super) fn primaries(figure: &Figure, axes: &Axes) -> Vec<Paint> {
@@ -556,44 +561,41 @@ pub(super) fn primaries(figure: &Figure, axes: &Axes) -> Vec<Paint> {
                     if series.line.colour == ColourSpec::Colourmapped
                         && takes_order_for_markers(figure, series) =>
                 {
-                    ColourSpec::Auto
+                    Some(ColourSpec::Auto)
                 }
-                Artist::Series(series) => series.line.colour,
-                Artist::Quiver(quiver) => quiver.line.colour,
-                Artist::Bar(bar) if takes_order_for_bars(bar) => ColourSpec::Auto,
-                Artist::Bar(bar) => bar.face,
-                Artist::Stairs(stairs)
-                    if [stairs.line.colour, stairs.fill].contains(&ColourSpec::Auto) =>
-                {
-                    ColourSpec::Auto
+                Artist::Series(series) => Some(series.line.colour),
+                Artist::Quiver(quiver) => Some(quiver.line.colour),
+                Artist::Bar(bar) if takes_order_for_bars(bar) => Some(ColourSpec::Auto),
+                Artist::Bar(bar) => bar.face.shown_colour(),
+                Artist::Stairs(stairs) if stairs.fill.shown_colour() == Some(ColourSpec::Auto) => {
+                    Some(ColourSpec::Auto)
                 }
-                Artist::Stairs(stairs) => stairs.line.colour,
+                Artist::Stairs(stairs) => stairs.line.shown_colour(),
                 // Artists coloured through a colour scale take no colour from the order.
                 Artist::Contour(_)
                 | Artist::Surface(_)
                 | Artist::Image(_)
                 | Artist::ScalarImage(_)
-                | Artist::Cells(_) => ColourSpec::Colourmapped,
+                | Artist::Cells(_) => Some(ColourSpec::Colourmapped),
             };
             match spec {
-                ColourSpec::Auto => auto(),
+                Some(ColourSpec::Auto) => auto(),
                 other => resolve(other, Paint::Fixed(None)),
             }
         })
         .collect()
 }
 
-/// Returns the dash array for a dash style and line width, or `None` when no line is drawn.
-pub(super) fn dash_array(style: DashStyle, width: f64) -> Option<Vec<f64>> {
+/// Returns the dash array for a dash style and line width, which is empty for a solid line.
+pub(super) fn dash_array(style: DashStyle, width: f64) -> Vec<f64> {
     let u = width.max(0.5);
     match style {
-        DashStyle::Solid => Some(Vec::new()),
-        DashStyle::Dashed => Some(vec![5.0 * u, 3.0 * u]),
-        DashStyle::Dotted => Some(vec![u, 2.0 * u]),
-        DashStyle::DashDot => Some(vec![5.0 * u, 2.0 * u, u, 2.0 * u]),
-        DashStyle::DashDotDot => Some(vec![5.0 * u, 2.0 * u, u, 2.0 * u, u, 2.0 * u]),
-        DashStyle::LongDash => Some(vec![10.0 * u, 3.0 * u]),
-        DashStyle::None => None,
+        DashStyle::Solid => Vec::new(),
+        DashStyle::Dashed => vec![5.0 * u, 3.0 * u],
+        DashStyle::Dotted => vec![u, 2.0 * u],
+        DashStyle::DashDot => vec![5.0 * u, 2.0 * u, u, 2.0 * u],
+        DashStyle::DashDotDot => vec![5.0 * u, 2.0 * u, u, 2.0 * u, u, 2.0 * u],
+        DashStyle::LongDash => vec![10.0 * u, 3.0 * u],
     }
 }
 

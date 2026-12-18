@@ -697,7 +697,7 @@ fn density_contour_stores_the_counts_on_the_grid_of_the_bin_centres() {
     assert_eq!(z.shape, vec![7, 7]);
     assert_eq!(z.as_f64(), Some(counts.values()));
     let c = contour(&fig, id);
-    assert!(!c.fill, "isolines by default");
+    assert!(!c.fill.visible, "isolines by default");
     assert_eq!(c.colour_scale, Some(default));
     let report = fig.validate();
     assert!(report.is_valid(), "{report:?}");
@@ -725,7 +725,7 @@ fn density_contour_setters_write_levels_fill_and_normalisation_and_rebin_cleanly
         .normalise(HistNorm::Density)
         .id();
     let c = contour(&fig, id).clone();
-    assert!(c.fill);
+    assert!(c.fill.visible);
     assert_eq!(c.levels, Some(Levels::Auto { count: 6 }));
     assert_eq!(c.label, Some(Text::new("Joint density")));
     assert_eq!(c.colour_scale, Some(chosen));
@@ -782,7 +782,7 @@ fn density_contour_setters_write_levels_fill_and_normalisation_and_rebin_cleanly
             values: vec![5.0, 15.0, 30.0]
         })
     );
-    assert!(!c.fill, "`filled(false)` returns to isolines");
+    assert!(!c.fill.visible, "`filled(false)` returns to isolines");
 }
 
 // WHY: a bad specification must not panic and must leave a valid figure that draws nothing, with the reason on the

@@ -35,6 +35,7 @@ mod legend_colour_keys;
 mod legend_items;
 mod markers;
 mod panel_legend;
+mod part_visibility;
 mod polar;
 mod polar_decor;
 mod robustness;

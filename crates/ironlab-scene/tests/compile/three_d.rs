@@ -232,10 +232,10 @@ fn surface_faces_take_the_colour_of_their_mean_height_with_black_edges() {
 #[test]
 fn mesh_faces_take_background_and_edges_are_colourmapped() {
     let (fx, _, surf) = surface_axes(View3d::default(), |s| {
-        s.face = ColourSpec::Rgba {
+        s.face.colour = ColourSpec::Rgba {
             colour: Colour::WHITE,
         };
-        s.edge = ColourSpec::Colourmapped;
+        s.edge.colour = ColourSpec::Colourmapped;
     });
     let scene = compile_figure(&fx.build());
     let leaves = leaves(&scene);

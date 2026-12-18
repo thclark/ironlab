@@ -126,15 +126,15 @@ fn contour_variants_set_fill_and_placement() {
     let raised = fig.axes(0, 2).contour3(&x, &y, &z).id();
 
     let c = contour(&fig, lines);
-    assert!(!c.fill);
+    assert!(!c.fill.visible);
     assert_eq!(c.placement, ContourPlacement::Plane { z: None });
 
     let c = contour(&fig, filled);
-    assert!(c.fill);
+    assert!(c.fill.visible);
     assert_eq!(c.placement, ContourPlacement::Plane { z: None });
 
     let c = contour(&fig, raised);
-    assert!(!c.fill);
+    assert!(!c.fill.visible);
     assert_eq!(c.placement, ContourPlacement::AtLevel);
 }
 

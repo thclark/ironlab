@@ -238,15 +238,15 @@ fn value_on_page(map: &AxisMap, value: f64) -> f64 {
     }
 }
 
-/// Returns the colour of a face or outline of a bar: `series` for an automatic colour, and for a colourmapped one
+/// Returns the colour of a face or outline of a bar: none for a hidden one; `series` for an automatic colour, and for a colourmapped one
 /// without colour data or a usable scale; the colour of the bar's value through the scale for a colourmapped one with
 /// both.
 fn bar_colour(
-    spec: ColourSpec,
+    shown: Option<ColourSpec>,
     series: Option<Rgba>,
     mapped: Option<Option<Rgba>>,
 ) -> Option<Rgba> {
-    match style::resolve(spec, Paint::Fixed(series)) {
+    match style::resolve(shown, Paint::Fixed(series)) {
         Paint::Fixed(colour) => colour,
         Paint::Colourmapped => mapped.unwrap_or(series),
     }
@@ -308,12 +308,16 @@ pub(super) fn draw_bars(draw: &mut Draw, bar: &Bar, data: &BarsData, primary: Pa
                 scale.colour(colours[piece.index])
             })
         });
-        let fill = faded(bar_colour(bar.face, series, mapped), bar.face_opacity).map(paths::fill);
-        let stroke = faded(
-            bar_colour(bar.edge.colour, series, mapped),
-            bar.edge_opacity,
+        let fill = faded(
+            bar_colour(bar.face.shown_colour(), series, mapped),
+            bar.face.opacity,
         )
-        .and_then(|colour| Some(paths::stroke(colour, width, dash.clone()?)));
+        .map(paths::fill);
+        let stroke = faded(
+            bar_colour(bar.edge.shown_colour(), series, mapped),
+            bar.edge.opacity,
+        )
+        .map(|colour| paths::stroke(colour, width, dash.clone()));
         let mut path = PathBuilder::new();
         let outline = add_rect(&mut path, &plane, rect);
         if draw.push(0.0, paths::item(bar.id, path.finish(), fill, stroke)) {
@@ -364,7 +368,7 @@ pub(super) fn draw_stairs(draw: &mut Draw, stairs: &Stairs, data: &StairsGeometr
         return;
     };
     let series = series_colour(primary);
-    let colour = |spec: ColourSpec| match style::resolve(spec, Paint::Fixed(series)) {
+    let colour = |shown: Option<ColourSpec>| match style::resolve(shown, Paint::Fixed(series)) {
         Paint::Fixed(colour) => colour,
         // A colourmapped line or fill is invalid, because stairs have no colour data; it is drawn as an automatic one.
         Paint::Colourmapped => series,
@@ -434,16 +438,15 @@ pub(super) fn draw_stairs(draw: &mut Draw, stairs: &Stairs, data: &StairsGeometr
         outline.polyline(&plane.outline(&points, false), false);
     }
     if base.is_some() {
-        let fill = faded(colour(stairs.fill), stairs.fill_opacity).map(paths::fill);
+        let fill = faded(colour(stairs.fill.shown_colour()), stairs.fill.opacity).map(paths::fill);
         draw.push(
             0.0,
             paths::item(stairs.id, fill_region.finish(), fill, None),
         );
     }
     let width = style::width_or(stairs.line.width_pt, 0.75);
-    let stroke = faded(colour(stairs.line.colour), stairs.line_opacity).and_then(|colour| {
-        style::dash_array(stairs.line.dash, width).map(|dash| paths::stroke(colour, width, dash))
-    });
+    let stroke = faded(colour(stairs.line.shown_colour()), stairs.line.opacity)
+        .map(|colour| paths::stroke(colour, width, style::dash_array(stairs.line.dash, width)));
     draw.push(0.0, paths::item(stairs.id, outline.finish(), None, stroke));
 }
 

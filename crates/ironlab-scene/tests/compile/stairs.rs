@@ -354,7 +354,8 @@ fn the_fill_is_the_region_between_the_outline_and_the_base_in_the_series_colour(
     let (mut fx, ax) = axes();
     let stairs = fx.stairs(ax, &EDGES, &VALUES, |s| {
         s.base = Some(0.0);
-        s.fill = ColourSpec::Auto;
+        s.fill.visible = true;
+        s.fill.colour = ColourSpec::Auto;
     });
     let scene = compile_figure(&fx.build());
     let (regions, colour) = fill(&scene, ax, stairs);
@@ -374,7 +375,8 @@ fn a_value_that_is_not_finite_leaves_a_gap_in_the_fill() {
     let (mut fx, ax) = axes();
     let stairs = fx.stairs(ax, &[0.0, 1.0, 2.0, 3.0], &[1.0, f64::NAN, 2.0], |s| {
         s.base = Some(0.0);
-        s.fill = ColourSpec::Rgba {
+        s.fill.visible = true;
+        s.fill.colour = ColourSpec::Rgba {
             colour: Colour::rgb(0.5, 0.5, 0.5),
         };
     });
@@ -407,7 +409,8 @@ fn with_a_base_each_piece_of_an_outline_broken_by_a_missing_value_is_closed_to_t
         &[1.0, f64::NAN, 2.0, 3.0],
         |s| {
             s.base = Some(-1.0);
-            s.fill = ColourSpec::Auto;
+            s.fill.visible = true;
+            s.fill.colour = ColourSpec::Auto;
         },
     );
     let scene = compile_figure(&fx.build());
@@ -446,11 +449,12 @@ fn line_and_fill_opacities_multiply_the_alpha_of_their_colours() {
     let (mut fx, ax) = axes();
     let stairs = fx.stairs(ax, &EDGES, &VALUES, |s| {
         s.base = Some(0.0);
-        s.fill = ColourSpec::Rgba {
+        s.fill.visible = true;
+        s.fill.colour = ColourSpec::Rgba {
             colour: Colour::rgba(0.0, 0.0, 1.0, 0.8),
         };
-        s.fill_opacity = 0.5;
-        s.line_opacity = 0.25;
+        s.fill.opacity = 0.5;
+        s.line.opacity = 0.25;
     });
     let scene = compile_figure(&fx.build());
     let (_, colour) = fill(&scene, ax, stairs);

@@ -292,7 +292,8 @@ fn axes_with_every_artist(three_d: bool) -> (Scene, NodeId, Vec<NodeId>) {
         &g,
         |x, y| x + y,
         |c| {
-            c.fill = true;
+            c.fill.visible = true;
+            c.line.visible = false;
             c.levels = Some(Levels::Explicit {
                 values: vec![-0.5, 0.5],
             });
@@ -870,7 +871,7 @@ fn a_face_with_fill_and_edge_is_a_fill_leaf_then_an_edge_ring_on_its_plane_pushe
 {
     let grid = linspace(-0.6, 0.6, 3);
     let height = |x: f64, y: f64| 0.5 * (x + y);
-    let (scene, ax, surf) = surface_scene(&grid, height, |s| s.edge_width_pt = 0.5);
+    let (scene, ax, surf) = surface_scene(&grid, height, |s| s.edge.width_pt = 0.5);
     let leaves = leaves(&scene);
     let project = projection(&scene, ax);
     assert_eq!(
@@ -1023,8 +1024,8 @@ fn a_face_with_only_a_fill_or_only_an_edge_is_one_leaf_pushed_back_by_the_bias()
     let grid = linspace(-0.6, 0.6, 3);
     let height = |x: f64, y: f64| 0.5 * (x + y);
     let cases: [(SurfaceEdit, &str); 2] = [
-        (|s| s.face = ColourSpec::None, "edge only"),
-        (|s| s.edge = ColourSpec::None, "fill only"),
+        (|s| s.face.visible = false, "edge only"),
+        (|s| s.edge.visible = false, "fill only"),
     ];
     for (edit, what) in cases {
         let (scene, ax, surf) = surface_scene(&grid, height, edit);
@@ -1243,7 +1244,8 @@ fn a_filled_contour_band_carries_the_plane_of_the_height_it_lies_at() {
         &g,
         |x, y| x + y,
         |c| {
-            c.fill = true;
+            c.fill.visible = true;
+            c.line.visible = false;
             c.levels = Some(Levels::Explicit {
                 values: vec![-0.5, 0.5],
             });

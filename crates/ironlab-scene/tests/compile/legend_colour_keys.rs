@@ -61,11 +61,10 @@
 use ironlab_ir::{
     CategoricalColourScale, Cell, Colour, ColourCategory, ColourScaleKind, ColourScaleLevels,
     ColourScaleNorm, ColourScaleOutOfRange, ColourSpec, ColourbarOrientation, Colourmap,
-    ColourmapName, ContinuousColourScale, DashStyle, DiscreteColourScale, FigureSize,
-    IndexedColourScale, InsideLegend, Legend, LegendEntries, LegendEntryColumns, LegendEntryLayout,
-    LegendEntryOrder, LegendItem, LegendLocation, LegendSample, Limits, MarkerShape, NodeId,
-    OutOfRange, Panel, PanelColourbar, PanelContent, PanelLocation, Text, Ticks, TitleAlign,
-    TrackSize,
+    ColourmapName, ContinuousColourScale, DiscreteColourScale, FigureSize, IndexedColourScale,
+    InsideLegend, Legend, LegendEntries, LegendEntryColumns, LegendEntryLayout, LegendEntryOrder,
+    LegendItem, LegendLocation, LegendSample, Limits, MarkerShape, NodeId, OutOfRange, Panel,
+    PanelColourbar, PanelContent, PanelLocation, Text, Ticks, TitleAlign, TrackSize,
 };
 use ironlab_scene::display::{Point, Rect, Rgba};
 use ironlab_scene::hit::{ColourbarHit, ColourbarOwner, LegendOwner};
@@ -806,7 +805,7 @@ fn a_category_entry_merges_with_an_artist_entry_of_the_same_label_and_look() {
         |x, y| x + y,
         |s| {
             s.label = Some(Text::plain("alpha"));
-            s.face = ColourSpec::Rgba { colour: RED };
+            s.face.colour = ColourSpec::Rgba { colour: RED };
         },
     );
     explicit(
@@ -1716,7 +1715,8 @@ fn contours_and_surfaces_sweep_their_scales() {
             |x, y| (x + y) / 3.0,
             |c| {
                 c.label = text("Bands");
-                c.fill = true;
+                c.fill.visible = true;
+                c.line.visible = false;
                 c.colour_scale = Some(scale);
             },
         );
@@ -1727,7 +1727,7 @@ fn contours_and_surfaces_sweep_their_scales() {
             |x, y| (x + y) / 3.0,
             |c| {
                 c.label = text("Isolines");
-                c.fill = false;
+                c.fill.visible = false;
                 c.line.colour = ColourSpec::Colourmapped;
                 c.colour_scale = Some(scale);
             },
@@ -1858,7 +1858,7 @@ fn a_series_of_markers_coloured_by_data_draws_a_row_of_markers_in_the_sweep() {
             s.label = text("Mapped");
             s.colour = Some(fx.vector(&[0.0, 0.5, 1.0]));
             s.colour_scale = Some(scale);
-            s.line.dash = DashStyle::None;
+            s.line.visible = false;
             s.marker.shape = MarkerShape::Circle;
             s.marker.face = ColourSpec::Colourmapped;
             s.marker.edge = ColourSpec::Colourmapped;
@@ -1907,7 +1907,7 @@ fn a_sweep_takes_the_artist_s_opacity_but_not_its_alpha() {
             |s| {
                 s.label = text("Surface");
                 s.colour_scale = Some(scale);
-                s.face_opacity = 0.4;
+                s.face.opacity = 0.4;
                 s.face_alpha = Some(face_alpha);
             },
         );

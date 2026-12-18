@@ -139,7 +139,7 @@ fn line_colour_accepts_none_and_colour_spec() {
         .colour(Colour::BLACK)
         .colour(ColourSpec::Auto)
         .id();
-    assert_eq!(series(&fig, hidden).line.colour, ColourSpec::None);
+    assert!(!series(&fig, hidden).line.visible);
     assert_eq!(series(&fig, reset).line.colour, ColourSpec::Auto);
 }
 

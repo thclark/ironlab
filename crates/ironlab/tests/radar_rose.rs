@@ -35,7 +35,7 @@ use common::{
 };
 use ironlab::IssueKind;
 use ironlab::ir::{
-    Artist, Binning, ColourSpec, DashStyle, Limits, MarkerShape, PolarView, Projection, StairsData,
+    Artist, Binning, ColourSpec, Limits, MarkerShape, PolarView, Projection, StairsData,
     TickLabels, Ticks,
 };
 use ironlab::prelude::*;
@@ -118,17 +118,14 @@ fn the_fill_setters_store_the_base_the_fill_and_its_opacity() {
     let s = series(&fig, id);
     assert_eq!(s.base, Some(-1.0));
     assert_eq!(
-        s.fill,
+        s.fill.colour,
         ColourSpec::Rgba {
             colour: Colour::rgb(0.0, 0.0, 1.0)
         }
     );
-    assert_eq!(s.fill_opacity, 0.25);
+    assert_eq!(s.fill.opacity, 0.25);
     let p = series(&fig, plain);
-    assert_eq!(
-        (p.base, p.fill, p.fill_opacity),
-        (None, ColourSpec::None, 1.0)
-    );
+    assert_eq!((p.base, p.fill.visible, p.fill.opacity), (None, false, 1.0));
     assert!(fig.validate().is_valid(), "{:?}", fig.validate());
 }
 
@@ -196,12 +193,15 @@ fn radar_adds_a_closed_outline_with_markers_and_a_translucent_fill_to_the_centre
     let s = series(&fig, id);
     assert_eq!(vector(&fig, s.x), vec![0.0, 1.0, 2.0, 3.0, 4.0, 5.0]);
     assert_eq!(vector(&fig, s.y), vec![0.8, 0.4, 0.9, 0.3, 0.6, 0.8]);
-    assert_ne!(s.line.dash, DashStyle::None, "the outline is drawn");
-    assert_ne!(s.line.colour, ColourSpec::None, "the outline is drawn");
+    assert!(s.line.visible, "the outline is drawn");
     assert_eq!(s.marker.shape, MarkerShape::Circle);
     assert_eq!(s.base, Some(0.0));
-    assert_eq!(s.fill, ColourSpec::Auto, "the fill takes the series colour");
-    assert_eq!(s.fill_opacity, 0.25);
+    assert_eq!(
+        s.fill.colour,
+        ColourSpec::Auto,
+        "the fill takes the series colour"
+    );
+    assert_eq!(s.fill.opacity, 0.25);
     let report = fig.validate();
     assert!(
         report.errors.is_empty() && report.warnings.is_empty(),

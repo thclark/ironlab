@@ -679,7 +679,7 @@ fn size_data_sizes_each_marker_and_the_marker_size_sizes_the_legend_key() {
     let ax = fx.axes2d(0, 0);
     limits(&mut fx, ax, (-1.0, 3.0), (0.0, 1.0));
     let id = fx.series(ax, &[0.0, 1.0, 2.0], &[0.5; 3], None, |s, fx| {
-        s.line.dash = DashStyle::None;
+        s.line.visible = false;
         s.marker.shape = MarkerShape::Circle;
         s.marker.size_pt = 5.0;
         s.size_pt = Some(fx.vector(&sizes));
@@ -772,32 +772,25 @@ fn automatic_markers_of_a_series_coloured_per_segment_take_its_colour_from_the_c
 // Why: the series must stroke marker edges exactly as the line and the scatter it replaces did, so that existing figures draw as before: following the width of a line it draws, between half a point and one and a half, and half a point when it draws no line, whatever width its unused line style holds.
 #[test]
 fn marker_edges_follow_the_line_width_only_when_the_series_draws_a_line() {
-    let cases: [(&str, DashStyle, Option<ColourSpec>, f64, f64); 6] = [
-        ("a hairline", DashStyle::Solid, None, 0.2, 0.5),
-        ("a line within the bounds", DashStyle::Solid, None, 1.0, 1.0),
-        ("a thick line", DashStyle::Solid, None, 3.0, 1.5),
+    let cases: [(&str, bool, Option<ColourSpec>, f64, f64); 5] = [
+        ("a hairline", true, None, 0.2, 0.5),
+        ("a line within the bounds", true, None, 1.0, 1.0),
+        ("a thick line", true, None, 3.0, 1.5),
         (
             "a thick colour-mapped line",
-            DashStyle::Solid,
+            true,
             Some(ColourSpec::Colourmapped),
             3.0,
             1.5,
         ),
-        ("a dash of none", DashStyle::None, None, 3.0, 0.5),
-        (
-            "a line colour of none",
-            DashStyle::Solid,
-            Some(ColourSpec::None),
-            3.0,
-            0.5,
-        ),
+        ("a hidden line", false, None, 3.0, 0.5),
     ];
-    for (what, dash, line_colour, width_pt, expected) in cases {
+    for (what, visible, line_colour, width_pt, expected) in cases {
         let mut fx = Fx::new();
         let ax = fx.axes2d(0, 0);
         let scale = listed(&mut fx, vec![RED, BLUE]);
         let id = fx.series(ax, &[0.0, 1.0], &[0.0, 1.0], None, |s, fx| {
-            s.line.dash = dash;
+            s.line.visible = visible;
             s.line.width_pt = width_pt;
             s.marker.shape = MarkerShape::Circle;
             s.marker.edge = ColourSpec::Rgba { colour: GREY };
@@ -930,7 +923,7 @@ fn a_line_through_a_surface_is_painted_behind_and_in_front_of_it_segment_by_segm
     let ax = fx.axes3d(0, 0, View3d::default());
     let heights = [-1.0, -0.5, 0.5, 1.0];
     let line = fx.series(ax, &[0.5; 4], &[0.5; 4], Some(&heights), |_, _| {});
-    let surf = fx.surface(ax, &grid, &grid, |_, _| 0.0, |s| s.edge = ColourSpec::None);
+    let surf = fx.surface(ax, &grid, &grid, |_, _| 0.0, |s| s.edge.visible = false);
     manual_unit_limits(&mut fx, ax);
     let scene = compile_figure(&fx.build());
     let all = leaves(&scene);
@@ -1181,7 +1174,7 @@ fn decimated_markers_keep_the_colours_of_their_own_indices_with_or_without_a_lin
     let n = 40_000;
     let (x, y) = dense_sine(n);
     let c = scrambled(n);
-    for dash in [DashStyle::None, DashStyle::Solid] {
+    for lined in [false, true] {
         let mut fx = Fx::new();
         let ax = fx.axes2d(0, 0);
         let scale = listed(&mut fx, vec![RED, BLUE]);
@@ -1189,7 +1182,7 @@ fn decimated_markers_keep_the_colours_of_their_own_indices_with_or_without_a_lin
             s.colour = Some(fx.vector(&c));
             s.colour_scale = Some(scale);
             s.line.colour = ColourSpec::Colourmapped;
-            s.line.dash = dash;
+            s.line.visible = lined;
             s.marker.shape = MarkerShape::Circle;
             s.marker.face = ColourSpec::Colourmapped;
         });
@@ -1197,7 +1190,7 @@ fn decimated_markers_keep_the_colours_of_their_own_indices_with_or_without_a_lin
         let markers = marker_instances(&leaves(&scene), id);
         assert!(
             !markers.is_empty() && markers.len() < n,
-            "{dash:?}: the markers are thinned"
+            "line {lined}: the markers are thinned"
         );
         let (xmap, ymap) = axis_maps(&scene, ax);
         for m in &markers {
@@ -1205,10 +1198,11 @@ fn decimated_markers_keep_the_colours_of_their_own_indices_with_or_without_a_lin
             assert_close(m.position.x, xmap.to_figure(x[i]), 1e-9);
             assert_close(m.position.y, ymap.to_figure(y[i]), 1e-9);
             for (part, colour) in [("face", m.face), ("edge", m.edge)] {
-                let colour = colour.unwrap_or_else(|| panic!("{dash:?}: marker {i} has a {part}"));
+                let colour =
+                    colour.unwrap_or_else(|| panic!("line {lined}: marker {i} has a {part}"));
                 assert!(
                     same_colour(colour, red_blue(c[i])),
-                    "{dash:?}: the {part} of marker {i} is {colour:?}, not the colour of its value {}",
+                    "line {lined}: the {part} of marker {i} is {colour:?}, not the colour of its value {}",
                     c[i]
                 );
             }
@@ -1234,16 +1228,16 @@ fn leaves_in(leaves: &[Leaf], rect: Rect) -> Vec<Leaf> {
 fn the_legend_sample_of_a_series_draws_its_line_its_marker_or_both() {
     let mut fx = Fx::new();
     let ax = fx.axes2d(0, 0);
-    let add = |fx: &mut Fx, name: &str, dash: DashStyle, shape: MarkerShape| {
+    let add = |fx: &mut Fx, name: &str, lined: bool, shape: MarkerShape| {
         fx.series(ax, &[0.0, 1.0], &[0.0, 1.0], None, |s, _| {
             s.label = text(name);
-            s.line.dash = dash;
+            s.line.visible = lined;
             s.marker.shape = shape;
         })
     };
-    let line = add(&mut fx, "Line", DashStyle::Solid, MarkerShape::None);
-    let markers = add(&mut fx, "Markers", DashStyle::None, MarkerShape::Circle);
-    let both = add(&mut fx, "Both", DashStyle::Solid, MarkerShape::Square);
+    let line = add(&mut fx, "Line", true, MarkerShape::None);
+    let markers = add(&mut fx, "Markers", false, MarkerShape::Circle);
+    let both = add(&mut fx, "Both", true, MarkerShape::Square);
     fx.ax(ax).legend = Some(Legend::default());
     let scene = compile_figure(&fx.build());
     let all = leaves(&scene);
@@ -1283,7 +1277,7 @@ fn automatic_series_take_the_colour_order_and_a_series_coloured_by_data_takes_no
     let scale = listed(&mut fx, vec![RED, BLUE]);
     let first = fx.series(ax, &[0.0, 1.0], &[0.0, 0.2], None, |_, _| {});
     let second = fx.series(ax, &[0.0, 1.0], &[0.3, 0.5], None, |s, _| {
-        s.line.dash = DashStyle::None;
+        s.line.visible = false;
         s.marker.shape = MarkerShape::Circle;
     });
     fx.series(ax, &[0.0, 1.0], &[0.6, 0.8], None, |s, fx| {

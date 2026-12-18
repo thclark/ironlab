@@ -11,8 +11,7 @@
 
 use ironlab_ir::{
     Artist, Bar, BarOffset, BarWidth, Binning, Binning2d, CellEdges, CellGap, Cells, ColourSpec,
-    Contour, Figure, Grid, Levels, LineStyle, NdArray, NodeId, Orientation, PerBar, Stairs,
-    StairsData, Text,
+    Contour, Figure, Grid, Levels, NdArray, NodeId, Orientation, PerBar, Stairs, StairsData, Text,
 };
 
 use crate::artists::{BarColumns, BarMut, BarsColumn, data_ids, release_data};
@@ -20,7 +19,7 @@ use crate::binning::{
     BinRange, BinningError, Bins, HistNorm, HistStyle, Histogram, Histogram2d, HistogramSummary,
     bin_edges, histogram, histogram2d, normalise_1d,
 };
-use crate::colour::IntoColourSpec;
+use crate::colour::{IntoColourSpec, paint};
 use crate::colour_scale;
 use crate::data::{DataSource, matrix_array};
 
@@ -172,8 +171,9 @@ pub struct HistMut<'a> {
     range: Option<BinRange>,
     norm: HistNorm,
     style: HistStyle,
-    /// The colour of the series: the face of the bars, or the outline of the stairs.
-    colour: ColourSpec,
+    /// The colour of the series, which is that of the face of the bars, or of the outline of the stairs and any fill;
+    /// `None` hides those parts.
+    colour: Option<ColourSpec>,
     summary: HistogramSummary,
     error: Option<BinningError>,
 }
@@ -199,7 +199,7 @@ impl<'a> HistMut<'a> {
             range: None,
             norm: HistNorm::default(),
             style: HistStyle::Bar,
-            colour: ColourSpec::Auto,
+            colour: Some(ColourSpec::Auto),
             summary: HistogramSummary::default(),
             error: None,
         };
@@ -297,19 +297,14 @@ impl HistMut<'_> {
     }
 
     /// Sets the colour of the histogram: the face of the bars, or the outline of the
-    /// stairs, whose fill takes the colour of the outline. The default is the next colour
-    /// of the colour order of the axes.
+    /// stairs, whose fill takes the colour of the outline; `None` hides them. The default is
+    /// the next colour of the colour order of the axes.
     pub fn colour(&mut self, colour: impl IntoColourSpec) -> &mut Self {
         self.colour = colour.into_colour_spec();
         let (colour, filled) = (self.colour, self.style == HistStyle::FilledStep);
         match self.fig.artist_mut(self.id) {
-            Some(Artist::Bar(b)) => b.face = colour,
-            Some(Artist::Stairs(s)) => {
-                s.line.colour = colour;
-                if filled {
-                    s.fill = colour;
-                }
-            }
+            Some(Artist::Bar(b)) => paint_bars(b, colour),
+            Some(Artist::Stairs(s)) => paint_stairs(s, colour, filled),
             _ => unreachable!("a histogram handle always refers to bars or stairs"),
         }
         self
@@ -396,39 +391,52 @@ impl HistMut<'_> {
             binning
         });
         match self.style {
-            HistStyle::Bar => Artist::Bar(Bar {
-                label,
-                visible,
-                face: self.colour,
-                binning,
-                ..binned_bars(self.fig, self.id, &edges, values, orientation)
-            }),
-            HistStyle::Step | HistStyle::FilledStep => Artist::Stairs(Stairs {
-                id: self.id,
-                label,
-                visible,
-                orientation,
-                data: StairsData::Edges {
-                    edges: match &binning {
-                        Some(binning) => binning.edges,
-                        None => store(self.fig, stored_edges(&edges)),
+            HistStyle::Bar => {
+                let mut bar = Bar {
+                    label,
+                    visible,
+                    binning,
+                    ..binned_bars(self.fig, self.id, &edges, values, orientation)
+                };
+                paint_bars(&mut bar, self.colour);
+                Artist::Bar(bar)
+            }
+            HistStyle::Step | HistStyle::FilledStep => {
+                let mut stairs = Stairs {
+                    id: self.id,
+                    label,
+                    visible,
+                    orientation,
+                    data: StairsData::Edges {
+                        edges: match &binning {
+                            Some(binning) => binning.edges,
+                            None => store(self.fig, stored_edges(&edges)),
+                        },
+                        values,
                     },
-                    values,
-                },
-                base: Some(0.0),
-                line: LineStyle {
-                    colour: self.colour,
-                    ..LineStyle::default()
-                },
-                fill: if self.style == HistStyle::FilledStep {
-                    self.colour
-                } else {
-                    ColourSpec::None
-                },
-                binning,
-                ..Stairs::default()
-            }),
+                    base: Some(0.0),
+                    binning,
+                    ..Stairs::default()
+                };
+                let filled = self.style == HistStyle::FilledStep;
+                paint_stairs(&mut stairs, self.colour, filled);
+                Artist::Stairs(stairs)
+            }
         }
+    }
+}
+
+/// Gives the bars of a histogram its colour, or hides their faces when it has none.
+fn paint_bars(bar: &mut Bar, colour: Option<ColourSpec>) {
+    paint(&mut bar.face.visible, &mut bar.face.colour, colour);
+}
+
+/// Gives the outline of a histogram of stairs, and its fill when it is `filled`, the colour of the histogram, or hides
+/// them when it has none.
+fn paint_stairs(stairs: &mut Stairs, colour: Option<ColourSpec>, filled: bool) {
+    paint(&mut stairs.line.visible, &mut stairs.line.colour, colour);
+    if filled {
+        paint(&mut stairs.fill.visible, &mut stairs.fill.colour, colour);
     }
 }
 
@@ -1188,7 +1196,9 @@ impl DensityContourMut<'_> {
     /// Fills the bands between the levels (`true`), as Plotly's `histogram2dcontour` draws
     /// them, or draws the isolines only (`false`, the default).
     pub fn filled(&mut self, filled: bool) -> &mut Self {
-        self.artist().fill = filled;
+        let contour = self.artist();
+        contour.fill.visible = filled;
+        contour.line.visible = !filled;
         self
     }
 

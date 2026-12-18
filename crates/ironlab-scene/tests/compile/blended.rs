@@ -73,7 +73,7 @@ fn edge_ticks(fx: &mut Fx, ax: NodeId, x: &[f64], clip: bool) -> NodeId {
     fx.line(ax, x, &vec![0.985; x.len()], None, |l| {
         l.y_coords = Coords::AxesFraction;
         l.clip = clip;
-        l.line.dash = ironlab_ir::DashStyle::None;
+        l.line.visible = false;
         l.marker.shape = MarkerShape::VLine;
         l.marker.size_pt = 6.0;
     })
@@ -429,7 +429,7 @@ fn unclipped_markers_beyond_the_plot_area_survive_the_thinning_of_a_dense_series
         let ticks = fx.line(ax, &x, &vec![1.02; n], None, |l| {
             l.y_coords = Coords::AxesFraction;
             l.clip = clip;
-            l.line.dash = ironlab_ir::DashStyle::None;
+            l.line.visible = false;
             l.marker.shape = MarkerShape::VLine;
         });
         let scene = compile_figure(&fx.build());

@@ -123,7 +123,7 @@ pub use panel::{
     ColourbarOrientation, ColourbarTitlePlacement, Panel, PanelColourbar, PanelContent,
     PanelLocation,
 };
-pub use style::{Colour, ColourSpec, DashStyle, LineStyle, MarkerShape, MarkerStyle};
+pub use style::{Colour, ColourSpec, DashStyle, FillStyle, LineStyle, MarkerShape, MarkerStyle};
 pub use text::{Interpreter, Text};
 pub use validate::{IssueKind, ValidationIssue, ValidationReport};
 

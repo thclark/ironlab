@@ -18,12 +18,12 @@ use crate::figure::{Figure, Parameter};
 use crate::ids::NodeId;
 use crate::layout::{Cell, TrackSize};
 use crate::legend::{
-    Legend, LegendEntries, LegendEntryColumns, LegendEntryLayout, LegendItemContent,
+    Legend, LegendEntries, LegendEntryColumns, LegendEntryLayout, LegendItemContent, LegendSample,
 };
 use crate::link::Dimension;
 use crate::nodes::{NodeKind, visit};
 use crate::panel::{Panel, PanelContent};
-use crate::style::ColourSpec;
+use crate::style::{ColourSpec, FillStyle};
 
 /// The outcome of validating a figure.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -74,8 +74,8 @@ pub enum IssueKind {
     /// panel, or the axes of an inside legend).
     UnknownColourScale,
     /// An artist maps numbers to colours but names no colour scale: a scalar image, cells, a
-    /// contour whose bands are filled or whose isolines are colourmapped or automatic, a
-    /// surface whose faces or edges are colourmapped or automatic, or a series or bars with
+    /// contour whose fill is visible or whose visible isolines are colourmapped or automatic,
+    /// a surface whose visible faces or edges are colourmapped or automatic, or a series or bars with
     /// colour data, whatever their colours. The axes hold no colourmap to fall back on, so the
     /// artist cannot be coloured. It is reported against the artist. A colourmapped quiver,
     /// or a colourmapped colour of a series or bars without colour data, maps no number and
@@ -256,9 +256,9 @@ pub enum IssueKind {
     /// No value lies beyond automatic limits, which are the range of the data, except a
     /// value that is not positive under a logarithmic norm, which lies below.
     ValueOutOfRange,
-    /// The opacity of an artist (of an image, of the faces or edges of a surface, of bars
-    /// or of cells, of the lines or fill of a contour or of stairs) is not a finite number
-    /// from 0 to 1.
+    /// The opacity of an image, or of a line, an edge, a face or a fill of an artist, is not
+    /// a finite number from 0 to 1, whether or not the part is visible. The opacity of the
+    /// line of a legend sample is checked too, and is reported against the legend's owner.
     InvalidOpacity,
     /// The gap of cells along x or y is not a finite number from 0 up to, but not
     /// including, 1. A gap of 1 or more leaves nothing of the cell to draw, and a negative
@@ -287,10 +287,15 @@ pub enum IssueKind {
     /// look the colour up in, or the fill of a series, whose colour data colours its points
     /// and segments and not the area beneath them.
     ColourmapNotSupported,
-    /// Stairs or a series have a fill other than none but no base, so there is nothing to
-    /// fill down to.
+    /// A colour that is always mapped through a colour scale is fixed: the colour of the
+    /// fill of a contour, whose bands take the colours of their levels, or of the face of
+    /// cells, which take the colours of their values. It is reported whether or not the part
+    /// is visible.
+    FixedColourNotSupported,
+    /// Stairs or a series have a visible fill but no base, so there is nothing to fill down
+    /// to.
     FillWithoutBase,
-    /// A series with a fill other than none is placed in a three-dimensional axes
+    /// A series with a visible fill is placed in a three-dimensional axes
     /// (Cartesian, cylindrical or spherical), where the area under a line has no plane to
     /// lie in and is not drawn.
     SeriesFillInThreeDAxes,
@@ -352,8 +357,8 @@ impl Figure {
     /// image, pixels that are not an array of shape `[ny, nx, 3]` or `[ny, nx, 4]`, or
     /// values of a scalar image that are not two-dimensional; for a surface, colour data
     /// or alpha whose shape differs from the field's; for a scalar image, alpha whose shape
-    /// differs from the values'), an opacity that is not a finite number from 0 to 1, 3D
-    /// artists in 2D axes (an image on the xz or yz plane among them), series
+    /// differs from the values'), an opacity that is not a finite number from 0 to 1, a
+    /// fixed colour on the fill of a contour or the face of cells, 3D artists in 2D axes (an image on the xz or yz plane among them), series
     /// in 3D axes with a dimension in axes-fraction coordinates, links to identifiers that
     /// are not axes, duplicate node identifiers (data arrays and colour scales included),
     /// cells of axes and panels outside the tile layout, layout sizes that are too many or
@@ -833,8 +838,8 @@ impl<'a> Validator<'a> {
 
     /// Checks the items of an explicit list of legend entries: that each artist they name
     /// is an artist of the figure (of the axes `own`, for a legend inside its plot area)
-    /// with a label, that each colour scale they name is a colour scale of the figure,
-    /// and that no item is listed twice.
+    /// with a label, that each colour scale they name is a colour scale of the figure, that
+    /// the opacity of the line of each sample is valid, and that no item is listed twice.
     fn check_legend_items(&mut self, legend: NodeId, own: Option<&Axes>, entries: &LegendEntries) {
         let LegendEntries::Explicit(items) = entries else {
             return;
@@ -882,7 +887,15 @@ impl<'a> Validator<'a> {
                     }
                     continue;
                 }
-                LegendItemContent::Custom { .. } => continue,
+                LegendItemContent::Custom { sample, .. } => {
+                    if let LegendSample::Line { line, .. } = sample {
+                        self.check_opacities(
+                            legend,
+                            &[("line opacity of a legend sample", line.opacity)],
+                        );
+                    }
+                    continue;
+                }
             };
             let found = match own {
                 Some(axes) => axes.artists.iter().find(|a| a.id() == *artist),
@@ -2579,7 +2592,7 @@ impl Usage for Series {
             colours,
         };
         let mut problems = Vec::new();
-        if self.fill == ColourSpec::Colourmapped {
+        if self.fill.colour == ColourSpec::Colourmapped {
             problems.push((
                 IssueKind::ColourmapNotSupported,
                 "the fill colour of the series is colourmapped, but the colour data of a series \
@@ -2588,7 +2601,7 @@ impl Usage for Series {
                     .to_owned(),
             ));
         }
-        if self.fill != ColourSpec::None && self.base.is_none() {
+        if self.fill.visible && self.base.is_none() {
             problems.push((
                 IssueKind::FillWithoutBase,
                 "the series is filled but has no base, so there is nothing to fill down to"
@@ -2599,9 +2612,12 @@ impl Usage for Series {
             fraction: fractions(self.x_coords, self.y_coords),
             clip_released: !self.clip,
             problems,
-            opacities: vec![("fill opacity", self.fill_opacity)],
+            opacities: vec![
+                ("line opacity", self.line.opacity),
+                ("fill opacity", self.fill.opacity),
+            ],
             fill_base: self.fill_base(),
-            filled: self.fill != ColourSpec::None,
+            filled: self.fill.visible,
             ..ArtistUsage::new(references, positions, self.z.is_some(), shape)
         }
     }
@@ -2628,7 +2644,10 @@ impl Usage for Quiver {
             colours: None,
         };
         let three_d = self.z.is_some() || self.w.is_some();
-        ArtistUsage::new(references, positions, three_d, shape)
+        ArtistUsage {
+            opacities: vec![("line opacity", self.line.opacity)],
+            ..ArtistUsage::new(references, positions, three_d, shape)
+        }
     }
 }
 
@@ -2648,10 +2667,11 @@ impl Usage for Contour {
         };
         ArtistUsage {
             opacities: vec![
-                ("line opacity", self.line_opacity),
-                ("fill opacity", self.fill_opacity),
+                ("line opacity", self.line.opacity),
+                ("fill opacity", self.fill.opacity),
             ],
             levels: self.levels.as_ref(),
+            problems: fixed_colour_problem("fill of the contour", "bands", self.fill),
             ..ArtistUsage::new(references, positions, at_level, shape)
         }
     }
@@ -2679,8 +2699,8 @@ impl Usage for Surface {
         // artist passes over positions along z in a two-dimensional axes.
         ArtistUsage {
             opacities: vec![
-                ("face opacity", self.face_opacity),
-                ("edge opacity", self.edge_opacity),
+                ("face opacity", self.face.opacity),
+                ("edge opacity", self.edge.opacity),
             ],
             ..ArtistUsage::new(references, positions, false, shape)
         }
@@ -2769,8 +2789,8 @@ impl Usage for Bar {
             two_d_only: true,
             problems,
             opacities: vec![
-                ("face opacity", self.face_opacity),
-                ("edge opacity", self.edge_opacity),
+                ("face opacity", self.face.opacity),
+                ("edge opacity", self.edge.opacity),
             ],
             ..ArtistUsage::new(references, positions, false, Shape::Bars(self))
         }
@@ -2785,12 +2805,14 @@ impl Usage for Stairs {
         ];
         let mut references = ids(&positions);
         references.extend(self.binning.as_ref().map(|binning| binning.edges));
-        let mut problems =
-            colourmap_problems("stairs", &[("line", self.line.colour), ("fill", self.fill)]);
+        let mut problems = colourmap_problems(
+            "stairs",
+            &[("line", self.line.colour), ("fill", self.fill.colour)],
+        );
         if let Some(binning) = &self.binning {
             problems.extend(binning_problems(binning));
         }
-        if self.fill != ColourSpec::None && self.base.is_none() {
+        if self.fill.visible && self.base.is_none() {
             problems.push((
                 IssueKind::FillWithoutBase,
                 "the stairs are filled but have no base, so there is nothing to fill down to"
@@ -2801,8 +2823,8 @@ impl Usage for Stairs {
             two_d_only: true,
             problems,
             opacities: vec![
-                ("line opacity", self.line_opacity),
-                ("fill opacity", self.fill_opacity),
+                ("line opacity", self.line.opacity),
+                ("fill opacity", self.fill.opacity),
             ],
             ..ArtistUsage::new(references, positions, false, Shape::Stairs(self))
         }
@@ -2826,6 +2848,11 @@ impl Usage for Cells {
         }
         let mut problems = gap_problems("gap of the cells along x", self.gap.x);
         problems.extend(gap_problems("gap of the cells along y", self.gap.y));
+        problems.extend(fixed_colour_problem(
+            "face of the cells",
+            "cells",
+            self.face,
+        ));
         if let Some(binning) = &self.binning {
             problems.extend(binning_2d_problems(binning));
         }
@@ -2836,8 +2863,8 @@ impl Usage for Cells {
             two_d_only: true,
             problems,
             opacities: vec![
-                ("face opacity", self.face_opacity),
-                ("edge opacity", self.edge_opacity),
+                ("face opacity", self.face.opacity),
+                ("edge opacity", self.edge.opacity),
             ],
             ..ArtistUsage::new(references, Vec::new(), false, Shape::Cells(self))
         }
@@ -2959,6 +2986,21 @@ fn colourmap_problems(artist: &str, colours: &[(&str, ColourSpec)]) -> Vec<(Issu
             )
         })
         .collect()
+}
+
+/// Returns a problem when the colour of a fill whose `elements` always take their colours
+/// from a colour scale is fixed.
+fn fixed_colour_problem(what: &str, elements: &str, fill: FillStyle) -> Vec<(IssueKind, String)> {
+    if !matches!(fill.colour, ColourSpec::Rgba { .. }) {
+        return Vec::new();
+    }
+    vec![(
+        IssueKind::FixedColourNotSupported,
+        format!(
+            "the colour of the {what} is fixed, but the {elements} always take their colours \
+             from the colour scale, so the colour must be colourmapped"
+        ),
+    )]
 }
 
 /// Returns whether the x and y values of a series are fractions of the plot area.

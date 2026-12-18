@@ -696,7 +696,7 @@ pub fn read_only_reason(kind: NodeKind, path: &PropertyPath) -> Option<&'static 
 }
 
 /// Returns whether a value is only a container of the values below it, such as an axis, a
-/// marker style, the cell an axes occupies or the placement of an image.
+/// line, fill or marker style, the cell an axes occupies or the placement of an image.
 ///
 /// A container has nothing of its own to show or to change: what it holds is the rows
 /// beneath it. The inspector therefore draws it as a heading carrying its name alone, and
@@ -722,6 +722,7 @@ pub fn is_composite(value_type: ValueType) -> bool {
         | ValueType::PanelColourbar
         | ValueType::InsideColourbar
         | ValueType::LineStyle
+        | ValueType::FillStyle
         | ValueType::MarkerStyle
         | ValueType::ImagePlacement
         | ValueType::PixelRange
@@ -914,6 +915,7 @@ fn editor_for(
         | ValueType::PanelColourbar
         | ValueType::InsideColourbar
         | ValueType::LineStyle
+        | ValueType::FillStyle
         | ValueType::MarkerStyle
         | ValueType::ImagePlacement
         | ValueType::PixelRange
@@ -941,9 +943,7 @@ fn number_editor(path: &PropertyPath, value: &Value, integer: bool) -> Editor {
     let range = match last {
         "elevation_deg" => Some((-90.0, 90.0)),
         "hole" => Some((0.0, 0.99)),
-        "opacity" | "face_opacity" | "edge_opacity" | "line_opacity" | "fill_opacity" => {
-            Some((0.0, 1.0))
-        }
+        "opacity" => Some((0.0, 1.0)),
         "rows" | "cols" | "row_span" | "col_span" | "count" => Some((1.0, f64::from(u32::MAX))),
         _ if integer => Some((0.0, f64::from(u32::MAX))),
         _ => None,
@@ -956,8 +956,7 @@ fn number_editor(path: &PropertyPath, value: &Value, integer: bool) -> Editor {
     let speed = match last {
         _ if integer => 1.0,
         "azimuth_deg" | "elevation_deg" => 0.5,
-        "r" | "g" | "b" | "a" | "zoom" | "pan_x" | "pan_y" | "head_fraction" | "opacity"
-        | "face_opacity" | "edge_opacity" | "line_opacity" | "fill_opacity" => 0.01,
+        "r" | "g" | "b" | "a" | "zoom" | "pan_x" | "pan_y" | "head_fraction" | "opacity" => 0.01,
         _ => 0.01 * magnitude.max(1.0),
     };
     Editor::Number {

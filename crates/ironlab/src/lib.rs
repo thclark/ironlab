@@ -131,11 +131,11 @@ pub use ironlab_ir::AxisSide;
 
 pub use ironlab_ir::{
     Aspect, AspectAdjust, Colour, ColourSpec, ColourbarOrientation, ColourbarTitlePlacement,
-    Coords, InsideColourbarSide, InsideLegend, Interpreter, IssueKind, Legend, LegendEntries,
-    LegendEntryColumns, LegendEntryLayout, LegendEntryOrder, LegendItem, LegendItemContent,
-    LegendLocation, LegendSample, LineStyle, MarkerStyle, NodeId, Orientation, PanelLegend,
-    PanelLocation, Parameter, Scale, StepAt, Text, TickLabels, Ticks, TitleAlign, TrackSize,
-    ValidationIssue, ValidationReport,
+    Coords, FillStyle, InsideColourbarSide, InsideLegend, Interpreter, IssueKind, Legend,
+    LegendEntries, LegendEntryColumns, LegendEntryLayout, LegendEntryOrder, LegendItem,
+    LegendItemContent, LegendLocation, LegendSample, LineStyle, MarkerStyle, NodeId, Orientation,
+    PanelLegend, PanelLocation, Parameter, Scale, StepAt, Text, TickLabels, Ticks, TitleAlign,
+    TrackSize, ValidationIssue, ValidationReport,
 };
 
 /// How a dense artist and a three-dimensional axes are drawn when the figure is exported,

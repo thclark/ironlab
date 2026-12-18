@@ -813,7 +813,6 @@ fn the_choices_of_a_tagged_value_cover_every_variant_it_has() {
             Value::DashStyle(DashStyle::Dashed),
             Value::DashStyle(DashStyle::Dotted),
             Value::DashStyle(DashStyle::DashDot),
-            Value::DashStyle(DashStyle::None),
         ],
     );
     covered(
@@ -847,13 +846,13 @@ fn the_choices_of_a_tagged_value_cover_every_variant_it_has() {
 /// and stairs have no colour data at all.
 fn colourmap_indexed(figure: &Figure, node: NodeId, kind: NodeKind) -> Vec<&'static str> {
     match kind {
-        NodeKind::Contour => vec!["line.colour"],
-        NodeKind::Surface => vec!["face", "edge"],
-        // The outline of each cell takes the colour of its cell.
-        NodeKind::Cells => vec!["edge.colour"],
+        NodeKind::Contour => vec!["line.colour", "fill.colour"],
+        NodeKind::Surface => vec!["face.colour", "edge.colour"],
+        // The face of each cell takes the colour of its value, and its outline that of its cell.
+        NodeKind::Cells => vec!["face.colour", "edge.colour"],
         NodeKind::Bar => match figure.artist(node) {
             Some((_, Artist::Bar(bar))) if bar.colour.is_some() => {
-                vec!["face", "edge.colour"]
+                vec!["face.colour", "edge.colour"]
             }
             _ => vec![],
         },
@@ -1042,6 +1041,50 @@ fn an_unavailable_choice_carries_a_reason_and_an_available_one_carries_none() {
     assert!(
         reasons > 0,
         "the representative figures have unavailable choices to check"
+    );
+}
+
+// Why: validation refuses a fixed colour on the bands of a contour and on the faces of cells,
+// so the editor must show that choice disabled there, with a reason that says where the
+// colours come from, rather than let the user pick it and have the edit refused; every other
+// colour of those artists, and the faces and fills of every other artist, keep the choice.
+#[test]
+fn a_fixed_colour_is_unavailable_exactly_where_the_colours_come_from_the_scale_alone() {
+    let mut refused = BTreeSet::new();
+    for figure in representative_figures() {
+        for (node, kind) in nodes(&figure) {
+            for at in colour_spec_paths(kind) {
+                let offered = property_choices(&figure, node, &at.parse().unwrap());
+                let Some(fixed) = offered.iter().find(|choice| choice.label == "Fixed colour")
+                else {
+                    continue; // The property is not reachable in this figure.
+                };
+                let from_the_scale = matches!(
+                    (kind, at.as_str()),
+                    (NodeKind::Contour, "fill.colour") | (NodeKind::Cells, "face.colour")
+                );
+                assert_eq!(
+                    fixed.available(),
+                    !from_the_scale,
+                    "{kind:?} marks the fixed colour at {at} wrongly: {:?}",
+                    fixed.unavailable
+                );
+                if let Some(reason) = fixed.unavailable {
+                    assert!(
+                        reason.contains("colour scale") && reason.ends_with('.'),
+                        "{kind:?} gives no usable reason at {at}: {reason}"
+                    );
+                    refused.insert((kind, at));
+                }
+            }
+        }
+    }
+    assert_eq!(
+        refused,
+        BTreeSet::from([
+            (NodeKind::Contour, "fill.colour".to_owned()),
+            (NodeKind::Cells, "face.colour".to_owned()),
+        ])
     );
 }
 

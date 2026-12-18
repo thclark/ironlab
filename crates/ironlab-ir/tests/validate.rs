@@ -97,7 +97,7 @@ fn line_mut(fig: &mut Figure) -> &mut Series {
 fn markers() -> Series {
     Series {
         line: LineStyle {
-            dash: DashStyle::None,
+            visible: false,
             ..LineStyle::default()
         },
         marker: MarkerStyle {
@@ -184,6 +184,77 @@ fn figure_using_every_feature_correctly_has_no_issues() {
     assert_eq!(report.errors, vec![], "unexpected errors");
     assert_eq!(report.warnings, vec![], "unexpected warnings");
     assert!(report.is_valid());
+}
+
+// Why: the bands of a contour and the faces of cells exist to show values by colour, so one
+// fixed colour there would draw a field in which nothing can be read. It is refused with a
+// message that names the part and what its colour must be, whether the part is drawn or
+// hidden, because a hidden part keeps its colour and would draw it once shown. An automatic
+// colour and a colourmapped one, which both mean the colour scale, stay valid, as does a
+// fixed colour on the isolines and on the outlines, which may be drawn in one colour.
+#[test]
+fn a_fixed_colour_on_the_bands_of_a_contour_or_the_faces_of_cells_is_an_error() {
+    let base = kitchen_sink_figure();
+    let fixed = ColourSpec::Rgba {
+        colour: Colour::rgb(1.0, 0.0, 0.0),
+    };
+    let mut checked = [false; 2];
+    for (node, artist) in base
+        .axes
+        .iter()
+        .flat_map(|axes| &axes.artists)
+        .map(|artist| (artist.id(), artist))
+    {
+        let (which, what) = match artist {
+            Artist::Contour(_) => (0, "fill"),
+            Artist::Cells(_) => (1, "face"),
+            _ => continue,
+        };
+        checked[which] = true;
+        let with = |visible: bool, colour: ColourSpec, line: ColourSpec| {
+            let mut fig = base.clone();
+            match fig.artist_mut(node).expect("the artist is in the figure") {
+                Artist::Contour(c) => {
+                    c.fill.visible = visible;
+                    c.fill.colour = colour;
+                    c.line.colour = line;
+                }
+                Artist::Cells(c) => {
+                    c.face.visible = visible;
+                    c.face.colour = colour;
+                    c.edge.colour = line;
+                }
+                _ => unreachable!(),
+            }
+            fig.validate()
+        };
+        for visible in [true, false] {
+            let report = with(visible, fixed, ColourSpec::Colourmapped);
+            assert_eq!(
+                error_kinds(&report),
+                [IssueKind::FixedColourNotSupported],
+                "{node} with a fixed {what} that is visible: {visible}"
+            );
+            assert!(has_error(
+                &report,
+                IssueKind::FixedColourNotSupported,
+                Some(node)
+            ));
+            let message = &report.errors[0].message;
+            assert!(
+                message.contains(what) && message.contains("colourmapped"),
+                "the message names the {what} and the colour it must have: {message}"
+            );
+            for scaled in [ColourSpec::Auto, ColourSpec::Colourmapped] {
+                assert_eq!(
+                    with(visible, scaled, fixed).errors,
+                    vec![],
+                    "{node} with a {what} of {scaled:?} and a fixed line"
+                );
+            }
+        }
+    }
+    assert_eq!(checked, [true; 2], "the figure holds a contour and cells");
 }
 
 // Why: a default figure (no axes, no data) is where every user starts and must be valid.
@@ -3814,7 +3885,7 @@ fn an_opacity_outside_zero_to_one_is_an_error_on_every_artist_that_has_one() {
             }),
             |artist, value| {
                 if let Artist::Surface(s) = artist {
-                    s.face_opacity = value;
+                    s.face.opacity = value;
                 }
             },
         ),
@@ -3830,7 +3901,7 @@ fn an_opacity_outside_zero_to_one_is_an_error_on_every_artist_that_has_one() {
             }),
             |artist, value| {
                 if let Artist::Surface(s) = artist {
-                    s.edge_opacity = value;
+                    s.edge.opacity = value;
                 }
             },
         ),
@@ -3874,13 +3945,20 @@ fn an_opacity_outside_zero_to_one_is_an_error_on_every_artist_that_has_one() {
                     id,
                     grid: Grid::Rectilinear { x: d.gx, y: d.gy },
                     z: d.field,
-                    fill: true,
+                    fill: FillStyle {
+                        visible: true,
+                        ..Contour::default().fill
+                    },
+                    line: LineStyle {
+                        visible: false,
+                        ..Contour::default().line
+                    },
                     ..Contour::default()
                 })
             }),
             |artist, value| {
                 if let Artist::Contour(c) = artist {
-                    c.line_opacity = value;
+                    c.line.opacity = value;
                 }
             },
         ),
@@ -3891,13 +3969,20 @@ fn an_opacity_outside_zero_to_one_is_an_error_on_every_artist_that_has_one() {
                     id,
                     grid: Grid::Rectilinear { x: d.gx, y: d.gy },
                     z: d.field,
-                    fill: true,
+                    fill: FillStyle {
+                        visible: true,
+                        ..Contour::default().fill
+                    },
+                    line: LineStyle {
+                        visible: false,
+                        ..Contour::default().line
+                    },
                     ..Contour::default()
                 })
             }),
             |artist, value| {
                 if let Artist::Contour(c) = artist {
-                    c.fill_opacity = value;
+                    c.fill.opacity = value;
                 }
             },
         ),
@@ -4096,7 +4181,7 @@ fn an_invalid_opacity_stands_alone_against_an_artist_with_nothing_to_draw() {
     }
 
     // A surface whose field has a single row has no face to draw.
-    let mut fx = surface_fixture(|surface, _| surface.face_opacity = -1.0);
+    let mut fx = surface_fixture(|surface, _| surface.face.opacity = -1.0);
     let Artist::Surface(surface) = &fx.fig.axes[0].artists[0] else {
         unreachable!("the fixture holds a surface");
     };

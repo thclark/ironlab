@@ -122,7 +122,7 @@ fn bar_stores_the_positions_and_values_with_the_defaults_of_a_bar_chart() {
     assert_eq!(b.offset, BarOffset::Widths(0.0));
     assert_eq!(b.margin, 0.05);
     assert_eq!(b.binning, None);
-    assert_eq!(b.face, ColourSpec::Auto);
+    assert_eq!(b.face.colour, ColourSpec::Auto);
     assert_eq!(
         b.edge.colour,
         ColourSpec::Rgba {
@@ -195,10 +195,10 @@ fn bar_setters_write_the_properties_they_name() {
     assert_eq!(b.offset, BarOffset::Widths(-1.0));
     assert_eq!(b.base, PerBar::Constant(1.0));
     assert_eq!(b.margin, 0.0);
-    assert_eq!(b.face, ColourSpec::Rgba { colour: RED });
-    assert_eq!(b.edge.colour, ColourSpec::None);
+    assert_eq!(b.face.colour, ColourSpec::Rgba { colour: RED });
+    assert!(!b.edge.visible);
     assert_eq!(b.edge.width_pt, 1.25);
-    assert_eq!((b.face_opacity, b.edge_opacity), (0.5, 0.25));
+    assert_eq!((b.face.opacity, b.edge.opacity), (0.5, 0.25));
     assert!(fig.validate().is_valid(), "{:?}", fig.validate());
 
     let id = fig
@@ -263,7 +263,7 @@ fn colour_data_colours_the_faces_through_the_default_scale_or_a_named_one() {
     let b = bar(&fig, id);
     let colours = b.colour.expect("the bars have colour data");
     assert_eq!(data(&fig, colours), &NdArray::vector(vec![0.1, 0.5, 0.9]));
-    assert_eq!(b.face, ColourSpec::Colourmapped);
+    assert_eq!(b.face.colour, ColourSpec::Colourmapped);
     assert_eq!(b.colour_scale, Some(default));
     assert!(fig.validate().is_valid(), "{:?}", fig.validate());
 
@@ -295,7 +295,7 @@ fn colours_stores_an_indexed_scale_of_the_distinct_colours_and_each_bars_index()
         .colours(given)
         .id();
     let b = bar(&fig, id).clone();
-    assert_eq!(b.face, ColourSpec::Colourmapped);
+    assert_eq!(b.face.colour, ColourSpec::Colourmapped);
     let scale = b.colour_scale.expect("the bars name a scale");
     let palette = match &fig.ir().colour_scale(scale).expect("the scale exists").kind {
         ColourScaleKind::Indexed(indexed) => indexed.colours.clone(),
@@ -406,7 +406,7 @@ fn series_of_the_helper_are_columns_a_third_of_the_drawn_cluster_wide_side_by_si
         );
         assert_eq!(b.orientation, Orientation::Vertical);
         assert_eq!(
-            b.face,
+            b.face.colour,
             ColourSpec::Auto,
             "column {k} takes the colour order"
         );
@@ -477,11 +477,11 @@ fn a_lone_series_of_the_helper_is_stored_exactly_as_bar_stores_it() {
         assert_eq!(plain.face, helper.face, "{what}: face");
         assert_eq!(plain.edge, helper.edge, "{what}: outline");
         assert_eq!(
-            plain.face_opacity, helper.face_opacity,
+            plain.face.opacity, helper.face.opacity,
             "{what}: face opacity"
         );
         assert_eq!(
-            plain.edge_opacity, helper.edge_opacity,
+            plain.edge.opacity, helper.edge.opacity,
             "{what}: edge opacity"
         );
         assert_eq!(plain.colour, helper.colour, "{what}: colour data");
@@ -773,10 +773,16 @@ fn the_helper_hands_out_each_series_for_styling_and_keeps_its_style_through_late
         bars.series("C", [1.0, 1.0]);
         bars.ids()
     };
-    assert_eq!(bar(&fig, ids[0]).face, ColourSpec::Rgba { colour: RED });
+    assert_eq!(
+        bar(&fig, ids[0]).face.colour,
+        ColourSpec::Rgba { colour: RED }
+    );
     assert_eq!(bar(&fig, ids[0]).edge.width_pt, 1.5);
-    assert_eq!(bar(&fig, ids[1]).face, ColourSpec::Rgba { colour: GREY });
-    assert_eq!(bar(&fig, ids[2]).face, ColourSpec::Auto);
+    assert_eq!(
+        bar(&fig, ids[1]).face.colour,
+        ColourSpec::Rgba { colour: GREY }
+    );
+    assert_eq!(bar(&fig, ids[2]).face.colour, ColourSpec::Auto);
     assert_close(
         pitch_fraction(&fig, ids[0]),
         0.55 / 3.0,

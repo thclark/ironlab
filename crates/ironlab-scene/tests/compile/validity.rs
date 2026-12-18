@@ -43,7 +43,8 @@ fn gallery_like() -> ironlab_ir::Figure {
     let field = |a: f64, b: f64| (a * a - b * b).sin();
     let filled = fx.axes2d(0, 1);
     fx.contour(filled, &g, &g, field, |c| {
-        c.fill = true;
+        c.fill.visible = true;
+        c.line.visible = false;
         c.levels = Some(Levels::Auto { count: 8 });
     });
     fx.contour(filled, &g, &g, field, |_| {});
@@ -142,10 +143,10 @@ fn gallery_like() -> ironlab_ir::Figure {
         },
     );
     fx.surface(mesh, &g, &g, field, |s| {
-        s.face = ColourSpec::Rgba {
+        s.face.colour = ColourSpec::Rgba {
             colour: ironlab_ir::Colour::WHITE,
         };
-        s.edge = ColourSpec::Colourmapped;
+        s.edge.colour = ColourSpec::Colourmapped;
     });
     fx.scatter(mesh, &q, &q, Some(&q), |_, _| {});
     fx.build()
@@ -435,7 +436,8 @@ fn polar_like() -> ironlab_ir::Figure {
     let rr = linspace(1.0, 5.0, 9);
     let field = |t: f64, r: f64| (t.to_radians() * 3.0).sin() * r;
     fx.contour(fields, &a, &rr, field, |c| {
-        c.fill = true;
+        c.fill.visible = true;
+        c.line.visible = false;
         c.levels = Some(Levels::Auto { count: 6 });
     });
     fx.surface(fields, &a, &rr, field, |_| {});

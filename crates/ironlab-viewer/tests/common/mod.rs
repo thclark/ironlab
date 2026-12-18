@@ -20,7 +20,7 @@ use ironlab_text::TextEngine;
 pub fn markers() -> ironlab_ir::Series {
     ironlab_ir::Series {
         line: ironlab_ir::LineStyle {
-            dash: ironlab_ir::DashStyle::None,
+            visible: false,
             ..ironlab_ir::LineStyle::default()
         },
         marker: ironlab_ir::MarkerStyle {
@@ -305,9 +305,10 @@ pub fn figure_with_every_artist() -> Figure {
     use ironlab_ir::ContourPlacement;
     use ironlab_ir::{
         Artist, Bar, Binning, Binning2d, Bins, Cells, Colour, ColourScale, ColourScaleKind,
-        ColourScaleOutOfRange, ColourSpec, ContinuousColourScale, Contour, Grid, HistNorm, Image,
-        ImagePlacement, ImagePlane, IndexedColourScale, Levels, LineStyle, NdArray, OutOfRange,
-        PixelRange, Quiver, QuiverScale, ScalarImage, Series, Stairs, StairsData, StepAt, Surface,
+        ColourScaleOutOfRange, ColourSpec, ContinuousColourScale, Contour, FillStyle, Grid,
+        HistNorm, Image, ImagePlacement, ImagePlane, IndexedColourScale, Levels, LineStyle,
+        NdArray, OutOfRange, PixelRange, Quiver, QuiverScale, ScalarImage, Series, Stairs,
+        StairsData, StepAt, Surface,
     };
 
     let ids: Vec<NodeId> = (0..11).map(array_id).collect();
@@ -463,7 +464,10 @@ pub fn figure_with_every_artist() -> Figure {
             id: NodeId(15),
             positions: x,
             values: y,
-            face: ColourSpec::Colourmapped,
+            face: FillStyle {
+                colour: ColourSpec::Colourmapped,
+                ..FillStyle::default()
+            },
             colour: Some(v),
             colour_scale: Some(NodeId(12)),
             binning: Some(Binning {

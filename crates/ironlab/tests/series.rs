@@ -48,7 +48,7 @@ fn restyled(actual: &ir::Series, line: LineStyle, marker: MarkerStyle) -> ir::Se
 fn scatter_style() -> (LineStyle, MarkerStyle) {
     (
         LineStyle {
-            dash: DashStyle::None,
+            visible: false,
             ..LineStyle::default()
         },
         MarkerStyle {

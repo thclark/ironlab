@@ -169,7 +169,8 @@ fn polar_axes(fx: &mut Fx, r: (f64, f64)) -> NodeId {
 fn fill_to(base: f64, colour: ColourSpec) -> impl FnOnce(&mut Series) {
     move |s| {
         s.base = Some(base);
-        s.fill = colour;
+        s.fill.visible = true;
+        s.fill.colour = colour;
     }
 }
 
@@ -368,7 +369,8 @@ fn the_fill_is_painted_beneath_the_line_and_markers_in_the_same_clip() {
     let ax = cartesian_axes(&mut fx, (0.0, 2.0), (0.0, 4.0));
     let id = fx.line(ax, &[0.0, 1.0, 2.0], &[1.0, 3.0, 2.0], None, |s| {
         s.base = Some(0.0);
-        s.fill = ColourSpec::Auto;
+        s.fill.visible = true;
+        s.fill.colour = ColourSpec::Auto;
         s.marker.shape = MarkerShape::Circle;
     });
     let scene = compile_figure(&fx.build());
@@ -428,10 +430,11 @@ fn the_fill_opacity_multiplies_the_alpha_of_the_fill_and_not_of_the_line() {
     let ax = cartesian_axes(&mut fx, (0.0, 2.0), (0.0, 4.0));
     let id = fx.line(ax, &[0.0, 1.0, 2.0], &[1.0, 3.0, 2.0], None, |s| {
         s.base = Some(0.0);
-        s.fill = ColourSpec::Rgba {
+        s.fill.visible = true;
+        s.fill.colour = ColourSpec::Rgba {
             colour: Colour::rgba(0.0, 0.0, 1.0, 0.8),
         };
-        s.fill_opacity = 0.5;
+        s.fill.opacity = 0.5;
         s.line.colour = ColourSpec::Rgba { colour: RED };
     });
     let scene = compile_figure(&fx.build());
@@ -491,7 +494,8 @@ fn the_base_is_read_in_the_coordinates_of_y() {
     let id = fx.line(ax, &[0.0, 1.0, 2.0], &[0.25, 0.75, 0.5], None, |s| {
         s.y_coords = Coords::AxesFraction;
         s.base = Some(0.0);
-        s.fill = ColourSpec::Auto;
+        s.fill.visible = true;
+        s.fill.colour = ColourSpec::Auto;
     });
     let scene = compile_figure(&fx.build());
     let plot = axes_hit(&scene, ax).plot_rect;
@@ -567,7 +571,8 @@ fn a_filled_series_is_keyed_by_a_swatch_of_its_fill_behind_its_line() {
         fx.line(ax, &[0.0, 1.0], &[1.0, 2.0], None, |s| {
             s.label = text("Filled");
             s.base = Some(0.0);
-            s.fill = ColourSpec::Rgba { colour: BLUE };
+            s.fill.visible = true;
+            s.fill.colour = ColourSpec::Rgba { colour: BLUE };
             s.line.colour = ColourSpec::Rgba { colour: RED };
         });
         fx.line(ax, &[0.0, 1.0], &[2.0, 3.0], None, |s| {
@@ -621,7 +626,8 @@ fn entries_of_the_same_name_that_differ_only_in_their_fill_are_not_merged() {
     let b = fx.named_line(right, "Sensor A", |s| {
         red(s);
         s.base = Some(0.0);
-        s.fill = ColourSpec::Auto;
+        s.fill.visible = true;
+        s.fill.colour = ColourSpec::Auto;
     });
     fx.legend_in(left, panel);
     fx.legend_in(right, panel);
@@ -652,7 +658,8 @@ fn entries_of_the_same_name_that_differ_only_in_their_fill_are_not_merged() {
         s.line.colour = ColourSpec::Rgba { colour: RED };
         s.line.dash = DashStyle::Solid;
         s.base = Some(0.0);
-        s.fill = ColourSpec::Rgba { colour: BLUE };
+        s.fill.visible = true;
+        s.fill.colour = ColourSpec::Rgba { colour: BLUE };
     };
     let a = fx.named_line(left, "Sensor A", filled);
     let b = fx.named_line(right, "Sensor A", filled);

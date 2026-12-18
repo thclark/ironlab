@@ -5023,6 +5023,7 @@ fn dashed_line_figure(dash: ironlab_ir::DashStyle) -> Figure {
                 },
                 width_pt: 2.0,
                 dash,
+                ..ironlab_ir::LineStyle::default()
             },
             ..Series::default()
         })],

@@ -8,10 +8,10 @@ use std::sync::OnceLock;
 
 use ironlab_ir::{
     Artist, Axes, Bar, Cell, Cells, Colour, ColourScale, ColourScaleKind, ColourScaleOutOfRange,
-    ContinuousColourScale, Contour, DashStyle, DataArray, Figure, Grid, Image, ImagePlacement,
-    ImagePlane, IndexedColourScale, Legend, LineStyle, MarkerShape, MarkerStyle, NdArray, NodeId,
-    OutOfRange, Panel, PanelContent, PanelLegend, PixelRange, Projection, Quiver, ScalarImage,
-    Series, Stairs, StairsData, StepAt, Surface, Text, TitleAlign, View3d,
+    ContinuousColourScale, Contour, DataArray, Figure, Grid, Image, ImagePlacement, ImagePlane,
+    IndexedColourScale, Legend, LineStyle, MarkerShape, MarkerStyle, NdArray, NodeId, OutOfRange,
+    Panel, PanelContent, PanelLegend, PixelRange, Projection, Quiver, ScalarImage, Series, Stairs,
+    StairsData, StepAt, Surface, Text, TitleAlign, View3d,
 };
 use ironlab_scene::display::Rgba;
 use ironlab_scene::maths::colourmap::{Lut, VIRIDIS};
@@ -260,7 +260,7 @@ impl Fx {
     ) -> NodeId {
         let id = self.series(axes, x, y, z, |s, fx| {
             s.line = LineStyle {
-                dash: DashStyle::None,
+                visible: false,
                 ..LineStyle::default()
             };
             s.marker = MarkerStyle {

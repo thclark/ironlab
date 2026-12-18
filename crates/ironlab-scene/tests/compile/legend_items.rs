@@ -561,6 +561,7 @@ fn a_custom_line_sample_without_a_marker_draws_its_line_as_styled() {
                     colour: ColourSpec::Rgba { colour: RED },
                     width_pt: 1.0,
                     dash: DashStyle::Dashed,
+                    ..LineStyle::default()
                 },
                 marker: MarkerStyle::default(),
             },

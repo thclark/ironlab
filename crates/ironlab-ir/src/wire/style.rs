@@ -14,7 +14,7 @@ proto_file! {
         float a = 4;
     }
 
-    /// How a colour is chosen for a stroke, fill or marker.
+    /// How the colour of a line, fill or marker is chosen.
     message ColourSpec {
         /// The kind of colour; unset means the default of the context.
         oneof kind: ColourSpecKind {
@@ -24,7 +24,7 @@ proto_file! {
             Rgba(ColourSpecRgba) rgba = 2;
             /// Nothing is drawn.
             None(ColourSpecNone) none = 3;
-            /// The colour is taken from the axes colourmap.
+            /// The colour is mapped through the colour scale of the artist.
             Colourmapped(ColourSpecColourmapped) colourmapped = 4;
         }
     }
@@ -39,21 +39,35 @@ proto_file! {
         message Colour colour = 1;
     }
 
-    /// Nothing is drawn.
+    /// Nothing is drawn, which is how a marker has no face or no edge.
     message ColourSpecNone {}
 
-    /// The colour is taken from the axes colourmap, indexed by the data value scaled
-    /// into the axes colour limits.
+    /// The colour is mapped from the data value through the colour scale that the
+    /// artist names.
     message ColourSpecColourmapped {}
 
-    /// The style of a stroked line.
+    /// A stroked line.
     message LineStyle {
-        /// The line colour.
+        /// Whether the line is drawn; absent means the default of the context.
+        optional bool visible = 4;
+        /// The colour of the line.
         message ColourSpec colour = 1;
-        /// The line width in points.
+        /// The width of the line in points.
         optional double width_pt = 2;
         /// The dash pattern of the line.
         enum DashStyle dash = 3;
+        /// The opacity of the line, from 0 to 1; absent means the default of the context.
+        optional double opacity = 5;
+    }
+
+    /// A filled area.
+    message FillStyle {
+        /// Whether the fill is drawn; absent means the default of the context.
+        optional bool visible = 1;
+        /// The colour of the fill.
+        message ColourSpec colour = 2;
+        /// The opacity of the fill, from 0 to 1; absent means the default of the context.
+        optional double opacity = 3;
     }
 
     /// The dash pattern of a stroked line.
@@ -66,8 +80,9 @@ proto_file! {
         Dotted = 3;
         /// A line of alternating dashes and dots.
         DashDot = 4;
-        /// No line is drawn.
-        None = 5;
+        /// The number and name of the dash pattern that drew no line, which the
+        /// `visible` property of a line replaced.
+        reserved 5, None;
         /// A line of dashes, each followed by two dots.
         DashDotDot = 6;
         /// A line of long dashes.

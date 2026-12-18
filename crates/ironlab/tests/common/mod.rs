@@ -176,7 +176,8 @@ pub fn image_figure() -> Figure {
 
 /// Compiles the figure into a scene, as every front end does before drawing it.
 pub fn compile(fig: &Figure) -> ironlab_scene::Scene {
-    ironlab_scene::compile(fig.ir(), &ironlab_text::TextEngine::new())
+    static ENGINE: std::sync::OnceLock<ironlab_text::TextEngine> = std::sync::OnceLock::new();
+    ironlab_scene::compile(fig.ir(), ENGINE.get_or_init(ironlab_text::TextEngine::new))
 }
 
 /// The filled paths of a visible colour that the scene compiler drew for the artist, as the fill colour (to 8 bits)

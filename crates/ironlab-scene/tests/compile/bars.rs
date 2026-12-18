@@ -843,19 +843,19 @@ fn automatic_faces_take_the_colour_order_and_edges_default_to_thin_black() {
     }
 }
 
-// Why: a fixed colour paints every bar of the series in it; `none` draws outlines only, as hollow bars are drawn;
-// an outline of `none` draws faces only; and an automatic outline takes the series colour, as an automatic marker
+// Why: a fixed colour paints every bar of the series in it; a hidden face draws outlines only, as hollow bars are
+// drawn; a hidden outline draws faces only; and an automatic outline takes the series colour, as an automatic marker
 // edge follows its series, so that hollow bars still carry the colour of their series.
 #[test]
-fn fixed_and_none_faces_and_edges_are_drawn_as_given_and_an_automatic_edge_takes_the_series_colour()
-{
+fn fixed_and_hidden_faces_and_edges_are_drawn_as_given_and_an_automatic_edge_takes_the_series_colour()
+ {
     let (mut fx, ax) = axes();
     let fixed = fx.bar(ax, &[0.0], &[1.0], |b, _| {
-        b.face = ColourSpec::Rgba { colour: RED };
-        b.edge.colour = ColourSpec::None;
+        b.face.colour = ColourSpec::Rgba { colour: RED };
+        b.edge.visible = false;
     });
     let hollow = fx.bar(ax, &[1.0], &[1.0], |b, _| {
-        b.face = ColourSpec::None;
+        b.face.visible = false;
         b.edge.colour = ColourSpec::Auto;
     });
     let scene = compile_figure(&fx.build());
@@ -877,11 +877,11 @@ fn fixed_and_none_faces_and_edges_are_drawn_as_given_and_an_automatic_edge_takes
 fn face_and_edge_opacities_multiply_the_alpha_of_their_colours() {
     let (mut fx, ax) = axes();
     let bar = fx.bar(ax, &[0.0], &[1.0], |b, _| {
-        b.face = ColourSpec::Rgba {
+        b.face.colour = ColourSpec::Rgba {
             colour: Colour::rgba(1.0, 0.0, 0.0, 0.8),
         };
-        b.face_opacity = 0.5;
-        b.edge_opacity = 0.25;
+        b.face.opacity = 0.5;
+        b.edge.opacity = 0.25;
     });
     let scene = compile_figure(&fx.build());
     let d = &drawn(&scene, ax, bar)[0];
@@ -904,7 +904,7 @@ fn a_colourmapped_face_gives_each_bar_the_colour_of_its_value_through_the_scale(
         ..IndexedColourScale::default()
     }));
     let bar = fx.bar(ax, &[0.0, 1.0, 2.0, 3.0], &[1.0, 2.0, 3.0, 4.0], |b, fx| {
-        b.face = ColourSpec::Colourmapped;
+        b.face.colour = ColourSpec::Colourmapped;
         b.colour = Some(fx.vector(&[0.0, 2.0, 0.0, 1.0]));
         b.colour_scale = Some(palette);
     });
@@ -932,7 +932,7 @@ fn a_colourmapped_edge_gives_each_outline_the_colour_of_its_bars_value() {
         ..ContinuousColourScale::default()
     }));
     let bar = fx.bar(ax, &[0.0, 1.0], &[1.0, 1.0], |b, fx| {
-        b.face = ColourSpec::None;
+        b.face.visible = false;
         b.edge.colour = ColourSpec::Colourmapped;
         b.colour = Some(fx.vector(&[0.0, 1.0]));
         b.colour_scale = Some(scale);
@@ -957,7 +957,7 @@ fn a_colourmapped_edge_gives_each_outline_the_colour_of_its_bars_value() {
 fn a_colourmapped_face_without_colour_data_is_drawn_in_the_series_colour() {
     let (mut fx, ax) = axes();
     let bar = fx.bar(ax, &[0.0, 1.0], &[1.0, 2.0], |b, _| {
-        b.face = ColourSpec::Colourmapped;
+        b.face.colour = ColourSpec::Colourmapped;
     });
     let scene = compile_figure(&fx.build());
     let bars = drawn(&scene, ax, bar);

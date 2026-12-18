@@ -287,7 +287,16 @@ fn every_item_lies_within_figure_bounds() {
     ax.legend = Some(Legend::default());
     let right = fx.axes2d(0, 1);
     let g = linspace(-1.0, 1.0, 11);
-    fx.contour(right, &g, &g, |a, b| a * b, |c| c.fill = true);
+    fx.contour(
+        right,
+        &g,
+        &g,
+        |a, b| a * b,
+        |c| {
+            c.fill.visible = true;
+            c.line.visible = false;
+        },
+    );
     fx.ax(right).title = text("Right");
     let scene = compile_figure(&fx.build());
     let page = Rect::new(

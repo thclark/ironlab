@@ -227,21 +227,21 @@ fn a_default_bar_series_is_a_plain_bar_chart_in_the_colour_order() {
     assert_eq!(bar.base, PerBar::Constant(0.0));
     assert_eq!(bar.width, BarWidth::Pitch(0.55));
     assert_eq!(bar.offset, BarOffset::Widths(0.0));
-    assert_eq!(bar.face, ColourSpec::Auto);
+    assert_eq!(bar.face, FillStyle::default());
     assert_eq!(bar.colour, None);
     assert_eq!(bar.colour_scale, None);
     assert_eq!(
         bar.edge,
         LineStyle {
+            visible: true,
             colour: ColourSpec::Rgba {
                 colour: Colour::BLACK,
             },
             width_pt: 0.5,
             dash: DashStyle::Solid,
+            opacity: 1.0,
         }
     );
-    assert_eq!(bar.face_opacity, 1.0);
-    assert_eq!(bar.edge_opacity, 1.0);
     assert_eq!(bar.margin, 0.05);
     assert_eq!(bar.binning, None);
     assert_eq!(PerBar::default(), PerBar::Constant(0.0));
@@ -271,9 +271,9 @@ fn default_stairs_are_an_open_unfilled_outline_in_the_colour_order() {
     assert_eq!(stairs.base, None);
     assert_eq!(stairs.line, LineStyle::default());
     assert_eq!(stairs.line.colour, ColourSpec::Auto);
-    assert_eq!(stairs.fill, ColourSpec::None);
-    assert_eq!(stairs.line_opacity, 1.0);
-    assert_eq!(stairs.fill_opacity, 1.0);
+    assert_eq!(stairs.fill, FillStyle::hidden(ColourSpec::Auto));
+    assert_eq!(stairs.line.opacity, 1.0);
+    assert_eq!(stairs.fill.opacity, 1.0);
     assert_eq!(StepAt::default(), StepAt::Post);
 }
 
@@ -293,15 +293,23 @@ fn default_cells_are_a_seamless_grid_on_unit_edges_without_outlines() {
     assert_eq!(
         cells.edge,
         LineStyle {
-            colour: ColourSpec::None,
+            visible: false,
+            colour: ColourSpec::Auto,
             width_pt: 0.5,
             dash: DashStyle::Solid,
+            opacity: 1.0,
+        }
+    );
+    assert_eq!(
+        cells.face,
+        FillStyle {
+            visible: true,
+            colour: ColourSpec::Colourmapped,
+            opacity: 1.0,
         }
     );
     assert_eq!(cells.colour_scale, None);
     assert_eq!(cells.alpha, None);
-    assert_eq!(cells.face_opacity, 1.0);
-    assert_eq!(cells.edge_opacity, 1.0);
     assert_eq!(CellEdges::default(), CellEdges::Unit);
 }
 
@@ -329,8 +337,9 @@ fn written_artists(artists: Vec<Artist>) -> (Vec<JsonValue>, Figure) {
 // Why: web clients and other tools write `.fig.json` by hand from the documented form, so
 // the form of a default bar series is a contract: the tag `bar`, the base, the width and the
 // offset each as a tagged value with its number, the margin written as every plain property
-// is, the colour data and colour scale as null as a series writes them; the opacities, which
-// are 1 in almost every chart, and the binning record, which a plain bar chart has not, are
+// is, the colour data and colour scale as null as a series writes them; the visibility and
+// the opacity of the face and of the edge, which are true and 1 in almost every chart, and
+// the binning record, which a plain bar chart has not, are
 // left out. The removed slot, gap and group must not be written, or a hand-written file
 // copied from the output would carry properties the reader no longer has.
 #[test]
@@ -354,7 +363,7 @@ fn a_default_bar_series_is_written_in_the_documented_json_form() {
             "base": { "type": "constant", "constant": 0.0 },
             "width": { "type": "pitch", "pitch": 0.55 },
             "offset": { "type": "widths", "widths": 0.0 },
-            "face": { "type": "auto" },
+            "face": { "colour": { "type": "auto" } },
             "colour": null,
             "colour_scale": null,
             "edge": { "colour": { "type": "rgba", "colour": "#000000" }, "width_pt": 0.5, "dash": "solid" },
@@ -381,15 +390,18 @@ fn the_variants_of_a_bar_series_are_written_in_the_documented_json_form() {
             base: PerBar::Data(NodeId(12)),
             width: BarWidth::Constant(0.5),
             offset: BarOffset::Absolute(-0.25),
-            face: ColourSpec::Colourmapped,
+            face: FillStyle {
+                colour: ColourSpec::Colourmapped,
+                opacity: 0.0,
+                ..Bar::default().face
+            },
             colour: Some(NodeId(14)),
             colour_scale: Some(NodeId(20)),
             edge: LineStyle {
                 colour: ColourSpec::Colourmapped,
+                opacity: 0.0,
                 ..Bar::default().edge
             },
-            face_opacity: 0.0,
-            edge_opacity: 0.0,
             margin: 0.0,
             ..Bar::default()
         }),
@@ -413,12 +425,14 @@ fn the_variants_of_a_bar_series_are_written_in_the_documented_json_form() {
         first["offset"],
         json!({ "type": "absolute", "absolute": -0.25 })
     );
-    assert_eq!(first["face"], json!({ "type": "colourmapped" }));
+    assert_eq!(
+        first["face"],
+        json!({ "colour": { "type": "colourmapped" }, "opacity": 0.0 })
+    );
     assert_eq!(first["colour"], json!(14));
     assert_eq!(first["colour_scale"], json!(20));
     assert_eq!(first["edge"]["colour"], json!({ "type": "colourmapped" }));
-    assert_eq!(first["face_opacity"], json!(0.0));
-    assert_eq!(first["edge_opacity"], json!(0.0));
+    assert_eq!(first["edge"]["opacity"], json!(0.0));
     assert_eq!(first["margin"], json!(0.0));
     for gone in ["colours", "slot", "gap", "group"] {
         assert_eq!(first.get(gone), None, "{gone} is written: {first}");
@@ -428,9 +442,9 @@ fn the_variants_of_a_bar_series_are_written_in_the_documented_json_form() {
         artists[1]["offset"],
         json!({ "type": "widths", "widths": -1.5 })
     );
-    for opacity in ["face_opacity", "edge_opacity"] {
+    for part in ["face", "edge"] {
         assert_eq!(
-            artists[1].get(opacity),
+            artists[1][part].get("opacity"),
             None,
             "an opacity of 1 is written: {}",
             artists[1]
@@ -582,8 +596,9 @@ fn every_bin_rule_and_normalisation_is_written_by_its_documented_name() {
 // Why: the two forms of stairs data are written by hand from the documented form, so each
 // must be tagged by its name with its arrays named as in the IR; and the base of open
 // stairs, which is absent in a plain step plot, must be left out rather than written as
-// null, while a base of 0, which closes the outline at the axis, must be written. The line
-// and fill opacities are left out at 1 and written otherwise, as a contour's are.
+// null, while a base of 0, which closes the outline at the axis, must be written. The
+// opacities of the line and of the fill are left out at 1 and written otherwise, and the
+// visibility of each is left out when it is drawn and written when it is hidden.
 #[test]
 fn stairs_are_written_in_the_documented_json_form() {
     let (artists, _) = written_artists(vec![
@@ -604,9 +619,15 @@ fn stairs_are_written_in_the_documented_json_form() {
                 step: StepAt::Mid,
             },
             base: Some(0.0),
-            fill: ColourSpec::Auto,
-            line_opacity: 0.25,
-            fill_opacity: 0.5,
+            fill: FillStyle {
+                visible: true,
+                colour: ColourSpec::Auto,
+                opacity: 0.5,
+            },
+            line: LineStyle {
+                opacity: 0.25,
+                ..Stairs::default().line
+            },
             ..Stairs::default()
         }),
     ]);
@@ -620,7 +641,7 @@ fn stairs_are_written_in_the_documented_json_form() {
             "orientation": "vertical",
             "data": { "type": "edges", "edges": 10, "values": 11 },
             "line": { "colour": { "type": "auto" }, "width_pt": 0.75, "dash": "solid" },
-            "fill": { "type": "none" }
+            "fill": { "visible": false, "colour": { "type": "auto" } }
         })
     );
     let filled = &artists[1];
@@ -629,16 +650,18 @@ fn stairs_are_written_in_the_documented_json_form() {
         json!({ "type": "samples", "positions": 12, "values": 11, "step": "mid" })
     );
     assert_eq!(filled["base"], json!(0.0));
-    assert_eq!(filled["fill"], json!({ "type": "auto" }));
-    assert_eq!(filled["line_opacity"], json!(0.25));
-    assert_eq!(filled["fill_opacity"], json!(0.5));
+    assert_eq!(
+        filled["fill"],
+        json!({ "colour": { "type": "auto" }, "opacity": 0.5 })
+    );
+    assert_eq!(filled["line"]["opacity"], json!(0.25));
 }
 
 // Why: cells are written by hand from the documented form, so unit edges must be a tag
 // without a value and explicit edges a tagged reference, the gap an object of its two
-// fractions, and the alpha and the face and edge opacities, which are absent or 1 in almost
-// every heatmap, left out as they are for a surface; an opacity other than 1 is written,
-// each under its own name.
+// fractions, and the alpha and the face, which are absent and the default in almost every
+// heatmap, left out; the outline, which is hidden by default, says so; and an opacity other
+// than 1 is written in the part it fades.
 #[test]
 fn cells_are_written_in_the_documented_json_form() {
     let (artists, _) = written_artists(vec![Artist::Cells(Cells {
@@ -661,27 +684,37 @@ fn cells_are_written_in_the_documented_json_form() {
             "columns": { "type": "unit" },
             "rows": { "type": "edges", "edges": 11 },
             "gap": { "x": 0.25, "y": 0.0 },
-            "edge": { "colour": { "type": "none" }, "width_pt": 0.5, "dash": "solid" },
+            "edge": { "visible": false, "colour": { "type": "auto" }, "width_pt": 0.5, "dash": "solid" },
             "colour_scale": 20
         })
     );
     let (artists, _) = written_artists(vec![Artist::Cells(Cells {
         id: NodeId(3),
         values: NodeId(10),
-        face_opacity: 0.5,
-        edge_opacity: 0.0,
+        face: FillStyle {
+            opacity: 0.5,
+            ..Cells::default().face
+        },
+        edge: LineStyle {
+            opacity: 0.0,
+            ..Cells::default().edge
+        },
         ..Cells::default()
     })]);
-    assert_eq!(artists[0]["face_opacity"], json!(0.5));
-    assert_eq!(artists[0]["edge_opacity"], json!(0.0));
+    assert_eq!(
+        artists[0]["face"],
+        json!({ "colour": { "type": "colourmapped" }, "opacity": 0.5 })
+    );
+    assert_eq!(artists[0]["edge"]["opacity"], json!(0.0));
     assert_eq!(artists[0].get("opacity"), None, "{}", artists[0]);
 }
 
 // Why: a hand-written or web-written file leaves out what it does not set; bars without
-// colour data, a colour scale, opacities or a binning record, stairs without a base,
-// opacities or a binning record, and cells without alpha, opacities or a binning record must
-// load with the defaults of those properties (nothing mapped, an open outline, no alpha,
-// opaque faces, edges, lines and fills, nothing binned) rather than be refused as incomplete.
+// colour data, a colour scale or a binning record, stairs without a base or a binning record,
+// cells without a face, alpha or a binning record, and lines and fills without a visibility or
+// an opacity must load with the defaults of those properties (nothing mapped, an open outline,
+// colourmapped faces, no alpha, parts that are drawn and opaque, nothing binned) rather than be
+// refused as incomplete.
 #[test]
 fn bars_stairs_and_cells_that_leave_out_their_defaulted_properties_load() {
     let mut fig = Figure::new();
@@ -697,7 +730,7 @@ fn bars_stairs_and_cells_that_leave_out_their_defaulted_properties_load() {
             "base": { "type": "constant", "constant": 0.0 },
             "width": { "type": "pitch", "pitch": 0.55 },
             "offset": { "type": "widths", "widths": 0.0 },
-            "face": { "type": "auto" },
+            "face": { "colour": { "type": "auto" } },
             "edge": { "colour": { "type": "rgba", "colour": "#000000" }, "width_pt": 0.5, "dash": "solid" },
             "margin": 0.05
         },
@@ -706,13 +739,13 @@ fn bars_stairs_and_cells_that_leave_out_their_defaulted_properties_load() {
             "orientation": "vertical",
             "data": { "type": "edges", "edges": 12, "values": 11 },
             "line": { "colour": { "type": "auto" }, "width_pt": 0.75, "dash": "solid" },
-            "fill": { "type": "none" }
+            "fill": { "visible": false, "colour": { "type": "auto" } }
         },
         {
             "type": "cells", "id": 5, "label": null, "visible": true, "values": 13,
             "columns": { "type": "unit" }, "rows": { "type": "unit" },
             "gap": { "x": 0.0, "y": 0.0 },
-            "edge": { "colour": { "type": "none" }, "width_pt": 0.5, "dash": "solid" },
+            "edge": { "visible": false, "colour": { "type": "auto" }, "width_pt": 0.5, "dash": "solid" },
             "colour_scale": null
         }
     ]);
@@ -808,25 +841,20 @@ fn absent_fields_of_bars_stairs_and_cells_decode_to_the_defaults_of_each_artist(
                 bar.margin = None;
                 bar.face = None;
                 bar.edge = None;
-                bar.face_opacity = None;
-                bar.edge_opacity = None;
             }
             wire::ArtistKind::Stairs(stairs) => {
                 stairs.visible = None;
                 stairs.orientation = 0;
                 stairs.line = None;
                 stairs.fill = None;
-                stairs.line_opacity = None;
-                stairs.fill_opacity = None;
             }
             wire::ArtistKind::Cells(cells) => {
                 cells.visible = None;
                 cells.columns = None;
                 cells.rows = None;
                 cells.gap = None;
+                cells.face = None;
                 cells.edge = None;
-                cells.face_opacity = None;
-                cells.edge_opacity = None;
             }
             other => panic!("unexpected artist {other:?}"),
         }
@@ -906,12 +934,18 @@ fn zero_bases_offsets_margins_and_every_variant_survive_a_protobuf_round_trip() 
                 base: PerBar::Data(NodeId(0)),
                 width: BarWidth::Data(NodeId(0)),
                 offset: BarOffset::Absolute(0.0),
-                face: ColourSpec::Colourmapped,
+                face: FillStyle {
+                    colour: ColourSpec::Colourmapped,
+                    opacity: 0.0,
+                    ..Bar::default().face
+                },
                 colour: Some(NodeId(0)),
                 colour_scale: Some(NodeId(0)),
-                face_opacity: 0.0,
-                edge_opacity: 0.0,
                 margin: 0.0,
+                edge: LineStyle {
+                    opacity: 0.0,
+                    ..Bar::default().edge
+                },
                 ..Bar::default()
             }),
             Artist::Bar(Bar {
@@ -940,9 +974,15 @@ fn zero_bases_offsets_margins_and_every_variant_survive_a_protobuf_round_trip() 
                     step: StepAt::Pre,
                 },
                 base: Some(0.0),
-                fill: ColourSpec::Auto,
-                line_opacity: 0.0,
-                fill_opacity: 0.0,
+                fill: FillStyle {
+                    visible: true,
+                    colour: ColourSpec::Auto,
+                    opacity: 0.0,
+                },
+                line: LineStyle {
+                    opacity: 0.0,
+                    ..Stairs::default().line
+                },
                 ..Stairs::default()
             }),
             Artist::Cells(Cells {
@@ -953,8 +993,14 @@ fn zero_bases_offsets_margins_and_every_variant_survive_a_protobuf_round_trip() 
                 gap: CellGap { x: 0.0, y: 0.5 },
                 colour_scale: Some(NodeId(0)),
                 alpha: Some(NodeId(0)),
-                face_opacity: 0.0,
-                edge_opacity: 0.0,
+                face: FillStyle {
+                    opacity: 0.0,
+                    ..Cells::default().face
+                },
+                edge: LineStyle {
+                    opacity: 0.0,
+                    ..Cells::default().edge
+                },
                 ..Cells::default()
             }),
         ],
@@ -1112,7 +1158,7 @@ fn cells_and_bars_with_colour_data_map_through_a_colour_scale_and_stairs_never_d
     for face in [ColourSpec::Colourmapped, ColourSpec::Auto] {
         let mut fx = fixture(false, bars(&[2.0, 5.0, 3.0]));
         let data = give_colour_data(&mut fx.fig, &[0.0, 1.0, 2.0]);
-        bar_mut(&mut fx.fig).face = face;
+        bar_mut(&mut fx.fig).face.colour = face;
         let artist = &fx.fig.axes[0].artists[0];
         assert_eq!(artist.colour_scale(), Some(SCALE), "{face:?}");
         assert_eq!(
@@ -1130,7 +1176,7 @@ fn cells_and_bars_with_colour_data_map_through_a_colour_scale_and_stairs_never_d
     // face is colourmapped, because it has no number to map.
     let mut fx = fixture(false, bars(&[1.0, 2.0]));
     let bar = bar_mut(&mut fx.fig);
-    bar.face = ColourSpec::Colourmapped;
+    bar.face.colour = ColourSpec::Colourmapped;
     bar.colour_scale = Some(SCALE);
     let artist = &fx.fig.axes[0].artists[0];
     assert_eq!(artist.colour_scale(), Some(SCALE));
@@ -1294,7 +1340,7 @@ fn the_ordinary_forms_of_a_bar_chart_raise_no_issue() {
             &[2.0, 5.0, 3.0],
             Box::new(|fig| {
                 give_colour_data(fig, &[0.5, 1.0, 0.0]);
-                bar_mut(fig).face = ColourSpec::Colourmapped;
+                bar_mut(fig).face.colour = ColourSpec::Colourmapped;
             }),
         ),
         (
@@ -1303,7 +1349,7 @@ fn the_ordinary_forms_of_a_bar_chart_raise_no_issue() {
             Box::new(|fig| {
                 give_colour_data(fig, &[0.5, 1.0, 0.0]);
                 let bar = bar_mut(fig);
-                bar.face = ColourSpec::None;
+                bar.face.visible = false;
                 bar.edge.colour = ColourSpec::Colourmapped;
             }),
         ),
@@ -1312,7 +1358,7 @@ fn the_ordinary_forms_of_a_bar_chart_raise_no_issue() {
             &[2.0, 5.0, 3.0],
             Box::new(|fig| {
                 let bar = bar_mut(fig);
-                bar.face = ColourSpec::None;
+                bar.face.visible = false;
                 bar.edge.colour = ColourSpec::Auto;
             }),
         ),
@@ -1700,7 +1746,7 @@ fn bar_arrays_that_do_not_hold_one_entry_per_bar_are_shape_mismatches() {
         }),
         ("colour data of one value", |fig| {
             give_colour_data(fig, &[1.0]);
-            bar_mut(fig).face = ColourSpec::Colourmapped;
+            bar_mut(fig).face.colour = ColourSpec::Colourmapped;
         }),
         ("colour data of one value per gap between bars", |fig| {
             give_colour_data(fig, &[1.0, 2.0]);
@@ -1711,7 +1757,7 @@ fn bar_arrays_that_do_not_hold_one_entry_per_bar_are_shape_mismatches() {
             let bar = bar_mut(fig);
             bar.colour = Some(data);
             bar.colour_scale = Some(SCALE);
-            bar.face = ColourSpec::Colourmapped;
+            bar.face.colour = ColourSpec::Colourmapped;
         }),
         ("positions as a matrix", |fig| {
             let positions = bar_mut(fig).positions;
@@ -1759,7 +1805,7 @@ fn bar_arrays_of_bytes_are_element_type_mismatches() {
             let bar = bar_mut(fig);
             bar.colour = Some(bytes);
             bar.colour_scale = Some(SCALE);
-            bar.face = ColourSpec::Colourmapped;
+            bar.face.colour = ColourSpec::Colourmapped;
         }),
     ];
     for (name, change) in cases {
@@ -1796,7 +1842,8 @@ fn a_colourmapped_colour_on_stairs_is_an_error() {
         ("stairs fill", |fig| {
             let stairs = stairs_mut(fig);
             stairs.base = Some(0.0);
-            stairs.fill = ColourSpec::Colourmapped;
+            stairs.fill.visible = true;
+            stairs.fill.colour = ColourSpec::Colourmapped;
         }),
     ];
     for (name, change) in stairs_cases {
@@ -1861,7 +1908,7 @@ fn bars_coloured_by_data_accept_every_kind_of_colour_scale() {
             if on_edge {
                 bar.edge.colour = ColourSpec::Colourmapped;
             } else {
-                bar.face = ColourSpec::Colourmapped;
+                bar.face.colour = ColourSpec::Colourmapped;
             }
             assert_no_issues(
                 &fx.fig.validate(),
@@ -1889,13 +1936,18 @@ fn a_bar_colour_value_that_a_strict_scale_cannot_place_is_out_of_range() {
         }),
     );
     give_colour_data(&mut fx.fig, &[0.0, 1.0, 2.0]);
-    bar_mut(&mut fx.fig).face = ColourSpec::Colourmapped;
+    bar_mut(&mut fx.fig).face.colour = ColourSpec::Colourmapped;
     assert_only_error(
         &fx.fig.validate(),
         IssueKind::ValueOutOfRange,
         fx.artist,
         "the code 2 names no entry of two",
     );
+}
+
+/// Returns the colour of a part that is drawn, where the absent colour of a marker stands for a hidden part.
+fn shown(colour: ColourSpec) -> Option<ColourSpec> {
+    (colour != ColourSpec::None).then_some(colour)
 }
 
 /// Builds a figure of one 2D axes holding, over three points, either a bar series or a
@@ -1919,11 +1971,8 @@ fn coloured(
                 id,
                 positions: points,
                 values: points,
-                face,
-                edge: LineStyle {
-                    colour: edge,
-                    ..Bar::default().edge
-                },
+                face: common::fill_in(shown(face), Bar::default().face),
+                edge: common::line_in(shown(edge), Bar::default().edge),
                 colour,
                 colour_scale,
                 ..Bar::default()
@@ -1934,7 +1983,7 @@ fn coloured(
                 x: points,
                 y: points,
                 line: LineStyle {
-                    dash: DashStyle::None,
+                    visible: false,
                     ..LineStyle::default()
                 },
                 marker: MarkerStyle {
@@ -2298,8 +2347,9 @@ fn the_ordinary_forms_of_stairs_raise_no_issue() {
             Box::new(|fig| {
                 let stairs = stairs_mut(fig);
                 stairs.base = Some(0.0);
-                stairs.fill = ColourSpec::Auto;
-                stairs.fill_opacity = 0.5;
+                stairs.fill.visible = true;
+                stairs.fill.colour = ColourSpec::Auto;
+                stairs.fill.opacity = 0.5;
             }),
         ),
         (
@@ -2429,7 +2479,7 @@ fn stairs_samples_that_are_not_finite_and_strictly_monotonic_are_an_error() {
 
 // Why: a fill is the area between the outline and its base, so open stairs, which have no
 // base, have nothing to fill to; guessing 0 would draw an area the user did not ask for,
-// so any fill other than none on stairs without a base is refused.
+// so any visible fill on stairs without a base is refused.
 #[test]
 fn a_fill_on_stairs_without_a_base_is_an_error() {
     for fill in [
@@ -2439,7 +2489,10 @@ fn a_fill_on_stairs_without_a_base_is_an_error() {
         },
     ] {
         let mut fx = fixture(false, stairs_on_edges(&[1.0, 3.0, 2.0]));
-        stairs_mut(&mut fx.fig).fill = fill;
+        stairs_mut(&mut fx.fig).fill = FillStyle {
+            colour: fill,
+            ..FillStyle::default()
+        };
         assert_only_error(
             &fx.fig.validate(),
             IssueKind::FillWithoutBase,
@@ -2570,7 +2623,9 @@ fn the_ordinary_forms_of_cells_raise_no_issue() {
             "outlined cells",
             (2, 3),
             Box::new(|fig| {
-                cells_mut(fig).edge.colour = ColourSpec::Rgba {
+                let edge = &mut cells_mut(fig).edge;
+                edge.visible = true;
+                edge.colour = ColourSpec::Rgba {
                     colour: Colour::WHITE,
                 };
             }),
@@ -2580,7 +2635,11 @@ fn the_ordinary_forms_of_cells_raise_no_issue() {
         (
             "outlines in the colour of each cell",
             (2, 3),
-            Box::new(|fig| cells_mut(fig).edge.colour = ColourSpec::Colourmapped),
+            Box::new(|fig| {
+                let edge = &mut cells_mut(fig).edge;
+                edge.visible = true;
+                edge.colour = ColourSpec::Colourmapped;
+            }),
         ),
     ];
     for (name, (ny, nx), change) in cases {
@@ -2884,36 +2943,38 @@ fn an_opacity_outside_zero_to_one_is_an_error_on_bars_stairs_and_cells() {
     let opacities: [(&str, usize, SetOpacity); 6] = [
         ("bar face", 0, |artist, value| {
             if let Artist::Bar(bar) = artist {
-                bar.face_opacity = value;
+                bar.face.opacity = value;
             }
         }),
         ("bar edge", 0, |artist, value| {
             if let Artist::Bar(bar) = artist {
                 bar.edge.colour = ColourSpec::Auto;
-                bar.edge_opacity = value;
+                bar.edge.opacity = value;
             }
         }),
         ("stairs line", 1, |artist, value| {
             if let Artist::Stairs(stairs) = artist {
-                stairs.line_opacity = value;
+                stairs.line.opacity = value;
             }
         }),
         ("stairs fill", 1, |artist, value| {
             if let Artist::Stairs(stairs) = artist {
                 stairs.base = Some(0.0);
-                stairs.fill = ColourSpec::Auto;
-                stairs.fill_opacity = value;
+                stairs.fill.visible = true;
+                stairs.fill.colour = ColourSpec::Auto;
+                stairs.fill.opacity = value;
             }
         }),
         ("cell faces", 2, |artist, value| {
             if let Artist::Cells(cells) = artist {
-                cells.face_opacity = value;
+                cells.face.opacity = value;
             }
         }),
         ("cell edges", 2, |artist, value| {
             if let Artist::Cells(cells) = artist {
+                cells.edge.visible = true;
                 cells.edge.colour = ColourSpec::Colourmapped;
-                cells.edge_opacity = value;
+                cells.edge.opacity = value;
             }
         }),
     ];
@@ -3027,7 +3088,7 @@ fn an_empty_artist_with_an_error_is_reported_for_the_error_alone() {
     );
 
     let mut fx = fixture(false, stairs_on_edges(&[]));
-    stairs_mut(&mut fx.fig).fill = ColourSpec::Auto;
+    stairs_mut(&mut fx.fig).fill.visible = true;
     assert_only_error(
         &fx.fig.validate(),
         IssueKind::FillWithoutBase,

@@ -12,7 +12,7 @@ use std::borrow::Cow;
 use std::collections::HashSet;
 
 use ironlab_ir::{
-    Artist, Cells, Colour, ColourScaleKind, ColourSpec, DashStyle, Interpreter, Legend,
+    Artist, Cells, Colour, ColourScaleKind, ColourSpec, DashStyle, FillStyle, Interpreter, Legend,
     LegendEntries, LegendEntryColumns, LegendEntryLayout, LegendEntryOrder, LegendItem,
     LegendItemContent, LegendLocation, LegendSample, LineStyle, MarkerStyle, NodeId, Panel,
     PanelLegend, PanelLocation, ScalarImage, Series, Text, TitleAlign,
@@ -31,6 +31,7 @@ use super::image;
 use super::layout::Along;
 use super::panel;
 use super::paths::{self, PathBuilder};
+use super::rects::faded;
 use super::style::{self, ColourScales, INK, Paint, ResolvedScale};
 use super::text::{TextBlock, measure, measure_str};
 use super::{Ctx, SceneWarning, SceneWarningKind};
@@ -1419,58 +1420,26 @@ fn sample(
         }
         // The opacities of a contour carry into its sample, as those of a surface do. Bands and colour-mapped
         // isolines sweep the contour's scale; without a usable scale they are drawn in the middle of viridis, as the
-        // contour itself is.
+        // contour itself is. Bands are outlined only by isolines of a fixed colour, because colour-mapped isolines
+        // have no one colour.
         Artist::Contour(c) => {
-            let fade = |colour: Rgba, opacity: f64| {
-                Some(colour.with_alpha_factor(style::unit_opacity(opacity) as f32))
-            };
-            let explicit = match c.line.colour {
-                ColourSpec::Rgba { colour } => fade(style::ir_colour(colour), c.line_opacity),
-                _ => None,
-            };
-            if c.fill {
-                match scale {
-                    Some(scale) => SampleLook::Sweep {
-                        sweep: Sweep::of(scale, c.fill_opacity),
-                        edge: explicit,
-                    },
-                    None => SampleLook::Patch {
-                        fill: fade(style::viridis_middle(), c.fill_opacity),
-                        edge: explicit,
-                    },
-                }
-            } else {
-                match (c.line.colour, scale) {
-                    (ColourSpec::None, _) => SampleLook::Line {
-                        stroke: None,
-                        sweep: None,
-                        marker: None,
-                        area: None,
-                    },
-                    (ColourSpec::Rgba { .. }, _) => SampleLook::Line {
-                        stroke: sample_stroke(&c.line, explicit),
-                        sweep: None,
-                        marker: None,
-                        area: None,
-                    },
-                    (ColourSpec::Auto | ColourSpec::Colourmapped, Some(scale)) => {
-                        SampleLook::Line {
-                            stroke: sample_stroke(&c.line, Some(NO_COLOUR)),
-                            sweep: Some(Sweep::of(scale, c.line_opacity)),
-                            marker: None,
-                            area: None,
-                        }
-                    }
-                    (ColourSpec::Auto | ColourSpec::Colourmapped, None) => SampleLook::Line {
-                        stroke: sample_stroke(
-                            &c.line,
-                            fade(style::viridis_middle(), c.line_opacity),
-                        ),
-                        sweep: None,
-                        marker: None,
-                        area: None,
-                    },
-                }
+            let line = style::resolve(c.line.shown_colour(), Paint::Colourmapped);
+            if style::resolve(c.fill.shown_colour(), Paint::Colourmapped) == Paint::Fixed(None) {
+                return match (line, scale) {
+                    (Paint::Colourmapped, Some(scale)) => swept_line(&c.line, scale),
+                    _ => plain_line(&c.line, line.single(style::viridis_middle())),
+                };
+            }
+            let edge = edge_outline(&c.line);
+            match scale {
+                Some(scale) => SampleLook::Sweep {
+                    sweep: Sweep::of(scale, c.fill.opacity),
+                    edge,
+                },
+                None => SampleLook::Patch {
+                    fill: faded(Some(style::viridis_middle()), c.fill.opacity),
+                    edge,
+                },
             }
         }
         // The opacities, but not the alpha arrays, which vary over the surface, carry into the sample, so that a
@@ -1479,39 +1448,24 @@ fn sample(
         // thin black edges is keyed as a category of the same colour is; and colour-mapped edges around no faces
         // sweep the scale as a line.
         Artist::Surface(s) => {
-            let fade = |colour: Option<Rgba>, opacity: f64| {
-                colour.map(|c| c.with_alpha_factor(style::unit_opacity(opacity) as f32))
-            };
-            let face = style::resolve(s.face, Paint::Colourmapped);
-            let edge = style::resolve(s.edge, Paint::Colourmapped);
-            let fixed_edge = match edge {
-                Paint::Fixed(c) => fade(c, s.edge_opacity),
-                Paint::Colourmapped => None,
-            };
-            match (face, edge, scale) {
-                (Paint::Colourmapped, _, Some(scale)) => SampleLook::Sweep {
-                    sweep: Sweep::of(scale, s.face_opacity),
-                    edge: fixed_edge,
+            match (
+                style::resolve(s.face.shown_colour(), Paint::Colourmapped),
+                scale,
+            ) {
+                (Paint::Fixed(None), _) => {
+                    let edge = LineStyle {
+                        dash: DashStyle::Solid,
+                        ..s.edge
+                    };
+                    edges_sample(&edge, scale)
+                }
+                (Paint::Colourmapped, Some(scale)) => SampleLook::Sweep {
+                    sweep: Sweep::of(scale, s.face.opacity),
+                    edge: edge_outline(&s.edge),
                 },
-                (Paint::Colourmapped, _, None) => SampleLook::Swatch {
-                    fill: fade(Some(style::viridis_middle()), s.face_opacity),
-                    outline: fixed_edge,
-                },
-                (Paint::Fixed(None), Paint::Colourmapped, Some(scale)) => SampleLook::Line {
-                    stroke: sample_stroke(
-                        &LineStyle {
-                            width_pt: s.edge_width_pt,
-                            ..LineStyle::default()
-                        },
-                        Some(NO_COLOUR),
-                    ),
-                    sweep: Some(Sweep::of(scale, s.edge_opacity)),
-                    marker: None,
-                    area: None,
-                },
-                (Paint::Fixed(fill), _, _) => SampleLook::Swatch {
-                    fill: fade(fill, s.face_opacity),
-                    outline: fixed_edge,
+                (face, _) => SampleLook::Swatch {
+                    fill: faded(face.single(style::viridis_middle()), s.face.opacity),
+                    outline: edge_outline(&s.edge),
                 },
             }
         }
@@ -1526,11 +1480,17 @@ fn sample(
             },
             edge: None,
         },
+        // Cells whose faces are not drawn are keyed by their edges, as a surface is.
+        Artist::Cells(c)
+            if style::resolve(c.face.shown_colour(), Paint::Colourmapped) == Paint::Fixed(None) =>
+        {
+            edges_sample(&c.edge, scale)
+        }
         // A sweep of the scale, which takes the opacity of an image or of the faces of cells but not their alpha,
         // which varies over the image or the cells; cells are keyed exactly as a scalar image is.
         Artist::ScalarImage(ScalarImage { opacity, .. })
         | Artist::Cells(Cells {
-            face_opacity: opacity,
+            face: FillStyle { opacity, .. },
             ..
         }) => match scale {
             Some(scale) => SampleLook::Sweep {
@@ -1546,54 +1506,87 @@ fn sample(
         // scale they are coloured through, as the faces of a surface do. A colour that colour data varies has no one
         // colour, so a colourmapped outline with colour data outlines nothing.
         Artist::Bar(b) => {
-            let fade = |colour: Option<Rgba>, opacity: f64| {
-                colour.map(|c| c.with_alpha_factor(style::unit_opacity(opacity) as f32))
-            };
             let mapped = b.colour.is_some();
-            let single = |spec: ColourSpec| match spec {
-                ColourSpec::Colourmapped if mapped => None,
-                other => match style::resolve(other, Paint::Fixed(colour)) {
-                    Paint::Fixed(c) => c,
-                    Paint::Colourmapped => colour,
-                },
+            let [face, edge] = [b.face.shown_colour(), b.edge.shown_colour()]
+                .map(|shown| style::resolve(shown, Paint::Fixed(colour)));
+            let single = |paint: Paint| match paint {
+                Paint::Fixed(c) => c,
+                Paint::Colourmapped if mapped => None,
+                Paint::Colourmapped => colour,
             };
-            let edge = fade(single(b.edge.colour), b.edge_opacity)
-                .filter(|_| b.edge.dash != DashStyle::None);
-            match (b.face, scale) {
-                (ColourSpec::Colourmapped, Some(scale)) if mapped => SampleLook::Sweep {
-                    sweep: Sweep::of(scale, b.face_opacity),
-                    edge,
+            let outline = faded(single(edge), b.edge.opacity);
+            match (face, scale) {
+                (Paint::Colourmapped, Some(scale)) if mapped => SampleLook::Sweep {
+                    sweep: Sweep::of(scale, b.face.opacity),
+                    edge: outline,
                 },
                 _ => SampleLook::Swatch {
-                    fill: fade(single(b.face), b.face_opacity),
-                    outline: edge,
+                    fill: faded(single(face), b.face.opacity),
+                    outline,
                 },
             }
         }
         // Open stairs are a line; filled stairs are an area outlined by their line, as a filled histogram is.
         Artist::Stairs(s) => {
-            let fade = |colour: Option<Rgba>, opacity: f64| {
-                colour.map(|c| c.with_alpha_factor(style::unit_opacity(opacity) as f32))
-            };
-            let resolved = |spec: ColourSpec| match style::resolve(spec, Paint::Fixed(colour)) {
-                Paint::Fixed(c) => c,
-                Paint::Colourmapped => colour,
-            };
-            let line = fade(resolved(s.line.colour), s.line_opacity);
-            let fill = fade(resolved(s.fill), s.fill_opacity).filter(|_| s.base.is_some());
+            let resolved =
+                |shown: Option<ColourSpec>| match style::resolve(shown, Paint::Fixed(colour)) {
+                    Paint::Fixed(c) => c,
+                    Paint::Colourmapped => colour,
+                };
+            let line = resolved(s.line.shown_colour());
+            let fill = resolved(s.fill.shown_colour()).filter(|_| s.base.is_some());
             match fill {
                 Some(fill) => SampleLook::Patch {
-                    fill: Some(fill),
-                    edge: line.filter(|_| s.line.dash != DashStyle::None),
+                    fill: faded(Some(fill), s.fill.opacity),
+                    edge: faded(line, s.line.opacity),
                 },
-                None => SampleLook::Line {
-                    stroke: sample_stroke(&s.line, line),
-                    sweep: None,
-                    marker: None,
-                    area: None,
-                },
+                None => plain_line(&s.line, line),
             }
         }
+    }
+}
+
+/// Returns the sample of a line of one resolved colour, without a marker.
+fn plain_line(line: &LineStyle, colour: Option<Rgba>) -> SampleLook {
+    SampleLook::Line {
+        stroke: sample_stroke(line, colour),
+        sweep: None,
+        marker: None,
+        area: None,
+    }
+}
+
+/// Returns the sample of a colour-mapped line, which sweeps its scale.
+fn swept_line(line: &LineStyle, scale: &ResolvedScale) -> SampleLook {
+    SampleLook::Line {
+        stroke: sample_stroke(line, Some(NO_COLOUR)),
+        sweep: Some(Sweep::of(scale, line.opacity)),
+        marker: None,
+        area: None,
+    }
+}
+
+/// Returns the colour in which the sample of a faced artist is outlined: that of its edges, or of the isolines of a
+/// filled contour, when they are visible and of one fixed colour, faded by their opacity.
+fn edge_outline(edge: &LineStyle) -> Option<Rgba> {
+    match style::resolve(edge.shown_colour(), Paint::Colourmapped) {
+        Paint::Fixed(colour) => faded(colour, edge.opacity),
+        Paint::Colourmapped => None,
+    }
+}
+
+/// Returns the sample of a surface or of cells whose faces are not drawn: colour-mapped edges sweep the scale as a
+/// line, and edges of one colour outline an empty swatch.
+fn edges_sample(edge: &LineStyle, scale: Option<&ResolvedScale>) -> SampleLook {
+    match (
+        style::resolve(edge.shown_colour(), Paint::Colourmapped),
+        scale,
+    ) {
+        (Paint::Colourmapped, Some(scale)) => swept_line(edge, scale),
+        _ => SampleLook::Swatch {
+            fill: None,
+            outline: edge_outline(edge),
+        },
     }
 }
 
@@ -1622,7 +1615,9 @@ fn series_sample(
     );
     let sweep = scale.map(|scale| Sweep::of(scale, 1.0));
     let mapped_line = series.line.colour == ColourSpec::Colourmapped;
-    let line_sweep = sweep.clone().filter(|_| mapped_line);
+    let line_sweep = scale
+        .filter(|_| mapped_line)
+        .map(|scale| Sweep::of(scale, series.line.opacity));
     let follows = per_point && sweep.is_some();
     let fixed = |colour: Option<Rgba>| match colour {
         Some(c) => ColourSpec::Rgba {
@@ -1647,12 +1642,11 @@ fn series_sample(
     // A filled series is an area under its line, so its sample is a band of the fill behind the line, as filled
     // stairs are keyed by a patch of their fill. A colourmapped fill is invalid and drawn as an automatic one.
     let area = series.fill_base().and_then(|_| {
-        let fill = match series.fill {
-            ColourSpec::Rgba { colour } => Some(style::ir_colour(colour)),
-            ColourSpec::None => None,
-            ColourSpec::Auto | ColourSpec::Colourmapped => colour,
+        let fill = match style::resolve(series.fill.shown_colour(), Paint::Fixed(colour)) {
+            Paint::Fixed(c) => c,
+            Paint::Colourmapped => colour,
         };
-        fill.map(|c| c.with_alpha_factor(style::unit_opacity(series.fill_opacity) as f32))
+        faded(fill, series.fill.opacity)
     });
     if series.draws_line() {
         let stroke_colour = if line_sweep.is_some() {
@@ -1869,10 +1863,14 @@ fn draw_sample(
     }
 }
 
-/// Returns the stroke of a legend line sample, with its width limited so the sample stays inside its row.
+/// Returns the stroke of a legend line sample of a resolved colour, faded by the opacity of the line, with its width
+/// limited so the sample stays inside its row, or `None` when the line is hidden or has no colour.
 fn sample_stroke(style: &LineStyle, colour: Option<Rgba>) -> Option<Stroke> {
-    let colour = colour?;
+    let colour = faded(colour.filter(|_| style.visible), style.opacity)?;
     let width = style::width_or(style.width_pt, 0.75).min(3.0);
-    let dash = style::dash_array(style.dash, width)?;
-    Some(paths::stroke(colour, width, dash))
+    Some(paths::stroke(
+        colour,
+        width,
+        style::dash_array(style.dash, width),
+    ))
 }
