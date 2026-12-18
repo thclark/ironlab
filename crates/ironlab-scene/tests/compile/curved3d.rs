@@ -148,8 +148,8 @@ impl Cylinder {
         self.theta.apply(&mut axes.x);
         self.r.apply(&mut axes.y);
         self.z.apply(&mut axes.z);
-        axes.x.tick_labels = TickLabels::Hidden;
-        axes.z.tick_labels = TickLabels::Hidden;
+        axes.x.tick_labels.visible = false;
+        axes.z.tick_labels.visible = false;
     }
 }
 
@@ -217,8 +217,8 @@ impl Sphere {
         self.az.apply(&mut axes.x);
         self.polar.apply(&mut axes.y);
         self.r.apply(&mut axes.z);
-        axes.x.tick_labels = TickLabels::Hidden;
-        axes.y.tick_labels = TickLabels::Hidden;
+        axes.x.tick_labels.visible = false;
+        axes.y.tick_labels.visible = false;
     }
 }
 
@@ -1530,7 +1530,7 @@ fn a_centre_z_axis_of_cylindrical_axes_runs_up_the_centre_from_floor_to_top() {
 #[test]
 fn the_floor_spokes_lie_at_the_angular_ticks_turned_by_the_polar_view() {
     let (scene, ax, lens, mut c) = decorated_cylinder(|axes| {
-        axes.x.grid = true;
+        axes.x.grid.visible = true;
         axes.x.reverse = true;
         if let Projection::Cylindrical { polar, .. } = &mut axes.projection {
             polar.zero_deg = 90.0;
@@ -1560,8 +1560,8 @@ fn the_radial_axis_and_spokes_of_spherical_axes_are_hidden_by_the_artists_in_fro
     let (mut fx, ax) = sphere_axes(&s, View3d::default());
     fx.line(ax, &AZ, &ELEVATION, Some(&RADIUS), |_| {});
     let axes = fx.ax(ax);
-    axes.x.grid = true;
-    axes.y.grid = true;
+    axes.x.grid.visible = true;
+    axes.y.grid.visible = true;
     let scene = compile_clean(fx);
     let lens = Lens::sphere(&scene, ax, View3d::default());
     assert_interior_line(
@@ -1751,7 +1751,7 @@ fn sided_cylinder(view: View3d, side: AxisSide, edit: impl FnOnce(&mut Axes)) ->
         |_| {},
     );
     let axes = fx.ax(ax);
-    axes.z.tick_labels = TickLabels::Auto;
+    axes.z.tick_labels = TickLabels::default();
     axes.z.ticks = Ticks::Values(Z_TICKS.to_vec());
     axes.z.side = side;
     edit(axes);
@@ -2020,15 +2020,15 @@ fn the_fit_leaves_room_inside_the_plot_for_the_tick_labels_round_the_frame() {
     ] {
         let c = Cylinder::new();
         let (mut fx, ax) = cylinder_axes(&c, view);
-        fx.ax(ax).x.tick_labels = TickLabels::Auto;
-        fx.ax(ax).z.tick_labels = TickLabels::Auto;
+        fx.ax(ax).x.tick_labels = TickLabels::default();
+        fx.ax(ax).z.tick_labels = TickLabels::default();
         fx.scatter(ax, &THETA, &R, Some(&Z), |_, _| {});
         let scene = compile_figure(&fx.build());
         every_tick_label_inside_the_plot(&scene, ax, &format!("cylinder at {view:?}"));
 
         let (mut fx, ax) = cylinder_axes(&c, view);
-        fx.ax(ax).x.tick_labels = TickLabels::Auto;
-        fx.ax(ax).z.tick_labels = TickLabels::Auto;
+        fx.ax(ax).x.tick_labels = TickLabels::default();
+        fx.ax(ax).z.tick_labels = TickLabels::default();
         fx.ax(ax).z.side = AxisSide::High;
         fx.scatter(ax, &THETA, &R, Some(&Z), |_, _| {});
         let scene = compile_figure(&fx.build());
@@ -2036,8 +2036,8 @@ fn the_fit_leaves_room_inside_the_plot_for_the_tick_labels_round_the_frame() {
 
         let s = Sphere::new();
         let (mut fx, ax) = sphere_axes(&s, view);
-        fx.ax(ax).x.tick_labels = TickLabels::Auto;
-        fx.ax(ax).y.tick_labels = TickLabels::Auto;
+        fx.ax(ax).x.tick_labels = TickLabels::default();
+        fx.ax(ax).y.tick_labels = TickLabels::default();
         fx.scatter(ax, &AZ, &ELEVATION, Some(&RADIUS), |_, _| {});
         let scene = compile_figure(&fx.build());
         every_tick_label_inside_the_plot(&scene, ax, &format!("sphere at {view:?}"));
@@ -2052,8 +2052,8 @@ fn the_fit_leaves_room_inside_the_plot_for_the_tick_labels_round_the_frame() {
 fn a_far_side_tick_label_is_painted_behind_the_artists_only_inside_the_silhouette() {
     let s = Sphere::new();
     let (mut fx, ax) = sphere_axes(&s, View3d::default());
-    fx.ax(ax).x.tick_labels = TickLabels::Auto;
-    fx.ax(ax).y.tick_labels = TickLabels::Auto;
+    fx.ax(ax).x.tick_labels = TickLabels::default();
+    fx.ax(ax).y.tick_labels = TickLabels::default();
     fx.imagesc(
         ax,
         vec![4, 8],
@@ -2133,10 +2133,10 @@ fn meridian_fixture(s: &Sphere, labels: bool) -> (Scene, NodeId, Lens) {
     axes.y.ticks =
         ironlab_ir::Ticks::Values((0..7).map(|k| s.polar.lo + 30.0 * f64::from(k)).collect());
     if labels {
-        axes.y.tick_labels = TickLabels::Auto;
-        axes.z.tick_labels = TickLabels::Hidden;
+        axes.y.tick_labels = TickLabels::default();
+        axes.z.tick_labels.visible = false;
     }
-    axes.y.grid = true;
+    axes.y.grid.visible = true;
     let scene = compile_clean(fx);
     let lens = Lens::sphere(&scene, ax, View3d::default());
     (scene, ax, lens)

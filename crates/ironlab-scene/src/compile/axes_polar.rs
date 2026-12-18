@@ -307,7 +307,7 @@ fn arc(g: &Geometry, rho: f64) -> Vec<Point> {
 fn draw_grid(input: &AxesInput, g: &Geometry, out: &mut Vec<Item>) {
     let axes = input.axes;
     let mut b = PathBuilder::new();
-    if axes.x.grid {
+    if axes.x.grid.visible {
         for tick in &input.decor.ticks[0].major {
             let phi = g.plane.x.to_figure(*tick);
             if phi.is_finite() && g.interior(phi) {
@@ -321,7 +321,7 @@ fn draw_grid(input: &AxesInput, g: &Geometry, out: &mut Vec<Item>) {
             }
         }
     }
-    if axes.y.grid {
+    if axes.y.grid.visible {
         for tick in &input.decor.ticks[1].major {
             let rho = g.plane.y.to_figure(*tick);
             if !(rho.is_finite() && rho > g.hole + 1e-6 && rho < g.rim - 1e-6) {

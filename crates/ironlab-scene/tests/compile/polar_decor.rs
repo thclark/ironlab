@@ -12,7 +12,7 @@
 use std::f64::consts::{FRAC_PI_2, PI, TAU};
 
 use ironlab_ir::{
-    AngleUnits, Figure, Limits, NodeId, PolarView, Projection, Text, TickLabels, Ticks,
+    AngleUnits, Figure, Limits, NodeId, PolarView, Projection, Text, TickLabelText, Ticks,
 };
 use ironlab_scene::Scene;
 use ironlab_scene::display::{Item, ItemKind, Point, Rect, Sector, Stroke};
@@ -194,7 +194,7 @@ fn cartesian_strokes() -> (Stroke, Stroke) {
     let ax = fx.axes2d(0, 0);
     fx.line(ax, &[0.0, 1.0], &[0.0, 1.0], None, |_| {});
     let axes = fx.ax(ax);
-    axes.x.grid = true;
+    axes.x.grid.visible = true;
     axes.box_ = true;
     let scene = compile_figure(&fx.build());
     let frame = outlines(&scene, ax)
@@ -297,7 +297,7 @@ fn deg(d: f64) -> f64 {
 #[test]
 fn a_full_turn_in_degrees_is_labelled_every_45_degrees_with_a_degree_sign_and_no_360() {
     let (scene, _) = polar_scene(view(AngleUnits::Degrees), |a| {
-        a.y.tick_labels = TickLabels::Hidden;
+        a.y.tick_labels.visible = false;
     });
     let leaves = leaves(&scene);
     let mut labels = degree_labels(&leaves);
@@ -318,7 +318,7 @@ fn a_full_turn_in_degrees_is_labelled_every_45_degrees_with_a_degree_sign_and_no
 #[test]
 fn a_full_turn_in_radians_is_labelled_in_multiples_of_pi() {
     let (scene, _) = polar_scene(view(AngleUnits::Radians), |a| {
-        a.y.tick_labels = TickLabels::Hidden;
+        a.y.tick_labels.visible = false;
     });
     let leaves = leaves(&scene);
     let drawn = texts(&leaves);
@@ -356,8 +356,10 @@ fn per_turn_categories_with_text_labels_sit_at_their_own_spokes() {
     let (scene, ax) = polar_scene(polar, |a| {
         a.x.reverse = true;
         a.x.ticks = Ticks::Values(vec![0.0, 1.0, 2.0, 3.0, 4.0]);
-        a.x.tick_labels = TickLabels::Text(names.iter().map(|n| Text::plain(*n)).collect());
-        a.y.tick_labels = TickLabels::Hidden;
+        a.x.tick_labels.text = TickLabelText::Custom {
+            labels: names.iter().map(|n| Text::plain(*n)).collect(),
+        };
+        a.y.tick_labels.visible = false;
     });
     let g = polar_geometry(&scene, ax);
     let leaves = leaves(&scene);
@@ -377,7 +379,7 @@ fn partial_sectors_and_other_units_get_ordinary_linear_ticks() {
             min: 0.0,
             max: 90.0,
         };
-        a.y.tick_labels = TickLabels::Hidden;
+        a.y.tick_labels.visible = false;
     });
     let values: Vec<f64> = degree_labels(&leaves(&scene))
         .iter()
@@ -387,7 +389,7 @@ fn partial_sectors_and_other_units_get_ordinary_linear_ticks() {
 
     // A whole turn of 24 hours.
     let (scene, _) = polar_scene(view(AngleUnits::PerTurn(24.0)), |a| {
-        a.y.tick_labels = TickLabels::Hidden;
+        a.y.tick_labels.visible = false;
     });
     let drawn = texts(&leaves(&scene));
     let values: Vec<f64> = drawn.iter().filter_map(|t| parse_number(t)).collect();
@@ -410,7 +412,7 @@ fn partial_sectors_and_other_units_get_ordinary_linear_ticks() {
 fn the_label_at_the_upper_limit_of_a_partial_sector_is_kept() {
     let (scene, _) = polar_scene(view(AngleUnits::PerTurn(12.0)), |a| {
         a.x.limits = Limits::Manual { min: 0.0, max: 6.0 };
-        a.y.tick_labels = TickLabels::Hidden;
+        a.y.tick_labels.visible = false;
     });
     let drawn = texts(&leaves(&scene));
     let values: Vec<f64> = drawn.iter().filter_map(|t| parse_number(t)).collect();
@@ -733,8 +735,8 @@ fn gridded(x_grid: bool, y_grid: bool, hole: f64) -> (Scene, NodeId) {
         ..PolarView::default()
     };
     polar_scene(polar, |a| {
-        a.x.grid = x_grid;
-        a.y.grid = y_grid;
+        a.x.grid.visible = x_grid;
+        a.y.grid.visible = y_grid;
         a.x.ticks = Ticks::Values(vec![0.0, 90.0, 180.0, 270.0]);
         a.y.ticks = Ticks::Values(vec![0.25, 0.5, 0.75]);
     })
@@ -803,7 +805,7 @@ fn spokes_follow_the_angular_grid_and_arcs_follow_the_radial_grid() {
 #[test]
 fn a_partial_sector_draws_spokes_only_at_interior_ticks() {
     let (scene, ax) = polar_scene(view(AngleUnits::Degrees), |a| {
-        a.x.grid = true;
+        a.x.grid.visible = true;
         a.x.limits = Limits::Manual {
             min: 0.0,
             max: 90.0,
@@ -838,7 +840,7 @@ fn angular_labels_sit_outside_the_rim_on_the_ray_of_their_tick() {
         };
         let (scene, ax) = polar_scene(polar, |a| {
             a.x.reverse = clockwise;
-            a.y.tick_labels = TickLabels::Hidden;
+            a.y.tick_labels.visible = false;
         });
         let g = polar_geometry(&scene, ax);
         let leaves = leaves(&scene);
@@ -898,7 +900,7 @@ fn assert_radial_labels_along(g: &PolarGeometry, labels: &[(f64, Rect)], phi: f6
 fn radial_labels_lie_along_the_chosen_spoke_or_between_the_first_two_angular_ticks() {
     let ticks = |a: &mut ironlab_ir::Axes| {
         a.y.ticks = Ticks::Values(vec![0.5, 1.0]);
-        a.x.tick_labels = TickLabels::Hidden;
+        a.x.tick_labels.visible = false;
     };
 
     let chosen = PolarView {
@@ -928,7 +930,7 @@ fn radial_labels_follow_a_reversed_radius() {
     let (scene, ax) = polar_scene(PolarView::default(), |a| {
         a.y.reverse = true;
         a.y.ticks = Ticks::Values(vec![0.25, 0.75]);
-        a.x.tick_labels = TickLabels::Hidden;
+        a.x.tick_labels.visible = false;
     });
     let g = polar_geometry(&scene, ax);
     let labels = numeric_runs(&leaves(&scene));

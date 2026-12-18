@@ -9,6 +9,7 @@ use crate::ids::NodeId;
 use crate::layout::Cell;
 use crate::legend::Legend;
 use crate::panel::ColourbarTitlePlacement;
+use crate::style::{is_shown, shown};
 use crate::text::Text;
 
 /// A plotting region placed in one or more cells of the figure's tile layout.
@@ -410,8 +411,25 @@ impl Default for View3d {
 /// One coordinate axis of an axes.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 pub struct Axis {
-    /// The axis label.
-    pub label: Option<Text>,
+    /// Whether the axis is drawn. A hidden axis draws no line, tick marks, tick labels or
+    /// label, whatever their own visibility, and no space is reserved for them; its grid
+    /// lines still follow [`grid`](Axis::grid), and its limits, scale and ticks still
+    /// place the data. In a three-dimensional axes the edges of the box are drawn
+    /// whatever the visibility, and so is the line of the z axis of cylindrical and
+    /// spherical axes, which only its own visibility hides.
+    ///
+    /// The property is omitted from JSON when it is true, and is true when JSON omits it.
+    #[serde(default = "shown", skip_serializing_if = "is_shown")]
+    pub visible: bool,
+    /// The side of the plot on which the axis draws its line, tick marks, tick labels and
+    /// label. Two-dimensional and three-dimensional Cartesian axes honour it on every
+    /// axis, and cylindrical axes on z; polar axes, spherical axes and the angle and
+    /// radius of cylindrical axes ignore it.
+    ///
+    /// The property is omitted from JSON when it is [`AxisSide::Low`], and is Low when
+    /// JSON omits it.
+    #[serde(default, skip_serializing_if = "AxisSide::is_low")]
+    pub side: AxisSide,
     /// The mapping from data values to positions along the axis.
     pub scale: Scale,
     /// The range of data values shown along the axis.
@@ -423,35 +441,143 @@ pub struct Axis {
     pub reverse: bool,
     /// Where the major ticks of the axis are placed.
     pub ticks: Ticks,
-    /// What is written at the major ticks of the axis.
+    /// The line of the axis.
+    pub line: AxisLine,
+    /// The marks drawn at the major ticks of the axis.
+    pub tick_marks: TickMarks,
+    /// The labels written at the major ticks of the axis.
     pub tick_labels: TickLabels,
-    /// Whether grid lines are drawn at the major ticks of this axis.
-    pub grid: bool,
-    /// Whether the axis is drawn. A hidden axis draws no spine (the edges of the plot box
-    /// along it), ticks, tick labels or label, and no space is reserved for them; its grid
-    /// lines still follow [`grid`](Axis::grid), and its limits, scale and ticks still
-    /// place the data. In a three-dimensional axes the edges of the box are drawn
-    /// whatever the visibility.
+    /// The grid lines drawn across the plot at the major ticks of the axis.
+    pub grid: GridLines,
+    /// The axis label.
+    pub label: Option<Text>,
+}
+
+/// The line of an axis: the line that belongs to that axis alone, along which its tick
+/// marks stand.
+///
+/// - In two-dimensional Cartesian axes it is the pair of edges of the plot box that run
+///   along the axis: the bottom and top edges for x, and the left and right edges for y.
+///   [`Axes::box_`] chooses how much of the line is drawn: both edges when it is true,
+///   together with a line through the middle of the plot when the [`side`](Axis::side) of
+///   the axis is the centre, and otherwise the one edge on the side of the axis, or only
+///   the line through the middle. A hidden line draws none of these, whatever the box, so
+///   the box is drawn in full only while the lines of both axes are visible.
+/// - In three-dimensional Cartesian axes it is the line through the centre of the floor
+///   that an axis draws when its side is the centre. The edges of the box are not the line
+///   of any axis: [`Axes::box_`] alone governs them, including the three edges that carry
+///   the tick marks when the box is off.
+/// - In cylindrical axes it is the line up the axis of the cylinder that z draws when its
+///   side is the centre, and in spherical axes the line that z, the radius, draws from the
+///   centre along azimuth 0. The vertical line of the outline of a cylinder on which a z
+///   axis at the low or high side stands is part of the outline.
+/// - Everywhere else no axis line is drawn, and the property has no effect: an axis of
+///   three-dimensional Cartesian axes whose side is not the centre, both axes of polar
+///   axes, the angle and radius of cylindrical axes and the two angles of spherical axes.
+///   The rim and the hole of polar axes, the circles of cylindrical and spherical axes and
+///   the wall of a cylinder are the outline of the plot, which [`Axes::box_`] governs.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
+pub struct AxisLine {
+    /// Whether the line is drawn.
     ///
     /// The property is omitted from JSON when it is true, and is true when JSON omits it.
     #[serde(default = "shown", skip_serializing_if = "is_shown")]
     pub visible: bool,
-    /// The angle of every tick label of the axis, in degrees anticlockwise from
-    /// horizontal, about the end of the label nearest its tick; any finite number. A
-    /// three-dimensional axes ignores it.
+}
+
+impl Default for AxisLine {
+    /// A visible line.
+    fn default() -> Self {
+        Self { visible: true }
+    }
+}
+
+/// The marks drawn at the major ticks of an axis: short lines that stand on the line of the
+/// axis, or on the edge or circle of the outline that carries its tick labels.
+///
+/// Both axes of polar axes and the radius of cylindrical axes draw no tick marks, so the
+/// property has no effect there.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
+pub struct TickMarks {
+    /// Whether the marks are drawn. Hidden marks do not move the tick labels.
+    ///
+    /// The property is omitted from JSON when it is true, and is true when JSON omits it.
+    #[serde(default = "shown", skip_serializing_if = "is_shown")]
+    pub visible: bool,
+}
+
+impl Default for TickMarks {
+    /// Visible marks.
+    fn default() -> Self {
+        Self { visible: true }
+    }
+}
+
+/// The labels written at the major ticks of an axis, or at the ticks of a colourbar that
+/// shows a colour scale.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+pub struct TickLabels {
+    /// Whether the labels are drawn. Hidden labels reserve no space, draw no common
+    /// exponent and keep their text and their angle; the tick marks are drawn all the
+    /// same.
+    ///
+    /// The property is omitted from JSON when it is true, and is true when JSON omits it.
+    #[serde(default = "shown", skip_serializing_if = "is_shown")]
+    pub visible: bool,
+    /// What the labels say.
+    pub text: TickLabelText,
+    /// The angle of every label, in degrees anticlockwise from horizontal, about the end
+    /// of the label nearest its tick; any finite number. A three-dimensional axes ignores
+    /// it, and so does a colourbar, on whose colour scale a non-zero angle is reported as
+    /// a warning.
     ///
     /// The property is omitted from JSON when it is 0, and is 0 when JSON omits it.
     #[serde(default, skip_serializing_if = "is_level")]
-    pub tick_label_angle: f64,
-    /// The side of the plot on which the axis draws its line, tick marks, tick labels and
-    /// label. Two-dimensional and three-dimensional Cartesian axes honour it on every
-    /// axis, and cylindrical axes on z; polar axes, spherical axes and the angle and
-    /// radius of cylindrical axes ignore it.
+    pub angle_deg: f64,
+}
+
+impl Default for TickLabels {
+    /// Visible, level labels that state the value of each tick.
+    fn default() -> Self {
+        Self {
+            visible: true,
+            text: TickLabelText::Auto,
+            angle_deg: 0.0,
+        }
+    }
+}
+
+/// What the tick labels of an axis say.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(tag = "type", rename_all = "snake_case")]
+pub enum TickLabelText {
+    /// Each tick is labelled with its value, formatted for the scale of the axis.
+    #[default]
+    Auto,
+    /// Each tick is labelled with the text at the same position in the list. Valid only
+    /// with [`Ticks::Values`] holding as many values as there are texts.
+    Custom {
+        /// One label for each tick value, in the order of the values.
+        labels: Vec<Text>,
+    },
+}
+
+/// The grid lines drawn across the plot at the major ticks of an axis.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
+pub struct GridLines {
+    /// Whether the grid lines are drawn.
     ///
-    /// The property is omitted from JSON when it is [`AxisSide::Low`], and is Low when
-    /// JSON omits it.
-    #[serde(default, skip_serializing_if = "AxisSide::is_low")]
-    pub side: AxisSide,
+    /// The property is omitted from JSON when it is false, and is false when JSON omits
+    /// it.
+    #[serde(default, skip_serializing_if = "is_hidden")]
+    pub visible: bool,
+}
+
+impl Default for GridLines {
+    /// Hidden grid lines.
+    fn default() -> Self {
+        Self { visible: false }
+    }
 }
 
 /// The side of the plot on which an axis draws its line, tick marks, tick labels and label,
@@ -488,32 +614,33 @@ impl AxisSide {
 }
 
 impl Default for Axis {
-    /// A visible linear axis with automatic limits and ticks, level tick labels and no
-    /// label, running from its lower limit to its upper limit, without grid lines.
+    /// A visible linear axis with automatic limits and ticks, a visible line, visible tick
+    /// marks, visible level tick labels, hidden grid lines and no label, running from its
+    /// lower limit to its upper limit.
     fn default() -> Self {
         Self {
-            label: None,
+            visible: true,
+            side: AxisSide::Low,
             scale: Scale::default(),
             limits: Limits::default(),
             reverse: false,
             ticks: Ticks::default(),
+            line: AxisLine::default(),
+            tick_marks: TickMarks::default(),
             tick_labels: TickLabels::default(),
-            grid: false,
-            visible: true,
-            tick_label_angle: 0.0,
-            side: AxisSide::Low,
+            grid: GridLines::default(),
+            label: None,
         }
     }
 }
 
-/// Returns the visibility of an axis that JSON leaves out.
-fn shown() -> bool {
-    true
-}
-
-/// Returns whether an axis is visible, in which case JSON omits its visibility.
-fn is_shown(visible: &bool) -> bool {
-    *visible
+/// Returns whether grid lines are hidden, in which case JSON omits their visibility.
+#[expect(
+    clippy::trivially_copy_pass_by_ref,
+    reason = "serde passes the field by reference"
+)]
+fn is_hidden(visible: &bool) -> bool {
+    !*visible
 }
 
 /// Returns whether a tick label angle is exactly positive zero, in which case JSON omits
@@ -545,22 +672,6 @@ pub enum Ticks {
     #[serde(with = "flat::values")]
     #[schemars(with = "flat::values::Property<Vec<f64>>")]
     Values(Vec<f64>),
-}
-
-/// What is written at the major ticks of an axis.
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
-#[serde(tag = "type", rename_all = "snake_case")]
-pub enum TickLabels {
-    /// Each tick is labelled with its value, formatted for the scale of the axis.
-    #[default]
-    Auto,
-    /// The ticks are drawn without labels, and no space is reserved for labels.
-    Hidden,
-    /// Each tick is labelled with the text at the same position in the list. Valid only
-    /// with [`Ticks::Values`] holding as many values as there are texts.
-    #[serde(with = "flat::labels")]
-    #[schemars(with = "flat::labels::Property<Vec<Text>>")]
-    Text(Vec<Text>),
 }
 
 /// The mapping from data values to positions along an axis.

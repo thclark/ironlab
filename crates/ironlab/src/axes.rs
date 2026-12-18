@@ -6,7 +6,7 @@ use ironlab_ir::{
     InsideColourbarSide, InsideLegend, IrError, Legend, LegendEntries, LegendEntryColumns,
     LegendEntryOrder, LegendLocation, Limits, LineStyle, MarkerShape, NdArray, NodeId, Orientation,
     Projection, Quiver, ScalarImage, Scale, Series, Stairs, StairsData, StepAt, Surface, Text,
-    TickLabels, Ticks, TitleAlign, View3d,
+    TickLabelText, Ticks, TitleAlign, View3d,
 };
 
 use crate::artists::{
@@ -875,7 +875,7 @@ impl AxesMut<'_> {
         let labels: Vec<Text> = names.into_iter().map(Into::into).collect();
         let axis = &mut self.axes().x;
         axis.ticks = Ticks::Values((0..labels.len()).map(|k| k as f64).collect());
-        axis.tick_labels = TickLabels::Text(labels);
+        show_tick_labels(axis, labels);
         self
     }
 
@@ -886,7 +886,7 @@ impl AxesMut<'_> {
         let labels: Vec<Text> = names.into_iter().map(Into::into).collect();
         let axis = &mut self.axes().y;
         axis.ticks = Ticks::Values((0..labels.len()).map(|k| k as f64).collect());
-        axis.tick_labels = TickLabels::Text(labels);
+        show_tick_labels(axis, labels);
         axis.reverse = true;
         self
     }
@@ -957,7 +957,7 @@ impl AxesMut<'_> {
         }
         let axis = &mut self.axes().y;
         axis.ticks = Ticks::Values(ticks);
-        axis.tick_labels = TickLabels::Text(labels);
+        show_tick_labels(axis, labels);
         axis.reverse = true;
         rows
     }
@@ -1271,11 +1271,15 @@ impl AxesMut<'_> {
     /// A plain string is interpreted as LaTeX, so `$…$` is typeset as mathematics, as
     /// for every other text of the figure. Labels without explicit tick values, or of a
     /// different number, are reported by [`Figure::validate`](crate::Figure::validate).
+    /// Labels that were hidden are shown.
     pub fn xtick_labels<T: Into<Text>>(
         &mut self,
         labels: impl IntoIterator<Item = T>,
     ) -> &mut Self {
-        self.axes().x.tick_labels = TickLabels::Text(labels.into_iter().map(Into::into).collect());
+        show_tick_labels(
+            &mut self.axes().x,
+            labels.into_iter().map(Into::into).collect(),
+        );
         self
     }
 
@@ -1286,7 +1290,10 @@ impl AxesMut<'_> {
         &mut self,
         labels: impl IntoIterator<Item = T>,
     ) -> &mut Self {
-        self.axes().y.tick_labels = TickLabels::Text(labels.into_iter().map(Into::into).collect());
+        show_tick_labels(
+            &mut self.axes().y,
+            labels.into_iter().map(Into::into).collect(),
+        );
         self
     }
 
@@ -1297,7 +1304,10 @@ impl AxesMut<'_> {
         &mut self,
         labels: impl IntoIterator<Item = T>,
     ) -> &mut Self {
-        self.axes().z.tick_labels = TickLabels::Text(labels.into_iter().map(Into::into).collect());
+        show_tick_labels(
+            &mut self.axes().z,
+            labels.into_iter().map(Into::into).collect(),
+        );
         self
     }
 
@@ -1305,23 +1315,25 @@ impl AxesMut<'_> {
     /// (matplotlib's `labelbottom=False`).
     ///
     /// This suits a stack of rows that share one x axis, where only the bottom row is
-    /// labelled; plot areas of equal weight keep equal sizes whatever their labels.
+    /// labelled; plot areas of equal weight keep equal sizes whatever their labels. The
+    /// hidden labels keep their texts and their angle, and
+    /// [`xtick_labels`](AxesMut::xtick_labels) shows them again.
     pub fn xtick_labels_hidden(&mut self) -> &mut Self {
-        self.axes().x.tick_labels = TickLabels::Hidden;
+        self.axes().x.tick_labels.visible = false;
         self
     }
 
     /// Draws the ticks of the y axis without labels, and reserves no space for them;
     /// see [`xtick_labels_hidden`](AxesMut::xtick_labels_hidden).
     pub fn ytick_labels_hidden(&mut self) -> &mut Self {
-        self.axes().y.tick_labels = TickLabels::Hidden;
+        self.axes().y.tick_labels.visible = false;
         self
     }
 
     /// Draws the ticks of the z axis without labels; see
     /// [`xtick_labels_hidden`](AxesMut::xtick_labels_hidden).
     pub fn ztick_labels_hidden(&mut self) -> &mut Self {
-        self.axes().z.tick_labels = TickLabels::Hidden;
+        self.axes().z.tick_labels.visible = false;
         self
     }
 
@@ -1350,7 +1362,7 @@ impl AxesMut<'_> {
     /// assert!(fig.validate().is_valid());
     /// ```
     pub fn xtick_label_angle(&mut self, degrees: f64) -> &mut Self {
-        self.axes().x.tick_label_angle = degrees;
+        self.axes().x.tick_labels.angle_deg = degrees;
         self
     }
 
@@ -1358,7 +1370,7 @@ impl AxesMut<'_> {
     /// horizontal (MATLAB's `ytickangle`); see
     /// [`xtick_label_angle`](AxesMut::xtick_label_angle).
     pub fn ytick_label_angle(&mut self, degrees: f64) -> &mut Self {
-        self.axes().y.tick_label_angle = degrees;
+        self.axes().y.tick_labels.angle_deg = degrees;
         self
     }
 
@@ -1367,7 +1379,7 @@ impl AxesMut<'_> {
     /// [`xtick_label_angle`](AxesMut::xtick_label_angle) describes; the angle is
     /// stored so that it is kept in the figure.
     pub fn ztick_label_angle(&mut self, degrees: f64) -> &mut Self {
-        self.axes().z.tick_label_angle = degrees;
+        self.axes().z.tick_labels.angle_deg = degrees;
         self
     }
 
@@ -1416,6 +1428,68 @@ impl AxesMut<'_> {
     /// no ticks, tick labels or label. See [`xaxis_visible`](AxesMut::xaxis_visible).
     pub fn zaxis_visible(&mut self, visible: bool) -> &mut Self {
         self.axes().z.visible = visible;
+        self
+    }
+
+    /// Shows or hides the line of the x axis, leaving its tick marks, tick labels and
+    /// label as they are (matplotlib's `ax.spines[...].set_visible`).
+    ///
+    /// In a two-dimensional axes the line is the bottom and top edges of the plot box
+    /// when the box is on, and otherwise the one line on the side of the axis. In a
+    /// three-dimensional axes it is the line of an axis drawn through the middle; the
+    /// edges of the box follow [`box_on`](AxesMut::box_on) alone. Polar axes draw no axis
+    /// line and ignore the setting.
+    ///
+    /// ```
+    /// use ironlab::prelude::*;
+    ///
+    /// let mut fig = Figure::new();
+    /// let mut ax = fig.axes(0, 0);
+    /// ax.plot(&[0.0, 1.0, 2.0], &[1.0, 3.0, 2.0]);
+    /// ax.yaxis_line_visible(false).ytick_marks_visible(false);
+    /// assert!(fig.validate().is_valid());
+    /// ```
+    pub fn xaxis_line_visible(&mut self, visible: bool) -> &mut Self {
+        self.axes().x.line.visible = visible;
+        self
+    }
+
+    /// Shows or hides the line of the y axis: the left and right edges of the plot box of
+    /// a two-dimensional axes when the box is on, and otherwise the one line on the side
+    /// of the axis. See [`xaxis_line_visible`](AxesMut::xaxis_line_visible).
+    pub fn yaxis_line_visible(&mut self, visible: bool) -> &mut Self {
+        self.axes().y.line.visible = visible;
+        self
+    }
+
+    /// Shows or hides the line of the z axis: the line of a z axis drawn through the
+    /// middle of a three-dimensional or cylindrical axes, and the radial axis line of a
+    /// spherical axes. See [`xaxis_line_visible`](AxesMut::xaxis_line_visible).
+    pub fn zaxis_line_visible(&mut self, visible: bool) -> &mut Self {
+        self.axes().z.line.visible = visible;
+        self
+    }
+
+    /// Shows or hides the tick marks of the x axis, leaving its line, tick labels and
+    /// grid lines as they are (matplotlib's `tick_params(axis="x", length=0)`). The tick
+    /// labels keep their place. Polar axes and the radius of cylindrical axes draw no
+    /// tick marks and ignore the setting.
+    pub fn xtick_marks_visible(&mut self, visible: bool) -> &mut Self {
+        self.axes().x.tick_marks.visible = visible;
+        self
+    }
+
+    /// Shows or hides the tick marks of the y axis; see
+    /// [`xtick_marks_visible`](AxesMut::xtick_marks_visible).
+    pub fn ytick_marks_visible(&mut self, visible: bool) -> &mut Self {
+        self.axes().y.tick_marks.visible = visible;
+        self
+    }
+
+    /// Shows or hides the tick marks of the z axis; see
+    /// [`xtick_marks_visible`](AxesMut::xtick_marks_visible).
+    pub fn ztick_marks_visible(&mut self, visible: bool) -> &mut Self {
+        self.axes().z.tick_marks.visible = visible;
         self
     }
 
@@ -1472,7 +1546,7 @@ impl AxesMut<'_> {
     pub fn grid(&mut self, on: bool) -> &mut Self {
         let axes = self.axes();
         for axis in [&mut axes.x, &mut axes.y, &mut axes.z] {
-            axis.grid = on;
+            axis.grid.visible = on;
         }
         self
     }
@@ -1871,6 +1945,12 @@ impl AxesMut<'_> {
 }
 
 /// Returns the coordinate axis of an axes along a dimension, mutably.
+/// Labels the ticks of an axis with the given texts and shows the labels.
+fn show_tick_labels(axis: &mut Axis, labels: Vec<Text>) {
+    axis.tick_labels.text = TickLabelText::Custom { labels };
+    axis.tick_labels.visible = true;
+}
+
 fn axis_mut(axes: &mut Axes, dim: Dimension) -> &mut Axis {
     match dim {
         Dimension::X => &mut axes.x,

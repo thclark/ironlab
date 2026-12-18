@@ -226,7 +226,7 @@ fn each_kind_has_the_defaults_the_model_promises() {
     assert_eq!(c.above.policy, OutOfRange::Clamp);
     assert!(!c.below.show_key && !c.above.show_key);
     assert_eq!(c.ticks, Ticks::Auto);
-    assert_eq!(c.tick_labels, TickLabels::Auto);
+    assert_eq!(c.tick_labels, TickLabels::default());
 
     let d = DiscreteColourScale::default();
     assert_eq!(d.colourmap, named(ColourmapName::Viridis));

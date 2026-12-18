@@ -288,8 +288,8 @@ impl AxesMut<'_> {
         let axes = self.axes();
         axes.x.limits = Limits::Manual { min: 0.0, max: n };
         axes.x.ticks = Ticks::Values((0..labels.len()).map(|k| k as f64).collect());
-        axes.x.grid = true;
-        axes.y.grid = true;
+        axes.x.grid.visible = true;
+        axes.y.grid.visible = true;
         self.xtick_labels(labels.iter().cloned())
     }
 

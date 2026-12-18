@@ -11,9 +11,9 @@ use crate::artist::{
     QuiverScale, StairsData, StepAt,
 };
 use crate::axes::{
-    AngleUnits, Aspect, AspectAdjust, Axis, AxisSide, ColourmapName, InsideColourbar,
-    InsideColourbarSide, Limits, PolarAngle, PolarView, Projection, Scale, SphericalView,
-    TickLabels, Ticks, TitleAlign, View3d,
+    AngleUnits, Aspect, AspectAdjust, Axis, AxisLine, AxisSide, ColourmapName, GridLines,
+    InsideColourbar, InsideColourbarSide, Limits, PolarAngle, PolarView, Projection, Scale,
+    SphericalView, TickLabelText, TickLabels, TickMarks, Ticks, TitleAlign, View3d,
 };
 use crate::colour_scale::{
     CategoricalColourScale, ColourScaleKind, ColourScaleLevels, ColourScaleNorm,
@@ -117,8 +117,16 @@ pub enum Value {
     Limits(Limits),
     /// Where the major ticks of an axis are placed.
     Ticks(Ticks),
-    /// What is written at the major ticks of an axis.
+    /// The line of an axis.
+    AxisLine(AxisLine),
+    /// The marks drawn at the major ticks of an axis.
+    TickMarks(TickMarks),
+    /// The labels written at the major ticks of an axis.
     TickLabels(TickLabels),
+    /// What the tick labels of an axis say.
+    TickLabelText(TickLabelText),
+    /// The grid lines drawn at the major ticks of an axis.
+    GridLines(GridLines),
     /// The ratio of the length of a data unit of y to that of x in a 2D axes.
     Aspect(Aspect),
     /// How a 2D axes keeps a fixed aspect.
@@ -299,8 +307,16 @@ pub enum ValueType {
     Limits,
     /// See [`Value::Ticks`].
     Ticks,
+    /// See [`Value::AxisLine`].
+    AxisLine,
+    /// See [`Value::TickMarks`].
+    TickMarks,
     /// See [`Value::TickLabels`].
     TickLabels,
+    /// See [`Value::TickLabelText`].
+    TickLabelText,
+    /// See [`Value::GridLines`].
+    GridLines,
     /// See [`Value::Aspect`].
     Aspect,
     /// See [`Value::AspectAdjust`].
@@ -455,7 +471,11 @@ impl Value {
             Value::Scale(_) => ValueType::Scale,
             Value::Limits(_) => ValueType::Limits,
             Value::Ticks(_) => ValueType::Ticks,
+            Value::AxisLine(_) => ValueType::AxisLine,
+            Value::TickMarks(_) => ValueType::TickMarks,
             Value::TickLabels(_) => ValueType::TickLabels,
+            Value::TickLabelText(_) => ValueType::TickLabelText,
+            Value::GridLines(_) => ValueType::GridLines,
             Value::Aspect(_) => ValueType::Aspect,
             Value::AspectAdjust(_) => ValueType::AspectAdjust,
             Value::TitleAlign(_) => ValueType::TitleAlign,

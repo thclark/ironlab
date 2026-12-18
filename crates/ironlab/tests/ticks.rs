@@ -5,7 +5,7 @@ mod common;
 use common::{axes, has_error_at};
 use ironlab::ir::{IssueKind, Limits};
 use ironlab::prelude::*;
-use ironlab::{TickLabels, Ticks};
+use ironlab::{TickLabelText, TickLabels, Ticks};
 
 // WHY: each setter must reach its own axis; a mix-up reverses or relabels the wrong axis without any visible error in
 // code review.
@@ -69,15 +69,16 @@ fn tick_setters_set_their_own_axis() {
             origin: 0.0
         }
     );
-    assert_eq!(a.x.tick_labels, TickLabels::Auto);
+    assert_eq!(a.x.tick_labels, TickLabels::default());
     assert_eq!(a.y.ticks, Ticks::Values(vec![0.0, 1.0, 2.0]));
     assert_eq!(
         a.y.tick_labels,
-        TickLabels::Text(vec![
-            Text::new("first"),
-            Text::new("second"),
-            Text::new("third")
-        ])
+        TickLabels {
+            text: TickLabelText::Custom {
+                labels: vec![Text::new("first"), Text::new("second"), Text::new("third")]
+            },
+            ..TickLabels::default()
+        }
     );
     assert_eq!(
         a.z.ticks,
@@ -102,10 +103,22 @@ fn hiding_tick_labels_keeps_the_ticks() {
         .id();
     let a = axes(&fig, id);
     assert_eq!(a.x.ticks, Ticks::Values(vec![0.0, 0.5, 1.0]));
-    assert_eq!(a.x.tick_labels, TickLabels::Hidden);
+    assert_eq!(
+        a.x.tick_labels,
+        TickLabels {
+            visible: false,
+            ..TickLabels::default()
+        }
+    );
     assert_eq!(a.y.ticks, Ticks::Auto);
-    assert_eq!(a.y.tick_labels, TickLabels::Hidden);
-    assert_eq!(a.z.tick_labels, TickLabels::Auto);
+    assert_eq!(
+        a.y.tick_labels,
+        TickLabels {
+            visible: false,
+            ..TickLabels::default()
+        }
+    );
+    assert_eq!(a.z.tick_labels, TickLabels::default());
 }
 
 // WHY: the builder never panics on a value the IR rejects (the facade's contract); a label count that does not match

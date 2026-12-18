@@ -270,7 +270,7 @@ fn the_prelude_names_the_spherical_vocabulary() {
 /// Returns whether the x, y and z grids of an axes are on.
 fn grids(fig: &Figure, id: NodeId) -> [bool; 3] {
     let a = axes(fig, id);
-    [a.x.grid, a.y.grid, a.z.grid]
+    [a.x.grid.visible, a.y.grid.visible, a.z.grid.visible]
 }
 
 // WHY: cylindrical and spherical axes are read by their grids, as polar axes are: the spokes and
@@ -292,7 +292,7 @@ fn cylindrical_and_spherical_axes_turn_on_the_grids_they_are_read_by() {
     assert_eq!(grids(&fig, s), [true, true, true], "every grid of a sphere");
     let plain = ironlab::ir::Axes::default();
     assert!(
-        !plain.x.grid && !plain.y.grid && !plain.z.grid,
+        !plain.x.grid.visible && !plain.y.grid.visible && !plain.z.grid.visible,
         "the IR default keeps grids off"
     );
 }

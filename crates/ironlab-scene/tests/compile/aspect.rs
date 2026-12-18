@@ -296,8 +296,8 @@ fn limits_on_a_tall_page_widen_y_and_settle_on_the_exact_aspect() {
 fn the_aspect_holds_with_hidden_tick_labels() {
     for adjust in [AspectAdjust::Box, AspectAdjust::Limits] {
         let (mut fx, ax) = circle_axes(Aspect::ratio(0.5), adjust);
-        fx.ax(ax).x.tick_labels = ironlab_ir::TickLabels::Hidden;
-        fx.ax(ax).y.tick_labels = ironlab_ir::TickLabels::Hidden;
+        fx.ax(ax).x.tick_labels.visible = false;
+        fx.ax(ax).y.tick_labels.visible = false;
         assert_ratio(&compile_figure(&fx.fig), ax, 0.5);
     }
 }

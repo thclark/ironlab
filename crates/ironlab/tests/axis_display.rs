@@ -43,9 +43,9 @@ fn angle_setters_set_the_angle_of_their_own_axis_in_degrees() {
     let a = axes(&fig, id);
     assert_eq!(
         [
-            a.x.tick_label_angle,
-            a.y.tick_label_angle,
-            a.z.tick_label_angle
+            a.x.tick_labels.angle_deg,
+            a.y.tick_labels.angle_deg,
+            a.z.tick_labels.angle_deg
         ],
         [0.0, 0.0, 0.0],
         "tick labels are level by default"
@@ -59,15 +59,15 @@ fn angle_setters_set_the_angle_of_their_own_axis_in_degrees() {
     let a = axes(&fig, id);
     assert_eq!(
         [
-            a.x.tick_label_angle,
-            a.y.tick_label_angle,
-            a.z.tick_label_angle
+            a.x.tick_labels.angle_deg,
+            a.y.tick_labels.angle_deg,
+            a.z.tick_labels.angle_deg
         ],
         [45.0, -30.0, 0.0]
     );
 
     let id = fig.axes(0, 0).ztick_label_angle(90.0).id();
-    assert_eq!(axes(&fig, id).z.tick_label_angle, 90.0);
+    assert_eq!(axes(&fig, id).z.tick_labels.angle_deg, 90.0);
 }
 
 // WHY (#74, #153): the two properties are made to be used together on a 2D axes (a strip of category panels whose
@@ -116,7 +116,7 @@ fn an_angle_on_a_3d_axes_is_stored_and_warned_of() {
         .view(-37.5, 30.0)
         .ztick_label_angle(30.0)
         .id();
-    assert_eq!(axes(&fig, id).z.tick_label_angle, 30.0);
+    assert_eq!(axes(&fig, id).z.tick_labels.angle_deg, 30.0);
     let report = fig.validate();
     assert!(report.is_valid(), "{report:?}");
     assert!(

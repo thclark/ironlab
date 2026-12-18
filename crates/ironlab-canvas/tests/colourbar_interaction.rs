@@ -87,7 +87,7 @@ use ironlab_ir::{
     ContinuousColourScale, Dimension, DiscreteColourScale, Figure, ImagePlacement,
     IndexedColourScale, InsideColourbar, InsideColourbarSide, LegendEntries, LegendItem, Limits,
     NdArray, NodeId, Panel, PanelColourbar, PanelContent, PanelLegend, PanelLocation, PixelRange,
-    ScalarImage, Text, TickLabels, Ticks, TileLayout, TrackSize, Value,
+    ScalarImage, Text, TickLabelText, TickLabels, Ticks, TileLayout, TrackSize, Value,
 };
 use ironlab_scene::display::{Point, Rect};
 use ironlab_scene::hit::{
@@ -174,7 +174,12 @@ fn scales() -> Vec<ColourScale> {
             ColourScaleKind::Indexed(IndexedColourScale {
                 colours: vec![grey; 4],
                 ticks: Ticks::Values(vec![0.0, 2.0]),
-                tick_labels: TickLabels::Text(vec![Text::plain("Low"), Text::plain("High")]),
+                tick_labels: TickLabels {
+                    text: TickLabelText::Custom {
+                        labels: vec![Text::plain("Low"), Text::plain("High")],
+                    },
+                    ..TickLabels::default()
+                },
                 ..IndexedColourScale::default()
             }),
         ),

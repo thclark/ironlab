@@ -28,7 +28,8 @@ use crate::artist::{
 };
 use crate::axes::{
     AngleUnits, Aspect, AspectAdjust, Axes, AxisSide, ColourmapName, InsideColourbarSide, Limits,
-    PolarAngle, PolarView, Projection, Scale, SphericalView, TickLabels, Ticks, TitleAlign, View3d,
+    PolarAngle, PolarView, Projection, Scale, SphericalView, TickLabelText, Ticks, TitleAlign,
+    View3d,
 };
 use crate::colour_scale::{
     CategoricalColourScale, ColourCategory, ColourScaleKind, ColourScaleLevels, ColourScaleNorm,
@@ -181,7 +182,7 @@ pub fn choices(value_type: ValueType, replacing: Option<&Value>) -> Vec<Choice> 
         ValueType::AxisSide => axis_side_choices(),
         ValueType::Limits => limits_choices(replacing),
         ValueType::Ticks => ticks_choices(replacing),
-        ValueType::TickLabels => tick_labels_choices(replacing),
+        ValueType::TickLabelText => tick_label_text_choices(replacing),
         ValueType::Aspect => aspect_choices(replacing),
         ValueType::AspectAdjust => aspect_adjust_choices(),
         ValueType::TitleAlign => title_align_choices(),
@@ -249,6 +250,10 @@ pub fn choices(value_type: ValueType, replacing: Option<&Value>) -> Vec<Choice> 
         | ValueType::PanelLegend
         | ValueType::PanelColourbar
         | ValueType::InsideColourbar
+        | ValueType::AxisLine
+        | ValueType::TickMarks
+        | ValueType::TickLabels
+        | ValueType::GridLines
         | ValueType::LineStyle
         | ValueType::FillStyle
         | ValueType::MarkerStyle
@@ -612,16 +617,16 @@ fn tick_text_without_matching_values(
     path: &PropertyPath,
     value: &Value,
 ) -> Option<&'static str> {
-    let Value::TickLabels(TickLabels::Text(texts)) = value else {
+    let Value::TickLabelText(TickLabelText::Custom { labels: texts }) = value else {
         return None;
     };
     if kind != NodeKind::Axes {
         return None;
     }
-    let [axis, field] = path.segments() else {
+    let [axis, part, field] = path.segments() else {
         return None;
     };
-    if field != "tick_labels" {
+    if part != "tick_labels" || field != "text" {
         return None;
     }
     let axes: &Axes = figure.axes(node)?;
@@ -682,7 +687,7 @@ fn label_of(value: &Value) -> Option<&'static str> {
         Value::AxisSide(v) => axis_side_label(v),
         Value::Limits(v) => limits_label(v),
         Value::Ticks(v) => ticks_label(v),
-        Value::TickLabels(v) => tick_labels_label(v),
+        Value::TickLabelText(v) => tick_label_text_label(v),
         Value::Aspect(v) => aspect_label(v),
         Value::AspectAdjust(v) => aspect_adjust_label(v),
         Value::TitleAlign(v) => title_align_label(v),
@@ -751,6 +756,10 @@ fn label_of(value: &Value) -> Option<&'static str> {
         | Value::PanelLegend(_)
         | Value::PanelColourbar(_)
         | Value::InsideColourbar(_)
+        | Value::AxisLine(_)
+        | Value::TickMarks(_)
+        | Value::TickLabels(_)
+        | Value::GridLines(_)
         | Value::LineStyle(_)
         | Value::FillStyle(_)
         | Value::MarkerStyle(_)
@@ -909,13 +918,14 @@ tagged_choices! {
         };
     }
 
-    TickLabels as TickLabels (tick_labels_choices, tick_labels_label) replacing replacing {
-        TickLabels::Auto => "Automatic" = TickLabels::Auto;
-        TickLabels::Hidden => "Hidden" = TickLabels::Hidden;
-        TickLabels::Text(_) => "Explicit text" = TickLabels::Text(match replacing {
-            Some(Value::TickLabels(TickLabels::Text(texts))) => texts.clone(),
-            _ => Vec::<Text>::new(),
-        });
+    TickLabelText as TickLabelText (tick_label_text_choices, tick_label_text_label) replacing replacing {
+        TickLabelText::Auto => "Automatic" = TickLabelText::Auto;
+        TickLabelText::Custom { .. } => "Explicit text" = TickLabelText::Custom {
+            labels: match replacing {
+                Some(Value::TickLabelText(TickLabelText::Custom { labels })) => labels.clone(),
+                _ => Vec::<Text>::new(),
+            },
+        };
     }
 
     ColourSpec as ColourSpec (colour_spec_choices, colour_spec_label) replacing replacing {

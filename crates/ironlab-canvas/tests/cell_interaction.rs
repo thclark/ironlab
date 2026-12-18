@@ -61,7 +61,7 @@ use ironlab_ir::{
     Artist, Axes, CategoricalColourScale, CellEdges, CellGap, Cells, Colour, ColourCategory,
     ColourScale, ColourScaleKind, ColourScaleLevels, ColourSpec, ContinuousColourScale,
     DiscreteColourScale, Figure, IndexedColourScale, Limits, NdArray, NodeId, Series, Text,
-    TickLabels, Ticks,
+    TickLabelText, Ticks,
 };
 use ironlab_scene::display::Point;
 use ironlab_scene::hit::{AxesHitKind, HitMap};
@@ -181,7 +181,9 @@ fn cell_tip(state: &FigureState, hit: &HitMap, x: f64, y: f64) -> CellDatatip {
 /// Labels the ticks of an axis at 0, 1, …, n − 1 with the given names, as `xcategories` and `ycategories` do.
 fn name_ticks(axis: &mut ironlab_ir::Axis, names: &[&str]) {
     axis.ticks = Ticks::Values((0..names.len()).map(|k| k as f64).collect());
-    axis.tick_labels = TickLabels::Text(names.iter().map(|&n| Text::plain(n)).collect());
+    axis.tick_labels.text = TickLabelText::Custom {
+        labels: names.iter().map(|&n| Text::plain(n)).collect(),
+    };
 }
 
 // ---------------------------------------------------------------------------------------------------------------

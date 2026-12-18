@@ -324,7 +324,7 @@ The ticks of a colourbar are set on its scale, with setters that mirror those of
 | `ticks(values)` | Places the ticks at the given values. The values of an indexed scale are entry indices, and each tick is drawn at the centre of its entry. |
 | `tick_step(step)` | Places a tick at every multiple of `step` within the range of the scale. |
 | `tick_labels(pairs)` | Places the ticks at the values of `(value, label)` pairs and labels each tick with its text, in one call, because a label means nothing apart from its value. A plain string is read as LaTeX, as every text of a figure is. |
-| `tick_labels_hidden()` | Hides the tick labels and keeps the ticks. |
+| `tick_labels_hidden()` | Hides the tick labels and keeps the ticks and the texts of the labels. |
 
 These setters apply to continuous, discrete and indexed scales, and leave a categorical scale, which labels every category itself, as it is. Explicit ticks and labels are checked as those of an axis are, with the validation errors `InvalidTicks` and `InvalidTickLabels`. A long palette is usually best labelled at a few named entries:
 

@@ -45,6 +45,6 @@ macro_rules! named_values {
 }
 
 named_values!(
-    absolute, artist, constant, count, data, edges, items, labels, panel, per_turn, pitch, rule,
-    values, weight, widths, width,
+    absolute, artist, constant, count, data, edges, items, panel, per_turn, pitch, rule, values,
+    weight, widths, width,
 );

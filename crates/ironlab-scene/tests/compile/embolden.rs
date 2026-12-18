@@ -112,8 +112,8 @@ fn many_kinds() -> (Figure, Kinds) {
     });
     {
         let axes = fx.ax(line_axes);
-        axes.x.grid = true;
-        axes.y.grid = true;
+        axes.x.grid.visible = true;
+        axes.y.grid.visible = true;
         axes.x.label = text("Time (s)");
         axes.y.label = text("$\\Delta p$ (kPa)");
         axes.legend = Some(Legend::Inside(InsideLegend {
@@ -196,7 +196,7 @@ fn many_kinds() -> (Figure, Kinds) {
             s.edge.width_pt = 0.4;
         },
     );
-    fx.ax(surface_axes).x.grid = true;
+    fx.ax(surface_axes).x.grid.visible = true;
 
     let kinds = Kinds {
         line_axes,

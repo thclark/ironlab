@@ -1,6 +1,6 @@
 //! Ticks and the measured text of axes decorations: tick labels, common exponents, axis labels and titles.
 
-use ironlab_ir::{AngleUnits, Axes, Axis, NodeId, Projection, TickLabels, Ticks};
+use ironlab_ir::{AngleUnits, Axes, Axis, NodeId, Projection, TickLabelText, Ticks};
 
 use crate::maths::ticks;
 
@@ -145,7 +145,7 @@ pub(super) fn measure(
     let angles = std::array::from_fn(|dim| {
         // The angular labels of a polar axes are placed about the rim, level, whatever their angle.
         if dims == 2 && !(dim == 0 && is_polar(axes)) {
-            normalised_angle(axes_axis(axes, dim).tick_label_angle)
+            normalised_angle(axes_axis(axes, dim).tick_labels.angle_deg)
         } else {
             0.0
         }
@@ -179,8 +179,7 @@ pub(super) fn fit_x_target(
     target: usize,
     outer: Rect,
 ) -> usize {
-    let automatic =
-        axes.x.ticks == Ticks::Auto && axes.x.tick_labels != TickLabels::Hidden && axes.x.visible;
+    let automatic = axes.x.ticks == Ticks::Auto && axes.x.tick_labels.visible && axes.x.visible;
     if is_3d(axes) || is_polar(axes) || range.log || target <= 2 || !automatic {
         return target;
     }
@@ -190,7 +189,7 @@ pub(super) fn fit_x_target(
     };
     let length = x_length_estimate(outer);
     let spacing = length * (b - a) / (range.max - range.min);
-    let needed = along_axis_need(&ticks, normalised_angle(axes.x.tick_label_angle))
+    let needed = along_axis_need(&ticks, normalised_angle(axes.x.tick_labels.angle_deg))
         + X_LABEL_GAP * ctx.font_size;
     if !(spacing.is_finite() && needed.is_finite()) || spacing >= needed {
         return target;
@@ -267,9 +266,9 @@ pub(super) fn axis_ticks(
             }
         }
         Ticks::Values(values) => {
-            let texts = match &axis.tick_labels {
-                TickLabels::Text(texts) if texts.len() == values.len() => Some(texts),
-                _ => None,
+            let texts = match &axis.tick_labels.text {
+                TickLabelText::Custom { labels } if labels.len() == values.len() => Some(labels),
+                TickLabelText::Custom { .. } | TickLabelText::Auto => None,
             };
             Some(
                 values
@@ -280,7 +279,7 @@ pub(super) fn axis_ticks(
             )
         }
     };
-    let hidden = axis.tick_labels == TickLabels::Hidden;
+    let hidden = !axis.tick_labels.visible;
     let Some(explicit) = explicit else {
         let mut auto = automatic_ticks(ctx, owner, range, target, fewest);
         if hidden {
@@ -399,7 +398,7 @@ pub(super) fn angular_ticks(
     } else {
         axis_ticks(ctx, owner, axis, "x", range, target, MIN_TICKS)
     };
-    let numbered = matches!(axis.tick_labels, TickLabels::Auto);
+    let numbered = axis.tick_labels.visible && axis.tick_labels.text == TickLabelText::Auto;
     if full {
         let keep: Vec<bool> = ticks
             .major

@@ -1,7 +1,7 @@
 //! The visibility of an axis and the angle of its tick labels: what a hidden axis leaves out and the space it gives to
 //! the plot area, and where rotated tick labels are anchored and how much space the layout reserves for them.
 
-use ironlab_ir::{Limits, NodeId, Text, TickLabels, Ticks, View3d};
+use ironlab_ir::{Limits, NodeId, Text, TickLabelText, Ticks, View3d};
 use ironlab_scene::display::{Point, Rect, Transform};
 use ironlab_scene::{Scene, SceneWarningKind};
 use ironlab_text::FontId;
@@ -14,7 +14,7 @@ use crate::probe::{
 };
 
 /// The base font size of a default figure, in points.
-fn fs() -> f64 {
+pub(crate) fn fs() -> f64 {
     Fx::new().fig.font_size_pt
 }
 
@@ -26,7 +26,7 @@ fn fs() -> f64 {
 /// 3 ·10⁵, so its labels carry the only common exponent of the figure; y runs over [−1, 1] with explicit ticks at
 /// −0.5, 0 and 0.5; both axes are labelled and gridded. Explicit ticks and manual limits keep the ticks the same
 /// whatever the size of the plot area, so a figure with a hidden axis can be compared with one without.
-fn decorated_2d(box_: bool) -> (Fx, NodeId) {
+pub(crate) fn decorated_2d(box_: bool) -> (Fx, NodeId) {
     let mut fx = Fx::new();
     let ax = fx.axes2d(0, 0);
     fx.line(ax, &[0.5e5, 3.5e5], &[-0.8, 0.8], None, |_| {});
@@ -35,19 +35,19 @@ fn decorated_2d(box_: bool) -> (Fx, NodeId) {
     axes.x.limits = Limits::Manual { min: 0.0, max: 4e5 };
     axes.x.ticks = Ticks::Values(vec![1e5, 2e5, 3e5]);
     axes.x.label = Some(Text::plain("Chord"));
-    axes.x.grid = true;
+    axes.x.grid.visible = true;
     axes.y.limits = Limits::Manual {
         min: -1.0,
         max: 1.0,
     };
     axes.y.ticks = Ticks::Values(vec![-0.5, 0.0, 0.5]);
     axes.y.label = Some(Text::plain("Lift"));
-    axes.y.grid = true;
+    axes.y.grid.visible = true;
     (fx, ax)
 }
 
 /// The straight segments an axes draws itself (box, spines, tick marks and grid lines), in figure space.
-fn segments(scene: &Scene, ax: NodeId) -> Vec<(Point, Point)> {
+pub(crate) fn segments(scene: &Scene, ax: NodeId) -> Vec<(Point, Point)> {
     from_source(&leaves(scene), ax)
         .iter()
         .filter(|l| l.path().is_some())
@@ -55,7 +55,7 @@ fn segments(scene: &Scene, ax: NodeId) -> Vec<(Point, Point)> {
         .collect()
 }
 
-fn length((a, b): (Point, Point)) -> f64 {
+pub(crate) fn length((a, b): (Point, Point)) -> f64 {
     (b.x - a.x).hypot(b.y - a.y)
 }
 
@@ -69,7 +69,7 @@ fn vertical((a, b): (Point, Point)) -> bool {
 
 /// Counts the horizontal segments lying along the line y = `edge` and spanning more than half the plot width: the
 /// spine of an x axis, along the bottom of the plot area (or the top, when the box is on).
-fn horizontal_spines(scene: &Scene, ax: NodeId, plot: Rect, edge: f64) -> usize {
+pub(crate) fn horizontal_spines(scene: &Scene, ax: NodeId, plot: Rect, edge: f64) -> usize {
     segments(scene, ax)
         .into_iter()
         .filter(|&s| horizontal(s) && (s.0.y - edge).abs() < 1e-6 && length(s) > 0.5 * plot.width)
@@ -78,7 +78,7 @@ fn horizontal_spines(scene: &Scene, ax: NodeId, plot: Rect, edge: f64) -> usize 
 
 /// Counts the vertical segments lying along the line x = `edge` and spanning more than half the plot height: the
 /// spine of a y axis, along the left of the plot area (or the right, when the box is on).
-fn vertical_spines(scene: &Scene, ax: NodeId, plot: Rect, edge: f64) -> usize {
+pub(crate) fn vertical_spines(scene: &Scene, ax: NodeId, plot: Rect, edge: f64) -> usize {
     segments(scene, ax)
         .into_iter()
         .filter(|&s| vertical(s) && (s.0.x - edge).abs() < 1e-6 && length(s) > 0.5 * plot.height)
@@ -86,7 +86,7 @@ fn vertical_spines(scene: &Scene, ax: NodeId, plot: Rect, edge: f64) -> usize {
 }
 
 /// Counts the x tick marks: short vertical segments with an end on the bottom or the top edge of the plot area.
-fn x_tick_marks(scene: &Scene, ax: NodeId, plot: Rect) -> usize {
+pub(crate) fn x_tick_marks(scene: &Scene, ax: NodeId, plot: Rect) -> usize {
     segments(scene, ax)
         .into_iter()
         .filter(|&s| vertical(s) && length(s) > 0.0 && length(s) < fs())
@@ -99,7 +99,7 @@ fn x_tick_marks(scene: &Scene, ax: NodeId, plot: Rect) -> usize {
 }
 
 /// Counts the y tick marks: short horizontal segments with an end on the left or the right edge of the plot area.
-fn y_tick_marks(scene: &Scene, ax: NodeId, plot: Rect) -> usize {
+pub(crate) fn y_tick_marks(scene: &Scene, ax: NodeId, plot: Rect) -> usize {
     segments(scene, ax)
         .into_iter()
         .filter(|&s| horizontal(s) && length(s) > 0.0 && length(s) < fs())
@@ -112,7 +112,7 @@ fn y_tick_marks(scene: &Scene, ax: NodeId, plot: Rect) -> usize {
 }
 
 /// Counts the x grid lines: vertical segments strictly inside the plot area spanning its height.
-fn x_grid_lines(scene: &Scene, ax: NodeId, plot: Rect) -> usize {
+pub(crate) fn x_grid_lines(scene: &Scene, ax: NodeId, plot: Rect) -> usize {
     segments(scene, ax)
         .into_iter()
         .filter(|&s| vertical(s) && length(s) > 0.9 * plot.height)
@@ -121,7 +121,7 @@ fn x_grid_lines(scene: &Scene, ax: NodeId, plot: Rect) -> usize {
 }
 
 /// Counts the y grid lines: horizontal segments strictly inside the plot area spanning its width.
-fn y_grid_lines(scene: &Scene, ax: NodeId, plot: Rect) -> usize {
+pub(crate) fn y_grid_lines(scene: &Scene, ax: NodeId, plot: Rect) -> usize {
     segments(scene, ax)
         .into_iter()
         .filter(|&s| horizontal(s) && length(s) > 0.9 * plot.width)
@@ -130,7 +130,7 @@ fn y_grid_lines(scene: &Scene, ax: NodeId, plot: Rect) -> usize {
 }
 
 /// Counts the glyph runs set in the math font, which in [`decorated_2d`] are those of the common exponent of x.
-fn math_runs(scene: &Scene) -> usize {
+pub(crate) fn math_runs(scene: &Scene) -> usize {
     glyph_runs(&leaves(scene))
         .into_iter()
         .filter(|(_, g)| g.font == FontId::Math)
@@ -385,9 +385,11 @@ fn x_categories(angle: f64) -> (Fx, NodeId) {
         max: 3.5,
     };
     axes.x.ticks = Ticks::Values(vec![0.0, 1.0, 2.0, 3.0]);
-    axes.x.tick_labels = TickLabels::Text(NAMES.iter().map(|n| Text::plain(*n)).collect());
+    axes.x.tick_labels.text = TickLabelText::Custom {
+        labels: NAMES.iter().map(|n| Text::plain(*n)).collect(),
+    };
     axes.x.label = Some(Text::plain("Case"));
-    axes.x.tick_label_angle = angle;
+    axes.x.tick_labels.angle_deg = angle;
     (fx, ax)
 }
 
@@ -409,9 +411,11 @@ fn y_categories(angle: f64) -> (Fx, NodeId) {
         max: 3.5,
     };
     axes.y.ticks = Ticks::Values(vec![0.0, 1.0, 2.0, 3.0]);
-    axes.y.tick_labels = TickLabels::Text(NAMES.iter().map(|n| Text::plain(*n)).collect());
+    axes.y.tick_labels.text = TickLabelText::Custom {
+        labels: NAMES.iter().map(|n| Text::plain(*n)).collect(),
+    };
     axes.y.label = Some(Text::plain("Case"));
-    axes.y.tick_label_angle = angle;
+    axes.y.tick_labels.angle_deg = angle;
     (fx, ax)
 }
 
@@ -749,7 +753,9 @@ fn a_case_matrix_with_vertical_column_names_beside_a_margin_without_an_x_axis() 
             max: 2.5,
         };
         axes.y.ticks = Ticks::Values(vec![0.0, 1.0, 2.0]);
-        axes.y.tick_labels = TickLabels::Text(rows.iter().map(|n| Text::plain(*n)).collect());
+        axes.y.tick_labels.text = TickLabelText::Custom {
+            labels: rows.iter().map(|n| Text::plain(*n)).collect(),
+        };
         axes.y.reverse = true;
         axes.x.visible = !x_hidden;
     }
@@ -759,8 +765,10 @@ fn a_case_matrix_with_vertical_column_names_beside_a_margin_without_an_x_axis() 
         max: 3.5,
     };
     axes.x.ticks = Ticks::Values(vec![0.0, 1.0, 2.0, 3.0]);
-    axes.x.tick_labels = TickLabels::Text(NAMES.iter().map(|n| Text::plain(*n)).collect());
-    axes.x.tick_label_angle = 90.0;
+    axes.x.tick_labels.text = TickLabelText::Custom {
+        labels: NAMES.iter().map(|n| Text::plain(*n)).collect(),
+    };
+    axes.x.tick_labels.angle_deg = 90.0;
     let scene = compile_figure(&fx.build());
     let all = leaves(&scene);
     let (matrix_plot, margin_plot) = (
@@ -895,10 +903,12 @@ fn rotated_labels_at_the_ends_of_an_axis_stay_within_the_page() {
         for axis in [&mut axes.x, &mut axes.y] {
             axis.limits = Limits::Manual { min: 0.0, max: 3.0 };
             axis.ticks = Ticks::Values(vec![0.0, 1.0, 2.0, 3.0]);
-            axis.tick_labels = TickLabels::Text(NAMES.iter().map(|n| Text::plain(*n)).collect());
+            axis.tick_labels.text = TickLabelText::Custom {
+                labels: NAMES.iter().map(|n| Text::plain(*n)).collect(),
+            };
         }
-        axes.x.tick_label_angle = x_angle;
-        axes.y.tick_label_angle = y_angle;
+        axes.x.tick_labels.angle_deg = x_angle;
+        axes.y.tick_labels.angle_deg = y_angle;
         let scene = compile_figure(&fx.build());
         let page = Rect::new(
             0.0,
@@ -938,8 +948,10 @@ fn rotated_labels_do_not_reach_into_a_neighbouring_axes() {
     let axes = fx.ax(right);
     axes.x.limits = Limits::Manual { min: 0.0, max: 3.0 };
     axes.x.ticks = Ticks::Values(vec![0.0, 1.0, 2.0, 3.0]);
-    axes.x.tick_labels = TickLabels::Text(NAMES.iter().map(|n| Text::plain(*n)).collect());
-    axes.x.tick_label_angle = 45.0;
+    axes.x.tick_labels.text = TickLabelText::Custom {
+        labels: NAMES.iter().map(|n| Text::plain(*n)).collect(),
+    };
+    axes.x.tick_labels.angle_deg = 45.0;
     let scene = compile_figure(&fx.build());
     let all = leaves(&scene);
     let left_plot = axes_hit(&scene, left).plot_rect;
@@ -971,7 +983,7 @@ fn automatic_labels_are_rotated_and_the_common_exponent_is_not() {
     let mut fx = Fx::new();
     let ax = fx.axes2d(0, 0);
     fx.line(ax, &[1e5, 3e5], &[0.0, 1.0], None, |_| {});
-    fx.ax(ax).x.tick_label_angle = 45.0;
+    fx.ax(ax).x.tick_labels.angle_deg = 45.0;
     let scene = compile_figure(&fx.build());
     let plot = axes_hit(&scene, ax).plot_rect;
     let all = leaves(&scene);
@@ -1004,9 +1016,9 @@ fn automatic_labels_are_rotated_and_the_common_exponent_is_not() {
 #[test]
 fn an_angle_on_hidden_tick_labels_changes_nothing() {
     let (mut fx, ax) = x_categories(0.0);
-    fx.ax(ax).x.tick_labels = TickLabels::Hidden;
+    fx.ax(ax).x.tick_labels.visible = false;
     let level = compile_figure(&fx.fig.clone());
-    fx.ax(ax).x.tick_label_angle = 60.0;
+    fx.ax(ax).x.tick_labels.angle_deg = 60.0;
     let turned = compile_figure(&fx.build());
     assert_eq!(turned.display_list, level.display_list);
     assert_eq!(turned.hit_map, level.hit_map);
@@ -1026,8 +1038,8 @@ fn an_angle_of_zero_draws_level_labels_exactly_as_before() {
             "{name} is not wrapped in a rotation"
         );
     }
-    fx.ax(ax).x.tick_label_angle = -0.0;
-    fx.ax(ax).y.tick_label_angle = -0.0;
+    fx.ax(ax).x.tick_labels.angle_deg = -0.0;
+    fx.ax(ax).y.tick_labels.angle_deg = -0.0;
     let negative_zero = compile_figure(&fx.build());
     assert_eq!(negative_zero.display_list, level.display_list);
     assert_eq!(negative_zero.hit_map, level.hit_map);
@@ -1138,9 +1150,9 @@ fn a_3d_axes_ignores_the_tick_label_angle() {
     let (mut fx, ax) = decorated_3d();
     let level = compile_figure(&fx.fig.clone());
     let axes = fx.ax(ax);
-    axes.x.tick_label_angle = 45.0;
-    axes.y.tick_label_angle = 90.0;
-    axes.z.tick_label_angle = -30.0;
+    axes.x.tick_labels.angle_deg = 45.0;
+    axes.y.tick_labels.angle_deg = 90.0;
+    axes.z.tick_labels.angle_deg = -30.0;
     let turned = compile_figure(&fx.build());
     assert_eq!(turned.display_list, level.display_list);
     assert_eq!(turned.hit_map, level.hit_map);

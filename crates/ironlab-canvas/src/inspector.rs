@@ -721,6 +721,10 @@ pub fn is_composite(value_type: ValueType) -> bool {
         | ValueType::PanelLegend
         | ValueType::PanelColourbar
         | ValueType::InsideColourbar
+        | ValueType::AxisLine
+        | ValueType::TickMarks
+        | ValueType::TickLabels
+        | ValueType::GridLines
         | ValueType::LineStyle
         | ValueType::FillStyle
         | ValueType::MarkerStyle
@@ -758,7 +762,7 @@ pub fn is_composite(value_type: ValueType) -> bool {
         | ValueType::Scale
         | ValueType::Limits
         | ValueType::Ticks
-        | ValueType::TickLabels
+        | ValueType::TickLabelText
         | ValueType::Aspect
         | ValueType::AspectAdjust
         | ValueType::TitleAlign
@@ -855,7 +859,7 @@ fn editor_for(
         | ValueType::AxisSide
         | ValueType::Limits
         | ValueType::Ticks
-        | ValueType::TickLabels
+        | ValueType::TickLabelText
         | ValueType::Aspect
         | ValueType::AspectAdjust
         | ValueType::TitleAlign
@@ -914,6 +918,10 @@ fn editor_for(
         | ValueType::PanelLegend
         | ValueType::PanelColourbar
         | ValueType::InsideColourbar
+        | ValueType::AxisLine
+        | ValueType::TickMarks
+        | ValueType::TickLabels
+        | ValueType::GridLines
         | ValueType::LineStyle
         | ValueType::FillStyle
         | ValueType::MarkerStyle

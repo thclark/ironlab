@@ -378,7 +378,7 @@ pub fn colour_scale_variants_figure() -> Figure {
             step: 2.5,
             origin: 0.0,
         },
-        tick_labels: TickLabels::Auto,
+        tick_labels: TickLabels::default(),
     }));
     b.scale(magma).title = Some(Text::new("$T$ (K)"));
     b.scale(magma).non_finite = ColourScaleOutOfRange {
@@ -396,11 +396,16 @@ pub fn colour_scale_variants_figure() -> Figure {
         below: out_of_range(OutOfRange::Strict),
         above: out_of_range(OutOfRange::Clamp),
         ticks: Ticks::Values(vec![1.0, 10.0, 100.0]),
-        tick_labels: TickLabels::Text(vec![
-            Text::plain("one"),
-            Text::new("$10$"),
-            Text::plain("hundred"),
-        ]),
+        tick_labels: TickLabels {
+            text: TickLabelText::Custom {
+                labels: vec![
+                    Text::plain("one"),
+                    Text::new("$10$"),
+                    Text::plain("hundred"),
+                ],
+            },
+            ..TickLabels::default()
+        },
     }));
 
     let bands = b.colour_scale(ColourScaleKind::Discrete(DiscreteColourScale {
@@ -412,7 +417,10 @@ pub fn colour_scale_variants_figure() -> Figure {
         below: out_of_range(OutOfRange::Clamp),
         above: out_of_range(OutOfRange::Rgba { colour: red }),
         ticks: Ticks::Auto,
-        tick_labels: TickLabels::Hidden,
+        tick_labels: TickLabels {
+            visible: false,
+            ..TickLabels::default()
+        },
     }));
     b.scale(bands).title = Some(Text::plain("bands"));
 
@@ -431,7 +439,7 @@ pub fn colour_scale_variants_figure() -> Figure {
         below: out_of_range(OutOfRange::Transparent),
         above: out_of_range(OutOfRange::Strict),
         ticks: Ticks::Values(vec![1.0, 100.0]),
-        tick_labels: TickLabels::Auto,
+        tick_labels: TickLabels::default(),
     }));
 
     let four = b.colour_scale(ColourScaleKind::Indexed(IndexedColourScale {
@@ -442,7 +450,12 @@ pub fn colour_scale_variants_figure() -> Figure {
             label: Some(Text::plain("clipped")),
         },
         ticks: Ticks::Values(vec![0.0, 3.0]),
-        tick_labels: TickLabels::Text(vec![Text::plain("low"), Text::plain("high")]),
+        tick_labels: TickLabels {
+            text: TickLabelText::Custom {
+                labels: vec![Text::plain("low"), Text::plain("high")],
+            },
+            ..TickLabels::default()
+        },
     }));
 
     // A 256-entry grey palette with the default, strict, policy outside its entries.
@@ -1072,7 +1085,10 @@ pub fn kitchen_sink_figure() -> Figure {
                     step: 0.5,
                     origin: 0.0,
                 },
-                tick_labels: TickLabels::Hidden,
+                tick_labels: TickLabels {
+                    visible: false,
+                    ..TickLabels::default()
+                },
             }),
             non_finite: out_of_range(OutOfRange::Transparent),
         },
@@ -1096,7 +1112,12 @@ pub fn kitchen_sink_figure() -> Figure {
                 colourmap: named(ColourmapName::Plasma),
                 norm: ColourScaleNorm::Log,
                 ticks: Ticks::Values(vec![1.0, 10.0]),
-                tick_labels: TickLabels::Text(vec![Text::plain("one"), Text::new("$10$")]),
+                tick_labels: TickLabels {
+                    text: TickLabelText::Custom {
+                        labels: vec![Text::plain("one"), Text::new("$10$")],
+                    },
+                    ..TickLabels::default()
+                },
                 ..ContinuousColourScale::default()
             }),
             non_finite: out_of_range(OutOfRange::Transparent),
@@ -1117,7 +1138,7 @@ pub fn kitchen_sink_figure() -> Figure {
                 below: out_of_range(OutOfRange::Transparent),
                 above: out_of_range(OutOfRange::Clamp),
                 ticks: Ticks::Auto,
-                tick_labels: TickLabels::Auto,
+                tick_labels: TickLabels::default(),
             }),
             non_finite: out_of_range(OutOfRange::Transparent),
         },
@@ -1132,7 +1153,12 @@ pub fn kitchen_sink_figure() -> Figure {
                     label: Some(Text::plain("clipped")),
                 },
                 ticks: Ticks::Values(vec![0.0, 3.0]),
-                tick_labels: TickLabels::Text(vec![Text::plain("low"), Text::plain("high")]),
+                tick_labels: TickLabels {
+                    text: TickLabelText::Custom {
+                        labels: vec![Text::plain("low"), Text::plain("high")],
+                    },
+                    ..TickLabels::default()
+                },
             }),
             non_finite: out_of_range(OutOfRange::Transparent),
         },
@@ -1162,7 +1188,7 @@ pub fn kitchen_sink_figure() -> Figure {
                     .collect(),
                 outside: out_of_range(OutOfRange::Strict),
                 ticks: Ticks::Auto,
-                tick_labels: TickLabels::Auto,
+                tick_labels: TickLabels::default(),
             }),
             non_finite: out_of_range(OutOfRange::Strict),
         },
@@ -1271,21 +1297,24 @@ pub fn kitchen_sink_figure() -> Figure {
             },
             reverse: true,
             ticks: Ticks::Values(vec![1.0, 2.0, 10.0]),
-            tick_labels: TickLabels::Text(vec![
-                Text::plain("one"),
-                Text::new("$2$"),
-                Text::plain("ten"),
-            ]),
-            grid: true,
+            tick_labels: TickLabels {
+                text: TickLabelText::Custom {
+                    labels: vec![Text::plain("one"), Text::new("$2$"), Text::plain("ten")],
+                },
+                angle_deg: 30.0,
+                ..TickLabels::default()
+            },
+            grid: GridLines { visible: true },
             visible: true,
-            tick_label_angle: 30.0,
+            line: AxisLine::default(),
+            tick_marks: TickMarks { visible: false },
             side: AxisSide::Low,
         };
         a.y.ticks = Ticks::Step {
             step: 0.25,
             origin: -0.125,
         };
-        a.y.tick_labels = TickLabels::Hidden;
+        a.y.tick_labels.visible = false;
         a.y.scale = Scale::Log;
         a.box_ = false;
         a.legend = Some(Legend::Inside(InsideLegend {
@@ -1524,12 +1553,13 @@ pub fn kitchen_sink_figure() -> Figure {
             limits: Limits::Auto,
             reverse: true,
             ticks: Ticks::Values(vec![0.1, 1.0, 10.0]),
-            tick_labels: TickLabels::Auto,
-            grid: true,
+            tick_labels: TickLabels::default(),
+            grid: GridLines { visible: true },
             // A three-dimensional axes ignores a tick label angle with a warning, so the
             // only valid angle here is the default.
             visible: true,
-            tick_label_angle: 0.0,
+            line: AxisLine { visible: false },
+            tick_marks: TickMarks::default(),
             // A three-dimensional axes honours a side on every axis, so the z axis is moved to
             // the right-hand vertical edge to carry a side other than the default through
             // every round trip of the kitchen sink.
@@ -2078,7 +2108,7 @@ fn add_bars_stairs_and_cells(b: &mut FigureBuilder, axes: NodeId, bytes: NodeId,
     {
         let a = b.axes(axes);
         a.x.visible = false;
-        a.y.tick_label_angle = 45.0;
+        a.y.tick_labels.angle_deg = 45.0;
     }
     let categories = b.vector(&[1.0, 2.0, 3.0, 4.0]);
     let first = b.vector(&[3.0, 5.0, 2.0, 4.0]);
@@ -2597,9 +2627,18 @@ pub fn visit_floats_mut(fig: &mut Figure, visit: &mut dyn FnMut(String, &mut f64
                 visit(at(&format!("{name}.max")), max);
             }
         }
-        visit(at("x.tick_label_angle"), &mut axes.x.tick_label_angle);
-        visit(at("y.tick_label_angle"), &mut axes.y.tick_label_angle);
-        visit(at("z.tick_label_angle"), &mut axes.z.tick_label_angle);
+        visit(
+            at("x.tick_labels.angle_deg"),
+            &mut axes.x.tick_labels.angle_deg,
+        );
+        visit(
+            at("y.tick_labels.angle_deg"),
+            &mut axes.y.tick_labels.angle_deg,
+        );
+        visit(
+            at("z.tick_labels.angle_deg"),
+            &mut axes.z.tick_labels.angle_deg,
+        );
         for (k, artist) in axes.artists.iter_mut().enumerate() {
             let at = |field: &str| format!("axes[{a}].artists[{k}].{field}");
             match artist {

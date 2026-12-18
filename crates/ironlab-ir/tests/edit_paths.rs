@@ -1602,7 +1602,7 @@ fn an_axis_is_hidden_and_its_tick_labels_rotated_through_its_properties() {
         &fig,
         &tx([
             set(axes, "y.visible", Value::Bool(false)),
-            set(axes, "x.tick_label_angle", Value::Double(90.0)),
+            set(axes, "x.tick_labels.angle_deg", Value::Double(90.0)),
         ]),
     )
     .unwrap();
@@ -1615,23 +1615,27 @@ fn an_axis_is_hidden_and_its_tick_labels_rotated_through_its_properties() {
         Value::Bool(true)
     );
     assert_eq!(
-        edited.get(axes, &path("x.tick_label_angle")).unwrap(),
+        edited.get(axes, &path("x.tick_labels.angle_deg")).unwrap(),
         Value::Double(90.0)
     );
     assert_eq!(
-        edited.get(axes, &path("y.tick_label_angle")).unwrap(),
+        edited.get(axes, &path("y.tick_labels.angle_deg")).unwrap(),
         Value::Double(0.0)
     );
     let mut expected = fig.clone();
     expected.axes[0].y.visible = false;
-    expected.axes[0].x.tick_label_angle = 90.0;
+    expected.axes[0].x.tick_labels.angle_deg = 90.0;
     assert_eq!(edited, expected);
     let (restored, _) = applied(&edited, &inverse).unwrap();
     assert_eq!(restored, fig);
 
     let result = applied(
         &fig,
-        &tx([set(axes, "x.tick_label_angle", Value::Double(f64::NAN))]),
+        &tx([set(
+            axes,
+            "x.tick_labels.angle_deg",
+            Value::Double(f64::NAN),
+        )]),
     );
     assert!(
         matches!(&result, Err(EditError::Invalid(issues)) if issues.iter().any(|issue| issue.kind == IssueKind::InvalidTickLabelAngle)),

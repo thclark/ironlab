@@ -76,7 +76,7 @@ use ironlab_ir::{
     ColourScaleLevels, ColourScaleNorm, ColourScaleOutOfRange, ColourbarOrientation,
     ColourbarTitlePlacement, Colourmap, ColourmapName, ContinuousColourScale, DiscreteColourScale,
     FigureSize, IndexedColourScale, InsideColourbar, InsideColourbarSide, Limits, NodeId,
-    OutOfRange, Panel, PanelColourbar, PanelContent, PanelLocation, Text, TickLabels, Ticks,
+    OutOfRange, Panel, PanelColourbar, PanelContent, PanelLocation, Text, TickLabelText, Ticks,
     TitleAlign, TrackSize, View3d,
 };
 use ironlab_scene::Scene;
@@ -788,6 +788,63 @@ fn the_thickness_of_a_bar_follows_the_font_size_and_not_the_space_of_its_cell() 
     assert_close(thick(TrackSize::Fit, 2.0 * FONT_SIZE), 2.0 * fitted, EXACT);
 }
 
+// Why: the tick labels of a colour scale are the part an axis has, so a colourbar hides them by their visibility:
+// it must then draw no label, give their width back to the plots, and keep its tick marks, which are not labels.
+// Hidden labels keep their texts, so showing them again must restore the bar exactly.
+#[test]
+fn hidden_tick_labels_of_a_bar_draw_nothing_keep_the_tick_marks_and_return_when_shown() {
+    let (mut fx, axes, scale, panel) = column_beside_stack(1, TrackSize::Fit);
+    let c = continuous_mut(&mut fx, scale);
+    c.limits = manual(0.0, 10.0);
+    c.ticks = Ticks::Values(vec![0.0, 5.0, 10.0]);
+    c.tick_labels.text = TickLabelText::Custom {
+        labels: ["low", "middle", "high"].map(Text::plain).to_vec(),
+    };
+    let shown = compile_figure(&fx.fig.clone());
+    continuous_mut(&mut fx, scale).tick_labels.visible = false;
+    let hidden = compile_figure(&fx.fig.clone());
+    continuous_mut(&mut fx, scale).tick_labels.visible = true;
+    let again = compile_figure(&fx.build());
+
+    let owner = ColourbarOwner::Panel(panel);
+    assert_eq!(labels(&owned(&shown, owner)).len(), 3);
+    assert!(
+        labels(&owned(&hidden, owner)).is_empty(),
+        "{:?}",
+        labels(&owned(&hidden, owner))
+    );
+    let segments = |scene: &Scene| -> usize {
+        owned(scene, owner)
+            .iter()
+            .filter(|leaf| leaf.path().is_some())
+            .map(|leaf| leaf.line_segments().len())
+            .sum()
+    };
+    assert_eq!(
+        segments(&hidden),
+        segments(&shown),
+        "the tick marks and the outline stay"
+    );
+    assert!(
+        axes_hit(&hidden, axes[0]).plot_rect.width
+            > axes_hit(&shown, axes[0]).plot_rect.width + FONT_SIZE,
+        "the plot takes the width of the labels"
+    );
+    assert_eq!(again.display_list, shown.display_list);
+}
+
+// Why: a colourbar draws its tick labels level, so an angle on the tick labels of its scale, which validation
+// reports as ignored, must change nothing that is drawn.
+#[test]
+fn a_tick_label_angle_on_a_colour_scale_changes_nothing_drawn() {
+    let (mut fx, _, scale, _) = column_beside_stack(1, TrackSize::Fit);
+    continuous_mut(&mut fx, scale).limits = manual(0.0, 10.0);
+    let level = compile_figure(&fx.fig.clone());
+    continuous_mut(&mut fx, scale).tick_labels.angle_deg = 45.0;
+    let turned = compile_figure(&fx.build());
+    assert_eq!(turned.display_list, level.display_list);
+}
+
 // Why: a vertical bar is read with its values on the right and a horizontal one with its values below, as
 // matplotlib and MATLAB draw them; a label on the other side would collide with the plots the bar sits beside.
 #[test]
@@ -821,7 +878,9 @@ fn longer_tick_labels_widen_a_fitted_column_by_their_extra_width() {
         let c = continuous_mut(&mut fx, scale);
         c.limits = manual(0.0, 10.0);
         c.ticks = Ticks::Values(vec![0.0, 10.0]);
-        c.tick_labels = TickLabels::Text(vec![Text::plain(first), Text::plain("b")]);
+        c.tick_labels.text = TickLabelText::Custom {
+            labels: vec![Text::plain(first), Text::plain("b")],
+        };
         let scene = compile_figure(&fx.build());
         let area = panel_rect(&scene, panel);
         let drawn = owned(&scene, ColourbarOwner::Panel(panel));
@@ -1261,7 +1320,9 @@ fn indexed_ticks_sit_at_entry_centres_and_automatic_ticks_are_whole_numbers() {
     // Labelled entries, as an indexed image's few named classes are.
     if let ColourScaleKind::Indexed(indexed) = &mut fx.scale_mut(scale).kind {
         indexed.ticks = Ticks::Values(vec![0.0, 2.0]);
-        indexed.tick_labels = TickLabels::Text(vec![Text::plain("water"), Text::plain("ice")]);
+        indexed.tick_labels.text = TickLabelText::Custom {
+            labels: vec![Text::plain("water"), Text::plain("ice")],
+        };
     }
     let scene = compile_figure(&fx.build());
     let hit = bar_of(&scene, ColourbarOwner::Panel(panel));

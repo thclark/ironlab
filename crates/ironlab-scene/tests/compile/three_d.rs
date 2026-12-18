@@ -1,8 +1,6 @@
 //! Three-dimensional axes: surfaces, painter's ordering, 3D artists and box decorations.
 
-use ironlab_ir::{
-    Colour, ColourSpec, ContourPlacement, Levels, Limits, NodeId, Scale, TickLabels, View3d,
-};
+use ironlab_ir::{Colour, ColourSpec, ContourPlacement, Levels, Limits, NodeId, Scale, View3d};
 use ironlab_scene::Scene;
 use ironlab_scene::display::Point;
 use ironlab_scene::hit::AxesHitKind;
@@ -490,7 +488,7 @@ fn decorated_3d(grid: GridOn) -> (Scene, NodeId) {
     axes.x.label = crate::common::text("East");
     axes.y.label = crate::common::text("North");
     axes.z.label = crate::common::text("Height");
-    axes.x.grid = matches!(grid, GridOn::XOnly);
+    axes.x.grid.visible = matches!(grid, GridOn::XOnly);
     (compile_figure(&fx.build()), ax)
 }
 
@@ -896,7 +894,7 @@ fn exponent_surface(log: [bool; 3]) -> (Scene, NodeId) {
             min: lift(on, min),
             max: lift(on, max),
         };
-        axis.tick_labels = TickLabels::Hidden;
+        axis.tick_labels.visible = false;
         if on {
             axis.scale = Scale::Log;
         }

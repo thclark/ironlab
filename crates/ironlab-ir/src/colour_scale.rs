@@ -196,7 +196,7 @@ impl Default for ContinuousColourScale {
             below: ColourScaleOutOfRange::new(OutOfRange::Clamp),
             above: ColourScaleOutOfRange::new(OutOfRange::Clamp),
             ticks: Ticks::Auto,
-            tick_labels: TickLabels::Auto,
+            tick_labels: TickLabels::default(),
         }
     }
 }
@@ -239,7 +239,7 @@ impl Default for DiscreteColourScale {
             below: ColourScaleOutOfRange::new(OutOfRange::Clamp),
             above: ColourScaleOutOfRange::new(OutOfRange::Clamp),
             ticks: Ticks::Auto,
-            tick_labels: TickLabels::Auto,
+            tick_labels: TickLabels::default(),
         }
     }
 }
@@ -301,7 +301,7 @@ impl Default for IndexedColourScale {
             colours: Vec::new(),
             outside: ColourScaleOutOfRange::new(OutOfRange::Strict),
             ticks: Ticks::Auto,
-            tick_labels: TickLabels::Auto,
+            tick_labels: TickLabels::default(),
         }
     }
 }

@@ -608,14 +608,17 @@ fn the_properties_of_a_node_are_grouped_by_the_first_segment_of_their_path() {
     assert_eq!(
         labels,
         [
-            "grid",
+            "grid.visible",
             "label",
             "limits",
+            "line.visible",
             "reverse",
             "scale",
             "side",
-            "tick_label_angle",
-            "tick_labels",
+            "tick_labels.angle_deg",
+            "tick_labels.text",
+            "tick_labels.visible",
+            "tick_marks.visible",
             "ticks",
             "visible"
         ],
@@ -677,7 +680,7 @@ fn the_z_axis_is_shown_only_while_the_axes_is_three_dimensional() {
         flat.contains(&"x/limits".to_owned()) && flat.contains(&"y/limits".to_owned()),
         "the axes it does draw are still shown: {flat:?}"
     );
-    for label in ["label", "scale", "limits", "grid"] {
+    for label in ["label", "scale", "limits", "grid.visible"] {
         assert!(
             !is_shown(
                 state.figure(),
@@ -690,7 +693,13 @@ fn the_z_axis_is_shown_only_while_the_axes_is_three_dimensional() {
     }
 
     let solid = row_paths(&groups_of(&state, SOLID));
-    for row in ["z/label", "z/scale", "z/limits", "z/limits.min", "z/grid"] {
+    for row in [
+        "z/label",
+        "z/scale",
+        "z/limits",
+        "z/limits.min",
+        "z/grid.visible",
+    ] {
         assert!(
             solid.contains(&(*row).to_owned()),
             "a 3D axes shows {row}: {solid:?}"
@@ -707,7 +716,7 @@ fn the_z_axis_is_shown_only_while_the_axes_is_three_dimensional() {
         })
     )));
     let promoted = row_paths(&groups_of(&state, FLAT));
-    for row in ["z/label", "z/scale", "z/limits", "z/grid"] {
+    for row in ["z/label", "z/scale", "z/limits", "z/grid.visible"] {
         assert!(
             promoted.contains(&(*row).to_owned()),
             "promoting the axes shows {row}: {promoted:?}"

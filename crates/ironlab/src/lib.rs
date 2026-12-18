@@ -134,8 +134,8 @@ pub use ironlab_ir::{
     Coords, FillStyle, InsideColourbarSide, InsideLegend, Interpreter, IssueKind, Legend,
     LegendEntries, LegendEntryColumns, LegendEntryLayout, LegendEntryOrder, LegendItem,
     LegendItemContent, LegendLocation, LegendSample, LineStyle, MarkerStyle, NodeId, Orientation,
-    PanelLegend, PanelLocation, Parameter, Scale, StepAt, Text, TickLabels, Ticks, TitleAlign,
-    TrackSize, ValidationIssue, ValidationReport,
+    PanelLegend, PanelLocation, Parameter, Scale, StepAt, Text, TickLabelText, TickLabels, Ticks,
+    TitleAlign, TrackSize, ValidationIssue, ValidationReport,
 };
 
 /// How a dense artist and a three-dimensional axes are drawn when the figure is exported,

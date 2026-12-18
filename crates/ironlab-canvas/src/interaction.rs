@@ -75,7 +75,7 @@ use ironlab_ir::{
     ColourScaleKey, ColourScaleKind, ColourScaleLevels, ColourScaleNorm, ColourScaleSlot,
     ColourbarOrientation, Coords, Dimension, DiscreteColourScale, Edit, EditError, Figure,
     IndexedColourScale, Limits, NdArray, NodeId, PixelRange, Projection, PropertyPath, Scale,
-    TickLabels, Ticks, Transaction, Value, View3d, command,
+    TickLabelText, Ticks, Transaction, Value, View3d, command,
 };
 use ironlab_scene::display::{Point, Rect};
 pub use ironlab_scene::hit::BinReading;
@@ -1844,7 +1844,9 @@ fn span_of(bar: &ColourbarHit, map: &AxisMap, low: f64, high: f64) -> Rect {
 /// Returns the text tick label of an axis at `position`, when the axis has explicit ticks labelled with text and one
 /// of them falls exactly there.
 fn category_name(axis: &Axis, position: f64) -> Option<String> {
-    let (Ticks::Values(values), TickLabels::Text(labels)) = (&axis.ticks, &axis.tick_labels) else {
+    let (Ticks::Values(values), TickLabelText::Custom { labels }) =
+        (&axis.ticks, &axis.tick_labels.text)
+    else {
         return None;
     };
     let at = values.iter().position(|value| *value == position)?;
@@ -1854,7 +1856,8 @@ fn category_name(axis: &Axis, position: f64) -> Option<String> {
 /// Returns the source text of the label of the tick an indexed scale places at entry `index`, when its ticks are
 /// explicit values with explicit labels and one of them is that entry.
 fn tick_label_at(scale: &IndexedColourScale, index: usize) -> Option<String> {
-    let (Ticks::Values(values), TickLabels::Text(labels)) = (&scale.ticks, &scale.tick_labels)
+    let (Ticks::Values(values), TickLabelText::Custom { labels }) =
+        (&scale.ticks, &scale.tick_labels.text)
     else {
         return None;
     };

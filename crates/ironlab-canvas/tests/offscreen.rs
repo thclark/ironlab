@@ -5729,11 +5729,17 @@ fn a_globe_image_shows_the_colour_of_its_near_side_at_the_projected_pixel_centre
             // The angle tick labels lie outside the frame circles and would take room from the fit; hidden, they leave
             // the sphere fitted to the plot rectangle as its own circumscribing sphere.
             x: Axis {
-                tick_labels: TickLabels::Hidden,
+                tick_labels: TickLabels {
+                    visible: false,
+                    ..TickLabels::default()
+                },
                 ..manual(0.0, 360.0)
             },
             y: Axis {
-                tick_labels: TickLabels::Hidden,
+                tick_labels: TickLabels {
+                    visible: false,
+                    ..TickLabels::default()
+                },
                 ..manual(-90.0, 90.0)
             },
             z: manual(0.0, 1.0),

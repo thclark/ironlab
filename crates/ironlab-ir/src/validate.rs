@@ -7,7 +7,9 @@ use crate::artist::{
     ContourPlacement, Coords, Grid, Image, ImagePlacement, ImagePlane, Levels, PerBar, PixelRange,
     Quiver, ScalarImage, Series, Stairs, StairsData, Surface,
 };
-use crate::axes::{Aspect, Axes, Axis, Limits, PolarAngle, Projection, Scale, TickLabels, Ticks};
+use crate::axes::{
+    Aspect, Axes, Axis, Limits, PolarAngle, Projection, Scale, TickLabelText, TickLabels, Ticks,
+};
 use crate::colour_scale::{
     ColourMapping, ColourScale, ColourScaleClass, ColourScaleDomain, ColourScaleKind,
     ColourScaleLevels, ColourScaleNorm, Colourmap, LISTED_COLOURMAP_MAX, LISTED_COLOURMAP_MIN,
@@ -306,11 +308,12 @@ pub enum IssueKind {
     /// The tick label angle of an axis that is drawn is not finite. It is reported against
     /// the axes; the z axis of a two-dimensional axes is ignored.
     InvalidTickLabelAngle,
-    /// An axis has a tick label angle other than 0 that is ignored: any axis of a
-    /// three-dimensional axes, whose tick labels lie along projected edges, or the angular
-    /// x axis of a polar axes, whose tick labels are placed around the rim. This is a
-    /// warning, not an error, because the figure is drawn with level labels. It is
-    /// reported against the axes.
+    /// A tick label angle other than 0 is ignored: on any axis of a three-dimensional axes,
+    /// whose tick labels lie along projected edges, on the angular x axis of a polar axes,
+    /// whose tick labels are placed around the rim, or on a colour scale, because a
+    /// colourbar draws its tick labels level. This is a warning, not an error, because the
+    /// figure is drawn with level labels. It is reported against the axes or the colour
+    /// scale.
     TickLabelAngleIgnored,
     /// An axis that carries an angle is logarithmic: x of a polar, cylindrical or
     /// spherical axes, or y (the polar angle) of a spherical axes. An angle wraps around a
@@ -506,6 +509,19 @@ impl Check for ColourScale {
     fn check(&self, validator: &mut Validator<'_>, _: &Figure) {
         for (kind, message) in colour_scale_problems(self) {
             validator.error(Some(self.id), kind, message);
+        }
+        if let Some((_, labels)) = colour_scale_ticks(self)
+            && labels.angle_deg != 0.0
+        {
+            validator.warning(
+                Some(self.id),
+                IssueKind::TickLabelAngleIgnored,
+                format!(
+                    "the tick label angle {} of the colour scale is ignored, because a \
+                     colourbar draws its tick labels level",
+                    labels.angle_deg
+                ),
+            );
         }
     }
 }
@@ -1025,7 +1041,7 @@ impl<'a> Validator<'a> {
             axes_drawn.push(("z", &axes.z));
         }
         for &(name, axis) in &axes_drawn {
-            let angle = axis.tick_label_angle;
+            let angle = axis.tick_labels.angle_deg;
             if !angle.is_finite() {
                 self.error(
                     Some(axes.id),
@@ -3091,18 +3107,23 @@ fn colour_scale_problems(scale: &ColourScale) -> Vec<(IssueKind, String)> {
         _ => None,
     };
     problems.extend(entries.map(|message| (IssueKind::InvalidColourScale, message.to_owned())));
-    let ticks = match &scale.kind {
+    if let Some((ticks, labels)) = colour_scale_ticks(scale) {
+        problems.extend(tick_problems("colour scale", ticks, labels, log));
+    }
+    problems
+}
+
+/// Returns the ticks and the tick labels of a colourbar that shows the scale, or `None`
+/// for a categorical scale, whose categories are labelled one by one.
+fn colour_scale_ticks(scale: &ColourScale) -> Option<(&Ticks, &TickLabels)> {
+    match &scale.kind {
         ColourScaleKind::Continuous(continuous) => {
             Some((&continuous.ticks, &continuous.tick_labels))
         }
         ColourScaleKind::Discrete(discrete) => Some((&discrete.ticks, &discrete.tick_labels)),
         ColourScaleKind::Indexed(indexed) => Some((&indexed.ticks, &indexed.tick_labels)),
         ColourScaleKind::Categorical(_) => None,
-    };
-    if let Some((ticks, labels)) = ticks {
-        problems.extend(tick_problems("colour scale", ticks, labels, log));
     }
-    problems
 }
 
 /// Returns why manual limits, named `name` in the message, cannot be used, or `None` when
@@ -3126,8 +3147,8 @@ fn limits_problem(name: &str, limits: Limits, log: bool) -> Option<String> {
 }
 
 /// Returns the problems of the ticks of an axis or a colour scale, named `name` in the
-/// messages: ticks that cannot be placed, and explicit tick labels that do not name
-/// explicit tick values one by one. `log` says whether the ticks lie on a logarithmic
+/// messages: ticks that cannot be placed, and explicit tick labels, visible or hidden, that
+/// do not name explicit tick values one by one. `log` says whether the ticks lie on a logarithmic
 /// axis or scale, where every explicit value must be positive.
 fn tick_problems(
     name: &str,
@@ -3162,7 +3183,7 @@ fn tick_problems(
         }
     };
     problems.extend(placement.map(|message| (IssueKind::InvalidTicks, message)));
-    if let TickLabels::Text(texts) = tick_labels {
+    if let TickLabelText::Custom { labels: texts } = &tick_labels.text {
         let labels = match ticks {
             Ticks::Values(values) if values.len() == texts.len() => None,
             Ticks::Values(values) => Some(format!(

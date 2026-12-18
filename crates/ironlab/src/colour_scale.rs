@@ -5,7 +5,7 @@ use ironlab_ir::{
     Artist, CategoricalColourScale, Colour, ColourCategory, ColourScale, ColourScaleKey,
     ColourScaleKind, ColourScaleLevels, ColourScaleNorm, ColourScaleOutOfRange, ColourmapName,
     ContinuousColourScale, DiscreteColourScale, IndexedColourScale, Limits, NodeId, OutOfRange,
-    Text, TickLabels, Ticks,
+    Text, TickLabelText, TickLabels, Ticks,
 };
 use ironlab_scene::maths::colourmap::{self, Lut};
 
@@ -294,14 +294,15 @@ impl ColourScaleMut<'_> {
             .unzip();
         self.with_ticks(|ticks, tick_labels| {
             *ticks = Ticks::Values(values);
-            *tick_labels = TickLabels::Text(labels);
+            tick_labels.text = TickLabelText::Custom { labels };
+            tick_labels.visible = true;
         })
     }
 
-    /// Hides the tick labels of every colourbar that shows the scale, keeping its ticks. A
-    /// categorical scale is left as it is.
+    /// Hides the tick labels of every colourbar that shows the scale, keeping its ticks and
+    /// the texts of the labels. A categorical scale is left as it is.
     pub fn tick_labels_hidden(&mut self) -> &mut Self {
-        self.with_ticks(|_, tick_labels| *tick_labels = TickLabels::Hidden)
+        self.with_ticks(|_, tick_labels| tick_labels.visible = false)
     }
 
     /// Shows the key of one out-of-range category, with its default label, on every

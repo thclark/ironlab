@@ -202,16 +202,24 @@ pub fn representative_figures() -> Vec<Figure> {
             (axis.ticks, axis.tick_labels) = match axis.ticks {
                 Ticks::Auto => (
                     Ticks::Values(vec![2.0, 5.0]),
-                    TickLabels::Text(vec![Text::plain("two"), Text::new("$5$")]),
+                    TickLabels {
+                        text: TickLabelText::Custom {
+                            labels: vec![Text::plain("two"), Text::new("$5$")],
+                        },
+                        ..TickLabels::default()
+                    },
                 ),
                 Ticks::Values(_) => (
                     Ticks::Step {
                         step: 0.5,
                         origin: 1.0,
                     },
-                    TickLabels::Hidden,
+                    TickLabels {
+                        visible: false,
+                        ..TickLabels::default()
+                    },
                 ),
-                Ticks::Step { .. } => (Ticks::Values(vec![2.0, 4.0]), TickLabels::Auto),
+                Ticks::Step { .. } => (Ticks::Values(vec![2.0, 4.0]), TickLabels::default()),
             };
         }
         // The kitchen-sink figure sets manual limits only on some x axes and colour limits.
@@ -365,16 +373,24 @@ pub fn representative_figures() -> Vec<Figure> {
             (*ticks, *labels) = match ticks {
                 Ticks::Auto => (
                     Ticks::Values(vec![2.0, 5.0]),
-                    TickLabels::Text(vec![Text::plain("two"), Text::new("$5$")]),
+                    TickLabels {
+                        text: TickLabelText::Custom {
+                            labels: vec![Text::plain("two"), Text::new("$5$")],
+                        },
+                        ..TickLabels::default()
+                    },
                 ),
                 Ticks::Values(_) => (
                     Ticks::Step {
                         step: 0.5,
                         origin: 1.0,
                     },
-                    TickLabels::Hidden,
+                    TickLabels {
+                        visible: false,
+                        ..TickLabels::default()
+                    },
                 ),
-                Ticks::Step { .. } => (Ticks::Values(vec![2.0, 4.0]), TickLabels::Auto),
+                Ticks::Step { .. } => (Ticks::Values(vec![2.0, 4.0]), TickLabels::default()),
             };
         };
         match &mut scale.kind {
@@ -671,8 +687,19 @@ pub fn perturb(value: &Value) -> Value {
             ..*view
         }),
         Value::Axis(axis) => Value::Axis(Axis {
-            grid: !axis.grid,
+            grid: GridLines {
+                visible: !axis.grid.visible,
+            },
             ..axis.clone()
+        }),
+        Value::AxisLine(line) => Value::AxisLine(AxisLine {
+            visible: !line.visible,
+        }),
+        Value::TickMarks(marks) => Value::TickMarks(TickMarks {
+            visible: !marks.visible,
+        }),
+        Value::GridLines(grid) => Value::GridLines(GridLines {
+            visible: !grid.visible,
         }),
         Value::Orientation(Orientation::Vertical) => Value::Orientation(Orientation::Horizontal),
         Value::Orientation(Orientation::Horizontal) => Value::Orientation(Orientation::Vertical),
@@ -747,14 +774,21 @@ pub fn perturb(value: &Value) -> Value {
         Value::Ticks(Ticks::Values(values)) => {
             Value::Ticks(Ticks::Values(values.iter().map(|v| v * 2.0).collect()))
         }
-        Value::TickLabels(TickLabels::Auto) => Value::TickLabels(TickLabels::Hidden),
-        Value::TickLabels(TickLabels::Hidden) => Value::TickLabels(TickLabels::Auto),
-        Value::TickLabels(TickLabels::Text(texts)) => Value::TickLabels(TickLabels::Text(
-            texts
-                .iter()
-                .map(|t| Text::plain(format!("{} (edited)", t.content)))
-                .collect(),
-        )),
+        Value::TickLabels(labels) => Value::TickLabels(TickLabels {
+            visible: !labels.visible,
+            ..labels.clone()
+        }),
+        Value::TickLabelText(TickLabelText::Auto) => Value::TickLabelText(TickLabelText::Custom {
+            labels: vec![Text::plain("edited")],
+        }),
+        Value::TickLabelText(TickLabelText::Custom { labels }) => {
+            Value::TickLabelText(TickLabelText::Custom {
+                labels: labels
+                    .iter()
+                    .map(|t| Text::plain(format!("{} (edited)", t.content)))
+                    .collect(),
+            })
+        }
         Value::Aspect(Aspect::Auto) => Value::Aspect(Aspect::Equal),
         Value::Aspect(Aspect::Equal) => Value::Aspect(Aspect::Ratio { y: 2.0, z: 1.0 }),
         Value::Aspect(Aspect::Ratio { .. }) => Value::Aspect(Aspect::Auto),
@@ -943,23 +977,23 @@ pub fn perturb(value: &Value) -> Value {
             }))
         }
         Value::ContinuousColourScale(c) => Value::ContinuousColourScale(ContinuousColourScale {
-            tick_labels: match c.tick_labels {
-                TickLabels::Hidden => TickLabels::Auto,
-                _ => TickLabels::Hidden,
+            tick_labels: TickLabels {
+                visible: !c.tick_labels.visible,
+                ..c.tick_labels.clone()
             },
             ..c.clone()
         }),
         Value::DiscreteColourScale(d) => Value::DiscreteColourScale(DiscreteColourScale {
-            tick_labels: match d.tick_labels {
-                TickLabels::Hidden => TickLabels::Auto,
-                _ => TickLabels::Hidden,
+            tick_labels: TickLabels {
+                visible: !d.tick_labels.visible,
+                ..d.tick_labels.clone()
             },
             ..d.clone()
         }),
         Value::IndexedColourScale(i) => Value::IndexedColourScale(IndexedColourScale {
-            tick_labels: match i.tick_labels {
-                TickLabels::Hidden => TickLabels::Auto,
-                _ => TickLabels::Hidden,
+            tick_labels: TickLabels {
+                visible: !i.tick_labels.visible,
+                ..i.tick_labels.clone()
             },
             ..i.clone()
         }),
@@ -1020,7 +1054,7 @@ fn other_orientation(orientation: ColourbarOrientation) -> ColourbarOrientation 
 ///
 /// There is no `Value::DataId`: a reference to a data array is a [`Value::NodeId`] like
 /// any other reference to a node.
-pub const VALUE_VARIANTS: usize = 89;
+pub const VALUE_VARIANTS: usize = 93;
 
 /// Returns a distinct index from zero for each variant of [`Value`].
 ///
@@ -1118,6 +1152,10 @@ pub fn value_variant(value: &Value) -> usize {
         Value::PolarAngle(_) => 86,
         Value::AxisSide(_) => 87,
         Value::FillStyle(_) => 88,
+        Value::AxisLine(_) => 89,
+        Value::TickMarks(_) => 90,
+        Value::TickLabelText(_) => 91,
+        Value::GridLines(_) => 92,
     }
 }
 
@@ -1210,24 +1248,36 @@ pub fn sample_values() -> Vec<Value> {
             limits: manual(1.0, 100.0),
             reverse: true,
             ticks: Ticks::Values(vec![1.0, 10.0, 100.0]),
-            tick_labels: TickLabels::Text(vec![
-                Text::plain("1"),
-                Text::new("$10$"),
-                Text::plain("100"),
-            ]),
-            grid: true,
+            tick_labels: TickLabels {
+                text: TickLabelText::Custom {
+                    labels: vec![Text::plain("1"), Text::new("$10$"), Text::plain("100")],
+                },
+                angle_deg: -37.5,
+                ..TickLabels::default()
+            },
+            grid: GridLines { visible: true },
             visible: false,
-            tick_label_angle: -37.5,
+            line: AxisLine { visible: false },
+            tick_marks: TickMarks { visible: false },
             side: AxisSide::High,
         }),
         Value::Ticks(Ticks::Step {
             step: 0.2,
             origin: -0.1,
         }),
-        Value::TickLabels(TickLabels::Text(vec![
-            Text::plain("upper surface"),
-            Text::new("$x/c$"),
-        ])),
+        Value::AxisLine(AxisLine { visible: false }),
+        Value::TickMarks(TickMarks { visible: false }),
+        Value::TickLabels(TickLabels {
+            visible: false,
+            text: TickLabelText::Custom {
+                labels: vec![Text::plain("upper surface"), Text::new("$x/c$")],
+            },
+            angle_deg: 22.5,
+        }),
+        Value::TickLabelText(TickLabelText::Custom {
+            labels: vec![Text::plain("lower surface"), Text::new("$y/c$")],
+        }),
+        Value::GridLines(GridLines { visible: true }),
         Value::Aspect(Aspect::Ratio { y: 0.25, z: 3.0 }),
         Value::AspectAdjust(AspectAdjust::Limits),
         Value::TitleAlign(TitleAlign::Left),
@@ -1356,7 +1406,12 @@ pub fn sample_values() -> Vec<Value> {
                 limits: manual(-1.0, 1.0),
             },
             ticks: Ticks::Values(vec![-1.0, 1.0]),
-            tick_labels: TickLabels::Text(vec![Text::plain("low"), Text::plain("high")]),
+            tick_labels: TickLabels {
+                text: TickLabelText::Custom {
+                    labels: vec![Text::plain("low"), Text::plain("high")],
+                },
+                ..TickLabels::default()
+            },
             ..DiscreteColourScale::default()
         }),
         Value::IndexedColourScale(IndexedColourScale {
