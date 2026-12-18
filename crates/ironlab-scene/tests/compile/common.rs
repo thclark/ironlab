@@ -8,10 +8,10 @@ use std::sync::OnceLock;
 
 use ironlab_ir::{
     Artist, Axes, Bar, Cell, Cells, Colour, ColourScale, ColourScaleKind, ColourScaleOutOfRange,
-    ContinuousColourScale, Contour, DataArray, Figure, Grid, Image, ImagePlacement, ImagePlane,
-    IndexedColourScale, Legend, LineStyle, MarkerShape, MarkerStyle, NdArray, NodeId, OutOfRange,
-    Panel, PanelContent, PanelLegend, PixelRange, Projection, Quiver, ScalarImage, Series, Stairs,
-    StairsData, StepAt, Surface, Text, TitleAlign, View3d,
+    ColourSpec, ContinuousColourScale, Contour, DataArray, Figure, FillStyle, Grid, Image,
+    ImagePlacement, ImagePlane, IndexedColourScale, Legend, LineStyle, MarkerShape, MarkerStyle,
+    NdArray, NodeId, OutOfRange, Panel, PanelContent, PanelLegend, PixelRange, Projection, Quiver,
+    ScalarImage, Series, Stairs, StairsData, StepAt, Surface, Text, TitleAlign, View3d,
 };
 use ironlab_scene::display::Rgba;
 use ironlab_scene::maths::colourmap::{Lut, VIRIDIS};
@@ -264,6 +264,7 @@ impl Fx {
                 ..LineStyle::default()
             };
             s.marker = MarkerStyle {
+                visible: true,
                 shape: MarkerShape::Circle,
                 ..MarkerStyle::default()
             };
@@ -694,6 +695,24 @@ impl Fx {
     /// Finishes the figure.
     pub fn build(self) -> Figure {
         self.fig
+    }
+}
+
+/// Returns `part` shown in the given colour, or hidden in its own colour for `None`.
+pub fn fill_in(colour: Option<ColourSpec>, part: FillStyle) -> FillStyle {
+    FillStyle {
+        visible: colour.is_some(),
+        colour: colour.unwrap_or(part.colour),
+        ..part
+    }
+}
+
+/// Returns `part` shown in the given colour, or hidden in its own colour for `None`.
+pub fn line_in(colour: Option<ColourSpec>, part: LineStyle) -> LineStyle {
+    LineStyle {
+        visible: colour.is_some(),
+        colour: colour.unwrap_or(part.colour),
+        ..part
     }
 }
 

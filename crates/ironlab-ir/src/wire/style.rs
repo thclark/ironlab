@@ -22,11 +22,12 @@ proto_file! {
             Auto(ColourSpecAuto) automatic = 1;
             /// A fixed colour.
             Rgba(ColourSpecRgba) rgba = 2;
-            /// Nothing is drawn.
-            None(ColourSpecNone) none = 3;
             /// The colour is mapped through the colour scale of the artist.
             Colourmapped(ColourSpecColourmapped) colourmapped = 4;
         }
+        /// The number and name of the colour that drew nothing, which the `visible`
+        /// property of each part replaced.
+        reserved 3, none;
     }
 
     /// The renderer chooses the colour: for series the next colour of the axes colour
@@ -38,9 +39,6 @@ proto_file! {
         /// The colour to use.
         message Colour colour = 1;
     }
-
-    /// Nothing is drawn, which is how a marker has no face or no edge.
-    message ColourSpecNone {}
 
     /// The colour is mapped from the data value through the colour scale that the
     /// artist names.
@@ -89,22 +87,28 @@ proto_file! {
         LongDash = 7;
     }
 
-    /// The style of the markers drawn at data points.
+    /// The markers drawn at data points.
     message MarkerStyle {
-        /// The marker shape.
+        /// Whether the markers are drawn; absent means the default of the context.
+        optional bool visible = 5;
+        /// The shape of the markers.
         enum MarkerShape shape = 1;
-        /// The marker size in points, measured as the width of the marker.
+        /// The size of the markers in points, measured as the width of a marker.
         optional double size_pt = 2;
-        /// The colour of the marker interior.
-        message ColourSpec face = 3;
-        /// The colour of the marker outline.
-        message ColourSpec edge = 4;
+        /// The numbers of the colours of the interior and the outline, which the face
+        /// and the edge replaced.
+        reserved 3, 4;
+        /// The interior of the markers.
+        message FillStyle face = 6;
+        /// The outline of the markers.
+        message LineStyle edge = 7;
     }
 
     /// The shape of a marker.
     enum MarkerShape {
-        /// No marker is drawn.
-        None = 1;
+        /// The number and name of the shape that drew no marker, which the `visible`
+        /// property of the markers replaced.
+        reserved 1, None;
         /// A circle.
         Circle = 2;
         /// An axis-aligned square.

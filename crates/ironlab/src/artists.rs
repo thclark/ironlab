@@ -11,7 +11,7 @@ use ironlab_ir::{
 };
 
 use crate::axes::AxesMut;
-use crate::colour::{IntoColourSpec, paint, set_dash};
+use crate::colour::{IntoColourSpec, marker_edge_width_pt, paint, set_dash};
 use crate::colour_scale;
 use crate::data::DataSource;
 
@@ -245,6 +245,12 @@ pub struct SeriesMut<'a> {
 
 artist_handle!(SeriesMut, Series, scaled);
 
+/// Gives the edges of the markers of a series the width that follows its line, which the
+/// facade keeps whenever it changes the width or the visibility of the line.
+pub(crate) fn follow_line(series: &mut Series) {
+    series.marker.edge.width_pt = marker_edge_width_pt(&series.line);
+}
+
 impl SeriesMut<'_> {
     /// Returns the node identifier of the series.
     #[must_use]
@@ -297,33 +303,44 @@ impl SeriesMut<'_> {
             Some(colour) => series.line.colour = colour,
             None => {
                 series.line.visible = false;
-                for part in [&mut series.marker.face, &mut series.marker.edge] {
-                    if *part == ColourSpec::Auto {
-                        *part = ColourSpec::None;
-                    }
-                }
+                let marker = &mut series.marker;
+                marker.face.visible &= marker.face.colour != ColourSpec::Auto;
+                marker.edge.visible &= marker.edge.colour != ColourSpec::Auto;
+                follow_line(series);
             }
         }
         self
     }
 
     /// Sets the line width in points.
+    ///
+    /// The edges of the markers follow the line: they take its width, held between 0.5 and
+    /// 1.5 points, while the line is drawn, and 0.5 points while it is hidden.
     pub fn line_width(&mut self, width_pt: f64) -> &mut Self {
-        self.artist().line.width_pt = width_pt;
+        let series = self.artist();
+        series.line.width_pt = width_pt;
+        follow_line(series);
         self
     }
 
     /// Sets the dash pattern of the line and shows the line, which joins the markers of a
     /// scatter; `None` hides it, so that only the markers are drawn.
     pub fn dash(&mut self, dash: impl Into<Option<DashStyle>>) -> &mut Self {
-        set_dash(&mut self.artist().line, dash.into());
+        let series = self.artist();
+        set_dash(&mut series.line, dash.into());
+        follow_line(series);
         self
     }
 
-    /// Sets the shape of the markers drawn at the points;
-    /// [`Marker::None`](crate::Marker::None) draws no markers.
-    pub fn marker(&mut self, shape: MarkerShape) -> &mut Self {
-        self.artist().marker.shape = shape;
+    /// Sets the shape of the markers drawn at the points and shows them; `None` hides
+    /// them and keeps their shape.
+    pub fn marker(&mut self, shape: impl Into<Option<MarkerShape>>) -> &mut Self {
+        let marker = &mut self.artist().marker;
+        let shape = shape.into();
+        marker.visible = shape.is_some();
+        if let Some(shape) = shape {
+            marker.shape = shape;
+        }
         self
     }
 
@@ -336,17 +353,28 @@ impl SeriesMut<'_> {
         self
     }
 
-    /// Sets the colour of the marker interiors, which are unfilled by default; an
-    /// automatic face takes the colour of the series.
+    /// Sets the colour of the marker interiors, which are unfilled by default, and fills
+    /// them; an automatic face takes the colour of the series, and `None` leaves the
+    /// markers unfilled.
     pub fn marker_face(&mut self, colour: impl IntoColourSpec) -> &mut Self {
-        self.artist().marker.face = colour.into_colour_spec().unwrap_or(ColourSpec::None);
+        let face = &mut self.artist().marker.face;
+        paint(
+            &mut face.visible,
+            &mut face.colour,
+            colour.into_colour_spec(),
+        );
         self
     }
 
     /// Sets the colour of the marker outlines, which follow the colour of the series by
-    /// default.
+    /// default; `None` hides the outlines.
     pub fn marker_edge(&mut self, colour: impl IntoColourSpec) -> &mut Self {
-        self.artist().marker.edge = colour.into_colour_spec().unwrap_or(ColourSpec::None);
+        let edge = &mut self.artist().marker.edge;
+        paint(
+            &mut edge.visible,
+            &mut edge.colour,
+            colour.into_colour_spec(),
+        );
         self
     }
 
@@ -354,7 +382,8 @@ impl SeriesMut<'_> {
     /// `scatter(..., 'filled')`), which is the colour of each point's colour data when
     /// the series has some.
     pub fn filled(&mut self) -> &mut Self {
-        self.artist().marker.face = ColourSpec::Auto;
+        let face = &mut self.artist().marker.face;
+        paint(&mut face.visible, &mut face.colour, Some(ColourSpec::Auto));
         self
     }
 

@@ -41,8 +41,9 @@
 //!   and has no grid lines.
 //! - A three-dimensional view has an azimuth of −37.5°, an elevation of 30°, a zoom
 //!   of 1 and no pan.
-//! - A line style is a solid 0.75 pt line in the automatic colour, and a marker style
-//!   has no shape, a size of 4 pt, no face colour and the automatic edge colour.
+//! - A line style is a visible, solid, opaque 0.75 pt line in the automatic colour, and a
+//!   marker style is hidden circles of 4 pt with a hidden automatic face and a visible
+//!   automatic edge 0.5 pt wide.
 //! - A series draws a line in the line style's defaults, without markers, size or
 //!   colour data; a contour takes the levels of its colour scale and draws them as
 //!   colourmapped, unfilled isolines in the bottom plane; a quiver scales arrows automatically with heads of 0.3 of the arrow length; a surface has

@@ -1054,9 +1054,10 @@ fn draw_segments(
 /// colour-mapped line and one value per point, the colour of each point. A colourmapped marker face or edge takes the
 /// colour of its point's value, and without colour data the colour of the series. A point whose colour value the
 /// scale draws nothing for (a non-finite value under the default transparent policy) is not drawn: it has no marker,
-/// and it breaks the line, so neither segment that meets it is drawn. A series that draws a line strokes its marker
-/// edges at its line width held to 0.5–1.5 pt, and one that draws no line at 0.5 pt, as the line and the scatter that
-/// a series replaced did. The opacity of the line fades the line alone, and not the markers that follow its colour.
+/// and it breaks the line, so neither segment that meets it is drawn. The markers are drawn when
+/// they are visible, each with its visible face and its visible edge, faded by the opacity of that part; the edge is
+/// stroked solid at its own width. The opacity of the line fades the line alone, and not the markers that follow its
+/// colour.
 fn draw_series(
     draw: &mut Draw,
     series: &Series,
@@ -1085,14 +1086,17 @@ fn draw_series(
         Some(colours) if mapped_line => colours[i],
         _ => own,
     };
-    let part = |spec: ColourSpec, i: usize| match spec {
-        ColourSpec::Auto => series_colour(i),
-        ColourSpec::Colourmapped => match &point_colours {
-            Some(colours) => colours[i],
-            None => series_colour(i),
-        },
-        ColourSpec::Rgba { colour } => Some(style::ir_colour(colour)),
-        ColourSpec::None => None,
+    // The colour of the face or the edge of the marker at a point, faded by the opacity of the part.
+    let part = |shown: Option<ColourSpec>, opacity: f64, i: usize| {
+        let colour = match shown? {
+            ColourSpec::Auto => series_colour(i),
+            ColourSpec::Colourmapped => match &point_colours {
+                Some(colours) => colours[i],
+                None => series_colour(i),
+            },
+            ColourSpec::Rgba { colour } => Some(style::ir_colour(colour)),
+        };
+        style::marker_part(colour, opacity)
     };
     // A point whose colour the scale draws nothing for cannot be placed, so it breaks the line as a gap does.
     let at = |i: usize| match &point_colours {
@@ -1186,12 +1190,10 @@ fn draw_series(
             }
         }
     }
-    if let Some(outline) = style::marker_outline(series.marker.shape) {
-        let edge_width = if series.draws_line() {
-            style::width_or(series.line.width_pt, 0.75).clamp(0.5, 1.5)
-        } else {
-            0.5
-        };
+    if series.draws_markers() {
+        let outline = style::marker_outline(series.marker.shape);
+        let edge_width = style::marker_edge_width(&series.marker);
+        let (face, edge) = (series.marker.face, series.marker.edge);
         let size_at = |i: usize| sizes.map_or(series.marker.size_pt, |sizes| sizes[i]);
         let samples = mapped_samples(&draw.space, (0..points.len()).map(at));
         let smallest = samples
@@ -1210,8 +1212,8 @@ fn draw_series(
                     depth: s.depth,
                     source_index: i,
                 },
-                part(series.marker.face, i),
-                part(series.marker.edge, i),
+                part(face.shown_colour(), face.opacity, i),
+                part(edge.shown_colour(), edge.opacity, i),
                 1.0,
             );
             draw.push(

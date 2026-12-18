@@ -294,8 +294,16 @@ pub fn representative_figures() -> Vec<Figure> {
                 Artist::Series(a) => {
                     a.label.get_or_insert_with(|| Text::new("series"));
                     a.line.colour = fixed;
-                    a.marker.face = fixed;
-                    a.marker.edge = fixed;
+                    a.marker.face = ironlab_ir::FillStyle {
+                        visible: true,
+                        colour: fixed,
+                        ..a.marker.face
+                    };
+                    a.marker.edge = ironlab_ir::LineStyle {
+                        visible: true,
+                        colour: fixed,
+                        ..a.marker.edge
+                    };
                 }
                 Artist::Contour(a) => {
                     a.label.get_or_insert_with(|| Text::new("contour"));
@@ -562,9 +570,7 @@ pub fn rows(rows: usize, cols: usize, start: f64) -> NdArray {
 /// before the tests compile.
 pub fn perturb(value: &Value) -> Value {
     let colour_spec = |spec: &ColourSpec| match spec {
-        ColourSpec::Auto => ColourSpec::None,
-        ColourSpec::None => ColourSpec::Colourmapped,
-        ColourSpec::Colourmapped => ColourSpec::Rgba {
+        ColourSpec::Auto | ColourSpec::Colourmapped => ColourSpec::Rgba {
             colour: Colour::rgb(0.25, 0.5, 0.75),
         },
         ColourSpec::Rgba { .. } => ColourSpec::Auto,
@@ -1271,10 +1277,21 @@ pub fn sample_values() -> Vec<Value> {
         }),
         Value::DashStyle(DashStyle::DashDotDot),
         Value::MarkerStyle(MarkerStyle {
+            visible: true,
             shape: MarkerShape::TriangleDown,
             size_pt: 6.0,
-            face: ColourSpec::None,
-            edge: ColourSpec::Rgba { colour: blue },
+            face: FillStyle {
+                visible: false,
+                colour: ColourSpec::Colourmapped,
+                opacity: 0.875,
+            },
+            edge: LineStyle {
+                visible: true,
+                colour: ColourSpec::Rgba { colour: blue },
+                width_pt: 1.25,
+                dash: DashStyle::Solid,
+                opacity: 0.625,
+            },
         }),
         Value::MarkerShape(MarkerShape::Cross),
         Value::Coords(Coords::AxesFraction),

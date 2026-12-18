@@ -278,8 +278,8 @@ pub fn choices(value_type: ValueType, replacing: Option<&Value>) -> Vec<Choice> 
 /// colour scale only where the artist names a colour scale of the figure and the IR gives
 /// the colour a value to be looked up by: the level of each isoline of a contour
 /// (`line.colour`), the height or colour data of each face of a surface (`face` and
-/// `edge`), and the colour data of a series (`line.colour`, `marker.face` and
-/// `marker.edge`). An artist that names no scale has nothing to look the colour up in, a
+/// `edge`), and the colour data of a series (`line.colour`, `marker.face.colour` and
+/// `marker.edge.colour`). An artist that names no scale has nothing to look the colour up in, a
 /// series without colour data has no value to look up, and neither has the colour of a
 /// quiver, so the scene compiler paints such a colour in the middle colour of viridis
 /// instead, or, on a marker, in the colour of its series. A marker face or edge of a
@@ -923,7 +923,6 @@ tagged_choices! {
         ColourSpec::Rgba { .. } => "Fixed colour" = ColourSpec::Rgba {
             colour: replaced_colour(replacing),
         };
-        ColourSpec::None => "None" = ColourSpec::None;
         ColourSpec::Colourmapped => "Colourmapped" = ColourSpec::Colourmapped;
     }
 
@@ -1327,7 +1326,6 @@ plain_choices! {
     }
 
     MarkerShape as MarkerShape (marker_shape_choices, marker_shape_label) {
-        MarkerShape::None => "None";
         MarkerShape::Circle => "Circle";
         MarkerShape::Square => "Square";
         MarkerShape::Diamond => "Diamond";

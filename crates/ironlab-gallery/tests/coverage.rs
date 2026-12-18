@@ -8,8 +8,8 @@
 use ironlab::ir::{
     AngleUnits, Artist, Axes, AxisSide, Bar, BarOffset, ColourScale, ColourScaleKind,
     ColourScaleLevels, ColourScaleNorm, ColourSpec, ContourPlacement, Dimension, Figure, Grid,
-    ImagePlacement, ImagePlane, Interpreter, Limits, MarkerShape, NodeId, Orientation, OutOfRange,
-    PerBar, PolarView, Projection, Scale, TickLabels,
+    ImagePlacement, ImagePlane, Interpreter, Limits, NodeId, Orientation, OutOfRange, PerBar,
+    PolarView, Projection, Scale, TickLabels,
 };
 use ironlab_gallery::{all, find};
 
@@ -85,7 +85,7 @@ fn every_required_chart_type_is_present() {
     let requirements: [(&str, Predicate); 37] = [
         ("plot with lines and markers", |_, axes, artist| {
             is_2d(axes)
-                && matches!(artist, Artist::Series(l) if l.z.is_none() && l.draws_line() && l.marker.shape != MarkerShape::None)
+                && matches!(artist, Artist::Series(l) if l.z.is_none() && l.draws_line() && l.draws_markers())
         }),
         ("loglog", |_, axes, artist| {
             matches!(artist, Artist::Series(l) if l.draws_line())

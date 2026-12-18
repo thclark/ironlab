@@ -25,13 +25,21 @@ fn gallery_like() -> ironlab_ir::Figure {
     fx.line(lines, &x, &y, None, |l| {
         l.label = text("$\\sin x$");
         l.line.dash = DashStyle::DashDot;
-        l.marker.shape = MarkerShape::Diamond;
+        l.marker = ironlab_ir::MarkerStyle {
+            visible: true,
+            shape: MarkerShape::Diamond,
+            ..l.marker
+        };
     });
     fx.scatter(lines, &x, &x, None, |s, fx| {
         s.label = text("Scatter");
         s.colour = Some(fx.vector(&linspace(-1.0, 1.0, 25)));
         s.line.colour = ColourSpec::Colourmapped;
-        s.marker.face = ColourSpec::Auto;
+        s.marker.face = ironlab_ir::FillStyle {
+            visible: true,
+            colour: ColourSpec::Auto,
+            ..s.marker.face
+        };
     });
     let ax = fx.ax(lines);
     ax.legend = Some(Legend::default());
@@ -106,7 +114,13 @@ fn gallery_like() -> ironlab_ir::Figure {
 
     let log = fx.axes2d(1, 0);
     let lx = [0.01, 0.1, 1.0, 10.0, 100.0];
-    fx.line(log, &lx, &lx, None, |l| l.marker.shape = MarkerShape::Plus);
+    fx.line(log, &lx, &lx, None, |l| {
+        l.marker = ironlab_ir::MarkerStyle {
+            visible: true,
+            shape: MarkerShape::Plus,
+            ..l.marker
+        }
+    });
     // An image on the log-log axes, drawn through a mesh of its pixel edges (1 to 9 along both axes).
     fx.imagesc(
         log,
@@ -405,7 +419,11 @@ fn polar_like() -> ironlab_ir::Figure {
     let theta = linspace(0.0, 360.0, 37);
     let r: Vec<f64> = theta.iter().map(|t| 1.0 + t.to_radians().cos()).collect();
     fx.line(lines, &theta, &r, None, |s| {
-        s.marker.shape = MarkerShape::Circle
+        s.marker = ironlab_ir::MarkerStyle {
+            visible: true,
+            shape: MarkerShape::Circle,
+            ..s.marker
+        }
     });
     fx.scatter(
         lines,

@@ -147,8 +147,6 @@ struct MarkerSample {
     style: MarkerStyle,
     /// The colour that a marker face or edge set to `Auto` or `Colourmapped` takes.
     auto: Option<Rgba>,
-    /// The width of the marker edge, in points.
-    edge_width: f64,
     /// The sweep that a marker following colour data takes its `Auto` and `Colourmapped` colours from, at its place
     /// across the sample, instead of `auto`.
     sweep: Option<Sweep>,
@@ -207,12 +205,9 @@ impl<'a> Entry<'a> {
 
 /// What a legend lists, in order, before it is measured: an entry, or a bar item of a colour scale.
 // On 32-bit targets, such as WebAssembly, the variants differ by less than the lint's threshold.
-#[cfg_attr(
-    target_pointer_width = "64",
-    expect(
-        clippy::large_enum_variant,
-        reason = "a legend lists a few members, each moved once into its listing"
-    )
+#[expect(
+    clippy::large_enum_variant,
+    reason = "a legend lists a few members, each moved once into its listing"
 )]
 pub(super) enum Chosen<'a> {
     Entry(Entry<'a>),
@@ -1334,26 +1329,19 @@ fn grid(spans: &[Span], columns: usize, order: LegendEntryOrder, m: &Metrics) ->
 ///
 /// A line sample is drawn as the sample of a series is: its automatic colour is the ink of the labels, because
 /// the item belongs to no axes whose colour order could supply one, and its marker's automatic colours take the line
-/// colour, or the ink when the line has no colour. A swatch is a square of its colour with a thin black outline, as
+/// colour, whether or not the line is drawn. A swatch is a square of its colour with a thin black outline, as
 /// the category of a categorical scale is drawn.
 fn custom_sample(sample: &LegendSample) -> SampleLook {
     match *sample {
         LegendSample::Line { line, marker } => {
             let colour = match line.colour {
-                ColourSpec::None => None,
-                ColourSpec::Rgba { colour } => Some(style::ir_colour(colour)),
-                ColourSpec::Auto | ColourSpec::Colourmapped => Some(INK),
+                ColourSpec::Rgba { colour } => style::ir_colour(colour),
+                ColourSpec::Auto | ColourSpec::Colourmapped => INK,
             };
             SampleLook::Line {
-                stroke: sample_stroke(&line, colour),
+                stroke: sample_stroke(&line, Some(colour)),
                 sweep: None,
-                marker: marker_sample(
-                    marker,
-                    marker.size_pt,
-                    Some(colour.unwrap_or(INK)),
-                    style::width_or(line.width_pt, 0.75).clamp(0.5, 1.5),
-                    None,
-                ),
+                marker: marker_sample(marker, Some(colour), None),
                 area: None,
             }
         }
@@ -1591,8 +1579,8 @@ fn edges_sample(edge: &LineStyle, scale: Option<&ResolvedScale>) -> SampleLook {
 }
 
 /// Returns the sample of a series: a line sample, with the marker at its centre, when the series draws a line, and
-/// a single marker otherwise, each over a band of the fill when the series is filled; the marker is of the marker size, not of any size data, and its edge is as wide as
-/// the series strokes its marker edges.
+/// a single marker otherwise, each over a band of the fill when the series is filled; the marker is of the marker size, not of any size data, and its edge
+/// is of the width that the marker states.
 ///
 /// `colour` is the resolved primary colour of the series and `scale` the scale of its colour data, if it has any.
 /// A colour-mapped line with colour data draws a sweep of the scale. A marker colour that follows the colour data
@@ -1619,25 +1607,35 @@ fn series_sample(
         .filter(|_| mapped_line)
         .map(|scale| Sweep::of(scale, series.line.opacity));
     let follows = per_point && sweep.is_some();
-    let fixed = |colour: Option<Rgba>| match colour {
-        Some(c) => ColourSpec::Rgba {
-            colour: Colour::rgba(c.r, c.g, c.b, c.a),
-        },
-        None => ColourSpec::None,
-    };
+    // The colour of a part of the marker, or `None` when the series has no colour for it to follow.
     let part = |spec: ColourSpec| match spec {
-        ColourSpec::Auto if mapped_line && follows => ColourSpec::Colourmapped,
-        ColourSpec::Colourmapped if follows => ColourSpec::Colourmapped,
-        ColourSpec::Auto | ColourSpec::Colourmapped => fixed(colour),
-        other => other,
+        ColourSpec::Auto if mapped_line && follows => Some(ColourSpec::Colourmapped),
+        ColourSpec::Colourmapped if follows => Some(ColourSpec::Colourmapped),
+        ColourSpec::Auto | ColourSpec::Colourmapped => colour.map(|c| ColourSpec::Rgba {
+            colour: Colour::rgba(c.r, c.g, c.b, c.a),
+        }),
+        fixed @ ColourSpec::Rgba { .. } => Some(fixed),
     };
+    let (face, edge) = (
+        part(series.marker.face.colour),
+        part(series.marker.edge.colour),
+    );
     let marker = MarkerStyle {
-        face: part(series.marker.face),
-        edge: part(series.marker.edge),
+        face: FillStyle {
+            visible: series.marker.face.visible && face.is_some(),
+            colour: face.unwrap_or(series.marker.face.colour),
+            ..series.marker.face
+        },
+        edge: LineStyle {
+            visible: series.marker.edge.visible && edge.is_some(),
+            colour: edge.unwrap_or(series.marker.edge.colour),
+            ..series.marker.edge
+        },
         ..series.marker
     };
     let marker_sweep = sweep.filter(|_| {
-        marker.face == ColourSpec::Colourmapped || marker.edge == ColourSpec::Colourmapped
+        [marker.face.shown_colour(), marker.edge.shown_colour()]
+            .contains(&Some(ColourSpec::Colourmapped))
     });
     // A filled series is an area under its line, so its sample is a band of the fill behind the line, as filled
     // stairs are keyed by a patch of their fill. A colourmapped fill is invalid and drawn as an automatic one.
@@ -1657,49 +1655,30 @@ fn series_sample(
         SampleLook::Line {
             stroke: sample_stroke(&series.line, stroke_colour),
             sweep: line_sweep,
-            marker: marker_sample(
-                marker,
-                series.marker.size_pt,
-                None,
-                style::width_or(series.line.width_pt, 0.75).clamp(0.5, 1.5),
-                marker_sweep,
-            ),
+            marker: marker_sample(marker, None, marker_sweep),
             area,
         }
     } else if area.is_some() {
         SampleLook::Line {
             stroke: None,
             sweep: None,
-            marker: marker_sample(marker, series.marker.size_pt, None, 0.5, marker_sweep),
+            marker: marker_sample(marker, None, marker_sweep),
             area,
         }
     } else {
-        SampleLook::Marker(marker_sample(
-            marker,
-            series.marker.size_pt,
-            None,
-            0.5,
-            marker_sweep,
-        ))
+        SampleLook::Marker(marker_sample(marker, None, marker_sweep))
     }
 }
 
-/// Returns the marker of a sample, or `None` when the marker has no shape or no usable size.
+/// Returns the marker of a sample, or `None` when the marker is hidden or has no usable size.
 fn marker_sample(
     style: MarkerStyle,
-    size: f64,
     auto: Option<Rgba>,
-    edge_width: f64,
     sweep: Option<Sweep>,
 ) -> Option<MarkerSample> {
-    style::marker_outline(style.shape)?;
-    (size.is_finite() && size > 0.0).then_some(MarkerSample {
-        style: MarkerStyle {
-            size_pt: size,
-            ..style
-        },
+    (style.visible && style.size_pt.is_finite() && style.size_pt > 0.0).then_some(MarkerSample {
+        style,
         auto,
-        edge_width,
         sweep,
     })
 }
@@ -1721,9 +1700,7 @@ fn draw_sample(
     let cy = cell.y + cell.height / 2.0;
     // A marker at the fraction `f` across the sample, `size` wide at most.
     let marker = |m: &MarkerSample, f: f64, size: f64, out: &mut Vec<Item>| {
-        let Some(outline) = style::marker_outline(m.style.shape) else {
-            return;
-        };
+        let outline = style::marker_outline(m.style.shape);
         let auto = match &m.sweep {
             Some(sweep) => sweep.at(f),
             None => m.auto,
@@ -1740,7 +1717,12 @@ fn draw_sample(
             auto,
             alpha,
         ) {
-            out.push(style::marker_item(source, &outline, m.edge_width, instance));
+            out.push(style::marker_item(
+                source,
+                &outline,
+                style::marker_edge_width(&m.style),
+                instance,
+            ));
         }
     };
     let line = |from: f64, to: f64, stroke: Stroke, out: &mut Vec<Item>| {

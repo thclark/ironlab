@@ -725,7 +725,7 @@ ir_node! {
         plain "line" => line: LineStyle =
             "The line through the points, whose colour is the colour of the series.";
         plain "marker" => marker: MarkerStyle =
-            "The style of the markers at the points; a shape of none draws no markers.";
+            "The markers at the points, which are hidden by default.";
         optional "size_pt" => size_pt: NodeId =
             "The diameter of each marker in points, one value per point; when absent every marker takes the marker size, which is always the size of the legend key.";
         optional "colour" => colour: NodeId =
@@ -1044,11 +1044,14 @@ ir_value! {
     }
 
     MarkerStyle as MarkerStyle {
-        plain "shape" => shape: MarkerShape = "The marker shape.";
+        plain "visible" => visible: bool = "Whether the markers are drawn.";
+        plain "shape" => shape: MarkerShape = "The shape of the markers.";
         plain "size_pt" => size_pt: f64 =
-            "The marker size in points, measured as the width of the marker.";
-        plain "face" => face: ColourSpec = "The colour of the marker interior.";
-        plain "edge" => edge: ColourSpec = "The colour of the marker outline.";
+            "The size of the markers in points, measured as the width of a marker.";
+        plain "face" => face: FillStyle =
+            "The interior of the markers; markers whose face and edge are both hidden draw nothing.";
+        plain "edge" => edge: LineStyle =
+            "The outline of the markers, which is drawn solid at its own width, whatever its dash pattern.";
     }
 
     ImagePlacement as ImagePlacement {

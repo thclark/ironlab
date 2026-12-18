@@ -140,8 +140,6 @@ pub enum ColourSpec {
         /// The colour to use.
         colour: Colour,
     },
-    /// Nothing is drawn, which is how a marker has no face or no edge.
-    None,
     /// The colour is mapped from the data value through the colour scale that the
     /// artist names.
     Colourmapped,
@@ -230,8 +228,8 @@ pub enum DashStyle {
     LongDash,
 }
 
-/// A filled area: the face of a bar, cell or surface, the bands of a contour, or the area
-/// beneath a series or stairs.
+/// A filled area: the face of a marker, bar, cell or surface, the bands of a contour, or
+/// the area beneath a series or stairs.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize, JsonSchema)]
 pub struct FillStyle {
     /// Whether the fill is drawn. A hidden fill keeps its style, so that showing it again
@@ -278,26 +276,44 @@ impl FillStyle {
     }
 }
 
-/// The style of the markers drawn at data points.
+/// The markers drawn at data points.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize, JsonSchema)]
 pub struct MarkerStyle {
-    /// The marker shape.
+    /// Whether the markers are drawn. Hidden markers keep their style, so that showing
+    /// them again restores it.
+    ///
+    /// The property is omitted from JSON when it is true, and is true when JSON omits it.
+    #[serde(default = "shown", skip_serializing_if = "is_shown")]
+    pub visible: bool,
+    /// The shape of the markers.
     pub shape: MarkerShape,
-    /// The marker size in points, measured as the width of the marker.
+    /// The size of the markers in points, measured as the width of a marker.
     pub size_pt: f64,
-    /// The colour of the marker interior.
-    pub face: ColourSpec,
-    /// The colour of the marker outline.
-    pub edge: ColourSpec,
+    /// The interior of the markers. Markers whose face and edge are both hidden draw
+    /// nothing.
+    pub face: FillStyle,
+    /// The outline of the markers, and the strokes of the shapes that are strokes alone.
+    /// It is drawn solid at its own width, whatever its dash pattern.
+    pub edge: LineStyle,
 }
 
+/// The width of a marker edge by default, in points.
+const DEFAULT_MARKER_EDGE_WIDTH_PT: f64 = 0.5;
+
 impl Default for MarkerStyle {
+    /// Hidden circles 4 points wide, whose face is hidden and whose edge is a solid,
+    /// opaque line 0.5 points wide in the automatic colour, so that showing them draws
+    /// outlined circles in the colour of their series.
     fn default() -> Self {
         Self {
-            shape: MarkerShape::None,
+            visible: false,
+            shape: MarkerShape::Circle,
             size_pt: 4.0,
-            face: ColourSpec::None,
-            edge: ColourSpec::Auto,
+            face: FillStyle::hidden(ColourSpec::Auto),
+            edge: LineStyle {
+                width_pt: DEFAULT_MARKER_EDGE_WIDTH_PT,
+                ..LineStyle::default()
+            },
         }
     }
 }
@@ -306,10 +322,8 @@ impl Default for MarkerStyle {
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum MarkerShape {
-    /// No marker is drawn.
-    #[default]
-    None,
     /// A circle.
+    #[default]
     Circle,
     /// An axis-aligned square.
     Square,

@@ -546,6 +546,7 @@ fn every_kind_of_data_reference_is_checked_for_its_kind() {
             y,
             z: Some(axes),
             marker: MarkerStyle {
+                visible: true,
                 shape: MarkerShape::Circle,
                 ..MarkerStyle::default()
             },

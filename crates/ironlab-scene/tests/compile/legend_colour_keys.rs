@@ -1782,7 +1782,11 @@ fn a_series_coloured_per_point_sweeps_its_line_and_colours_its_marker_where_it_s
             s.colour = Some(fx.vector(&[0.0, 0.5, 1.0]));
             s.colour_scale = Some(scale);
             s.line.colour = ColourSpec::Colourmapped;
-            s.marker.shape = MarkerShape::Circle;
+            s.marker = ironlab_ir::MarkerStyle {
+                visible: true,
+                shape: MarkerShape::Circle,
+                ..s.marker
+            };
         });
     });
     assert_nearer(
@@ -1859,9 +1863,21 @@ fn a_series_of_markers_coloured_by_data_draws_a_row_of_markers_in_the_sweep() {
             s.colour = Some(fx.vector(&[0.0, 0.5, 1.0]));
             s.colour_scale = Some(scale);
             s.line.visible = false;
-            s.marker.shape = MarkerShape::Circle;
-            s.marker.face = ColourSpec::Colourmapped;
-            s.marker.edge = ColourSpec::Colourmapped;
+            s.marker = ironlab_ir::MarkerStyle {
+                visible: true,
+                shape: MarkerShape::Circle,
+                ..s.marker
+            };
+            s.marker.face = ironlab_ir::FillStyle {
+                visible: true,
+                colour: ColourSpec::Colourmapped,
+                ..s.marker.face
+            };
+            s.marker.edge = ironlab_ir::LineStyle {
+                visible: true,
+                colour: ColourSpec::Colourmapped,
+                ..s.marker.edge
+            };
         });
     });
     let mut markers: Vec<_> = sample_beside(&scene, panel, "Mapped")

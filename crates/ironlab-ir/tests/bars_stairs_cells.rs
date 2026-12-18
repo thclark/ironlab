@@ -1945,22 +1945,17 @@ fn a_bar_colour_value_that_a_strict_scale_cannot_place_is_out_of_range() {
     );
 }
 
-/// Returns the colour of a part that is drawn, where the absent colour of a marker stands for a hidden part.
-fn shown(colour: ColourSpec) -> Option<ColourSpec> {
-    (colour != ColourSpec::None).then_some(colour)
-}
-
 /// Builds a figure of one 2D axes holding, over three points, either a bar series or a
 /// series that draws markers without a line, each with the given colour data (added when
 /// present) and colour scale reference ([`SCALE`] when `named`), and with its face (the
-/// bars' or the markers') set to `face` and its edge to `edge`. Returns the report of its
+/// bars' or the markers') set to `face` and its edge to `edge`, where `None` hides the part. Returns the report of its
 /// validation and the identifier of the artist.
 fn coloured(
     as_bars: bool,
     data: bool,
     named: bool,
-    face: ColourSpec,
-    edge: ColourSpec,
+    face: Option<ColourSpec>,
+    edge: Option<ColourSpec>,
 ) -> (ValidationReport, NodeId) {
     let fx = fixture(false, move |b, id| {
         let points = b.vector(&[1.0, 2.0, 3.0]);
@@ -1971,8 +1966,8 @@ fn coloured(
                 id,
                 positions: points,
                 values: points,
-                face: common::fill_in(shown(face), Bar::default().face),
-                edge: common::line_in(shown(edge), Bar::default().edge),
+                face: common::fill_in(face, Bar::default().face),
+                edge: common::line_in(edge, Bar::default().edge),
                 colour,
                 colour_scale,
                 ..Bar::default()
@@ -1987,9 +1982,9 @@ fn coloured(
                     ..LineStyle::default()
                 },
                 marker: MarkerStyle {
-                    shape: MarkerShape::Circle,
-                    face,
-                    edge,
+                    visible: true,
+                    face: common::fill_in(face, MarkerStyle::default().face),
+                    edge: common::line_in(edge, MarkerStyle::default().edge),
                     ..MarkerStyle::default()
                 },
                 colour,
@@ -2013,16 +2008,16 @@ fn coloured(
 // that a change to the series rules cannot silently pass for bars.
 #[test]
 fn a_colourmapped_bar_face_or_edge_follows_the_colour_rules_of_a_series() {
-    use ColourSpec::{Auto, Colourmapped};
-    let none = ColourSpec::None;
+    // A part in its colour, or hidden.
+    let (auto, colourmapped, none) = (Some(ColourSpec::Auto), Some(ColourSpec::Colourmapped), None);
     /// A case: its name, whether the artist has colour data and names a scale, its face
     /// and edge colours, and the errors expected of it.
     type Case = (
         &'static str,
         bool,
         bool,
-        ColourSpec,
-        ColourSpec,
+        Option<ColourSpec>,
+        Option<ColourSpec>,
         &'static [IssueKind],
     );
     let cases: [Case; 6] = [
@@ -2030,7 +2025,7 @@ fn a_colourmapped_bar_face_or_edge_follows_the_colour_rules_of_a_series() {
             "a colourmapped face without colour data or a scale",
             false,
             false,
-            Colourmapped,
+            colourmapped,
             none,
             &[],
         ),
@@ -2038,15 +2033,15 @@ fn a_colourmapped_bar_face_or_edge_follows_the_colour_rules_of_a_series() {
             "a colourmapped edge without colour data, naming a scale",
             false,
             true,
-            Auto,
-            Colourmapped,
+            auto,
+            colourmapped,
             &[],
         ),
         (
             "a colourmapped face with colour data but no scale",
             true,
             false,
-            Colourmapped,
+            colourmapped,
             none,
             &[IssueKind::MissingColourScale],
         ),
@@ -2054,15 +2049,15 @@ fn a_colourmapped_bar_face_or_edge_follows_the_colour_rules_of_a_series() {
             "a colourmapped edge with colour data but no scale",
             true,
             false,
-            Auto,
-            Colourmapped,
+            auto,
+            colourmapped,
             &[IssueKind::MissingColourScale],
         ),
         (
             "colour data without a scale or a colourmapped colour",
             true,
             false,
-            Auto,
+            auto,
             none,
             &[IssueKind::MissingColourScale],
         ),
@@ -2070,8 +2065,8 @@ fn a_colourmapped_bar_face_or_edge_follows_the_colour_rules_of_a_series() {
             "a colourmapped face and edge with colour data and a scale",
             true,
             true,
-            Colourmapped,
-            Colourmapped,
+            colourmapped,
+            colourmapped,
             &[],
         ),
     ];

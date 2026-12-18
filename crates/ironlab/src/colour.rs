@@ -27,7 +27,7 @@ pub trait IntoColourSpec {
 
 impl IntoColourSpec for ColourSpec {
     fn into_colour_spec(self) -> Option<ColourSpec> {
-        (self != ColourSpec::None).then_some(self)
+        Some(self)
     }
 }
 
@@ -49,6 +49,20 @@ pub(crate) fn paint(visible: &mut bool, part: &mut ColourSpec, colour: Option<Co
     if let Some(colour) = colour {
         *part = colour;
     }
+}
+
+/// Returns the width of the edges of the markers of a series whose line is `line`, in points: the width of the line
+/// held between 0.5 and 1.5 points when the line is drawn, and 0.5 points otherwise.
+pub(crate) fn marker_edge_width_pt(line: &LineStyle) -> f64 {
+    if !line.visible {
+        return 0.5;
+    }
+    let width_pt = if line.width_pt.is_finite() && line.width_pt >= 0.0 {
+        line.width_pt
+    } else {
+        LineStyle::default().width_pt
+    };
+    width_pt.clamp(0.5, 1.5)
 }
 
 /// Sets the dash pattern of a line and shows it, or hides it and keeps its pattern when there is none.

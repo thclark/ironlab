@@ -117,10 +117,14 @@ fn decay_figure() -> Figure {
                     opacity: 1.0,
                 },
                 marker: MarkerStyle {
+                    visible: true,
                     shape: MarkerShape::TriangleUp,
                     size_pt: 4.0,
-                    face: ColourSpec::None,
-                    edge: ColourSpec::Auto,
+                    face: ironlab_ir::FillStyle::hidden(ironlab_ir::ColourSpec::Auto),
+                    edge: ironlab_ir::LineStyle {
+                        colour: ColourSpec::Auto,
+                        ..ironlab_ir::MarkerStyle::default().edge
+                    },
                 },
                 size_pt: None,
                 colour: None,
@@ -886,10 +890,17 @@ fn explicit_legend_entries_are_written_in_the_documented_json_form() {
                     opacity: 1.0,
                 },
                 marker: MarkerStyle {
+                    visible: true,
                     shape: MarkerShape::Square,
                     size_pt: 4.0,
-                    face: ColourSpec::Auto,
-                    edge: ColourSpec::None,
+                    face: ironlab_ir::FillStyle {
+                        colour: ColourSpec::Auto,
+                        ..ironlab_ir::FillStyle::default()
+                    },
+                    edge: ironlab_ir::LineStyle {
+                        visible: false,
+                        ..ironlab_ir::MarkerStyle::default().edge
+                    },
                 },
             },
             Text::plain("measured"),
@@ -912,8 +923,13 @@ fn explicit_legend_entries_are_written_in_the_documented_json_form() {
                         "marker": {
                             "shape": "square",
                             "size_pt": 4.0,
-                            "face": { "type": "auto" },
-                            "edge": { "type": "none" }
+                            "face": { "colour": { "type": "auto" } },
+                            "edge": {
+                                "visible": false,
+                                "colour": { "type": "auto" },
+                                "width_pt": 0.5,
+                                "dash": "solid"
+                            }
                         }
                     }},
             "full_row": false

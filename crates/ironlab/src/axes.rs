@@ -11,7 +11,7 @@ use ironlab_ir::{
 
 use crate::artists::{
     BarMut, BarsMut, CellsMut, ContourMut, ImageMut, QuiverMut, ScalarImageMut, SeriesMut,
-    StairsMut, SurfaceMut,
+    StairsMut, SurfaceMut, follow_line,
 };
 use crate::binning::Bins;
 use crate::colour_scale::{self, ColourScaleMut};
@@ -1743,19 +1743,22 @@ impl AxesMut<'_> {
         id
     }
 
-    /// Adds a series with the defaults of `plot`, with z data when given.
+    /// Adds a series with the defaults of `plot`, with z data when given. The edges of its
+    /// markers, which are hidden, take the width that follows its line.
     fn add_series(&mut self, x: DataSource, y: DataSource, z: Option<DataSource>) -> SeriesMut<'_> {
         let x = x.store(self.fig);
         let y = y.store(self.fig);
         let z = z.map(|z| z.store(self.fig));
         let id = self.push_artist(|id| {
-            Artist::Series(Series {
+            let mut series = Series {
                 id,
                 x,
                 y,
                 z,
                 ..Series::default()
-            })
+            };
+            follow_line(&mut series);
+            Artist::Series(series)
         });
         SeriesMut::new(self.fig, id, None)
     }

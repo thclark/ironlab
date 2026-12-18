@@ -7,8 +7,7 @@ use crate::flat;
 use crate::ids::NodeId;
 use crate::link::Dimension;
 use crate::style::{
-    Colour, ColourSpec, DashStyle, FillStyle, LineStyle, MarkerShape, MarkerStyle, is_opaque,
-    opaque,
+    Colour, ColourSpec, DashStyle, FillStyle, LineStyle, MarkerStyle, is_opaque, opaque,
 };
 use crate::text::Text;
 
@@ -51,7 +50,7 @@ pub enum Artist {
 ///
 /// The x, y and (in 3D) z arrays hold one value per point and must have the same number
 /// of elements. Non-finite positions break the line. The line and the fill are drawn when
-/// they are visible, and the markers are drawn unless their shape is `none`, so a plot is
+/// they are visible, and the markers are drawn when they are visible, so a plot is
 /// a series without markers and a scatter is a series whose line is hidden.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 pub struct Series {
@@ -164,10 +163,9 @@ impl Series {
         self.line.visible
     }
 
-    /// Returns whether the series draws markers at its points: their shape is not
-    /// `none`.
+    /// Returns whether the series draws markers at its points: its markers are visible.
     pub fn draws_markers(&self) -> bool {
-        self.marker.shape != MarkerShape::None
+        self.marker.visible
     }
 
     /// Returns the base down to which the series is filled, when it draws a fill: its

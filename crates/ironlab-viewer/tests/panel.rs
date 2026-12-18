@@ -1213,7 +1213,7 @@ struct PanelHarnessState {
 /// The size of the window the panel is driven in, which is that of a window a user would
 /// work in rather than one just big enough for the panel. It is tall enough to show every
 /// row of the inspector of a series, the node with the most rows, without scrolling.
-const WINDOW: egui::Vec2 = egui::vec2(520.0, 960.0);
+const WINDOW: egui::Vec2 = egui::vec2(520.0, 1280.0);
 
 fn panel_harness(figure: Figure, selected: Option<NodeId>) -> Harness<'static, PanelHarnessState> {
     let mut state = FigureState::new(figure);
@@ -1687,8 +1687,8 @@ fn a_colourmapped_colour_is_listed_everywhere_and_available_only_where_it_colour
     // A series without colour data, a quiver and stairs have no value to look a colour up by.
     for (node, group_name, label) in [
         (line, "line", "colour"),
-        (line, "marker", "face"),
-        (line, "marker", "edge"),
+        (line, "marker", "face.colour"),
+        (line, "marker", "edge.colour"),
         (quiver, "line", "colour"),
         (stairs, "line", "colour"),
         (stairs, "fill", "colour"),
@@ -1722,8 +1722,8 @@ fn a_colourmapped_colour_is_listed_everywhere_and_available_only_where_it_colour
         (surface, "face", "colour"),
         (surface, "edge", "colour"),
         (markers, "line", "colour"),
-        (markers, "marker", "face"),
-        (markers, "marker", "edge"),
+        (markers, "marker", "face.colour"),
+        (markers, "marker", "edge.colour"),
         (bars, "face", "colour"),
         (bars, "edge", "colour"),
     ] {
@@ -2193,7 +2193,23 @@ fn a_composite_property_is_a_heading_that_carries_its_name_alone() {
             &["colour", "dash", "opacity", "visible", "width_pt"][..],
         ),
         (LINE, "fill", &["colour", "opacity", "visible"][..]),
-        (LINE, "marker", &["edge", "face", "shape", "size_pt"][..]),
+        (
+            LINE,
+            "marker",
+            &[
+                "edge.colour",
+                "edge.dash",
+                "edge.opacity",
+                "edge.visible",
+                "edge.width_pt",
+                "face.colour",
+                "face.opacity",
+                "face.visible",
+                "shape",
+                "size_pt",
+                "visible",
+            ][..],
+        ),
     ] {
         let groups = groups_of(&FigureState::new(figure_with_artists()), node);
         let group = group(&groups, name);

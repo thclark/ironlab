@@ -710,7 +710,11 @@ fn series_colours<'a>(
         ));
     }
     let mapped_markers = series.draws_markers()
-        && [series.marker.face, series.marker.edge].contains(&ColourSpec::Colourmapped);
+        && [
+            series.marker.face.shown_colour(),
+            series.marker.edge.shown_colour(),
+        ]
+        .contains(&Some(ColourSpec::Colourmapped));
     if mapped_markers {
         return Err(format!(
             "its colour array {data} holds one value per segment, but a colourmapped marker face or edge needs one \

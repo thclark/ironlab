@@ -506,7 +506,7 @@ pub(super) fn resolve(shown: Option<ColourSpec>, auto: Paint) -> Paint {
         Some(ColourSpec::Auto) => auto,
         Some(ColourSpec::Rgba { colour }) => Paint::Fixed(Some(ir_colour(colour))),
         Some(ColourSpec::Colourmapped) => Paint::Colourmapped,
-        Some(ColourSpec::None) | None => Paint::Fixed(None),
+        None => Paint::Fixed(None),
     }
 }
 
@@ -520,7 +520,11 @@ fn takes_order_for_markers(figure: &Figure, series: &Series) -> bool {
     );
     per_segment
         && series.draws_markers()
-        && [series.marker.face, series.marker.edge].contains(&ColourSpec::Auto)
+        && [
+            series.marker.face.shown_colour(),
+            series.marker.edge.shown_colour(),
+        ]
+        .contains(&Some(ColourSpec::Auto))
 }
 
 /// Returns whether a bar series takes a colour of the colour order as the colour of its series: it does when its
@@ -617,13 +621,12 @@ pub(super) struct MarkerOutline {
     pub dot: bool,
 }
 
-/// Builds the outline of a marker shape in unit space, or `None` for `MarkerShape::None`.
-pub(super) fn marker_outline(shape: MarkerShape) -> Option<MarkerOutline> {
+/// Builds the outline of a marker shape in unit space.
+pub(super) fn marker_outline(shape: MarkerShape) -> MarkerOutline {
     let h = 0.5;
     let mut b = PathBuilder::new();
     let at = |dx: f64, dy: f64| Point::new(dx, dy);
     let (closed, dot) = match shape {
-        MarkerShape::None => return None,
         MarkerShape::Circle => {
             b.circle(Point::new(0.0, 0.0), h);
             (true, false)
@@ -680,11 +683,25 @@ pub(super) fn marker_outline(shape: MarkerShape) -> Option<MarkerOutline> {
             (false, false)
         }
     };
-    Some(MarkerOutline {
+    MarkerOutline {
         segments: Arc::from(b.finish()),
         closed,
         dot,
-    })
+    }
+}
+
+/// Returns the colour that the face or the edge of a marker is drawn in: `colour` faded by the opacity of the part,
+/// or `None` when the opacity is 0, so that a part made fully transparent is not drawn.
+pub(super) fn marker_part(colour: Option<Rgba>, opacity: f64) -> Option<Rgba> {
+    let opacity = unit_opacity(opacity);
+    colour
+        .filter(|_| opacity > 0.0)
+        .map(|c| c.with_alpha_factor(opacity as f32))
+}
+
+/// Returns the width at which the edge of a marker is stroked, in points: the width of the edge itself.
+pub(super) fn marker_edge_width(style: &MarkerStyle) -> f64 {
+    width_or(style.edge.width_pt, 0.5)
 }
 
 /// Where one marker goes: its centre, width, depth and the index of its data point.
@@ -698,8 +715,8 @@ pub(super) struct MarkerPlace {
 
 /// Builds one instance of a marker of `outline` at `place`.
 ///
-/// A face or edge set to `Auto` (or `Colourmapped`) takes `auto`, the resolved colour of the artist or data point.
-/// Every colour is multiplied by `alpha`. An open marker (plus, cross or a vertical or horizontal tick) is stroked with its edge colour, or with
+/// A visible face or edge set to `Auto` (or `Colourmapped`) takes `auto`, the resolved colour of the artist or data
+/// point, and a hidden one has no colour. Each colour is multiplied by the opacity of its part and by `alpha`. An open marker (plus, cross or a vertical or horizontal tick) is stroked with its edge colour, or with
 /// its face colour when it has no edge colour, and a point marker is filled with its edge colour. Returns `None`
 /// for an unusable size or a marker with neither a face nor an edge to draw.
 pub(super) fn marker_instance(
@@ -709,16 +726,18 @@ pub(super) fn marker_instance(
     auto: Option<Rgba>,
     alpha: f32,
 ) -> Option<MarkerInstance> {
-    let resolve = |spec: ColourSpec| match spec {
-        ColourSpec::Auto | ColourSpec::Colourmapped => auto,
-        ColourSpec::Rgba { colour } => Some(ir_colour(colour)),
-        ColourSpec::None => None,
+    let resolve = |shown: Option<ColourSpec>, opacity: f64| {
+        let colour = match shown? {
+            ColourSpec::Auto | ColourSpec::Colourmapped => auto,
+            ColourSpec::Rgba { colour } => Some(ir_colour(colour)),
+        };
+        marker_part(colour, opacity)
     };
     marker_instance_coloured(
         outline,
         place,
-        resolve(style.face),
-        resolve(style.edge),
+        resolve(style.face.shown_colour(), style.face.opacity),
+        resolve(style.edge.shown_colour(), style.edge.opacity),
         alpha,
     )
 }

@@ -454,6 +454,7 @@ fn every_mapped_artist(
                 ..LineStyle::default()
             },
             marker: MarkerStyle {
+                visible: true,
                 shape: MarkerShape::Circle,
                 ..MarkerStyle::default()
             },
@@ -738,9 +739,16 @@ fn a_colourmapped_quiver_or_series_without_colour_data_needs_no_scale() {
                 ..LineStyle::default()
             },
             marker: MarkerStyle {
+                visible: true,
                 shape: MarkerShape::Circle,
-                face: ColourSpec::Colourmapped,
-                edge: ColourSpec::Colourmapped,
+                face: ironlab_ir::FillStyle {
+                    colour: ColourSpec::Colourmapped,
+                    ..ironlab_ir::FillStyle::default()
+                },
+                edge: ironlab_ir::LineStyle {
+                    colour: ColourSpec::Colourmapped,
+                    ..ironlab_ir::MarkerStyle::default().edge
+                },
                 ..MarkerStyle::default()
             },
             ..Series::default()
@@ -1407,7 +1415,7 @@ fn colourmapped_is_available_exactly_when_the_artist_names_a_scale_and_has_value
         }
         // A series with colour data colours its markers through its scale (#19).
         assert_eq!(
-            colourmapped_available(&fig, ids[3], "marker.face"),
+            colourmapped_available(&fig, ids[3], "marker.face.colour"),
             with_scale,
             "series marker face with a scale: {with_scale}"
         );

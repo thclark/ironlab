@@ -118,8 +118,10 @@ pub fn figure() -> Figure {
             ..ironlab::LineStyle::default()
         },
         marker: ironlab::MarkerStyle {
+            visible: true,
             shape: Marker::VLine,
             size_pt: 5.0,
+            edge: ironlab::LineStyle::default(),
             ..ironlab::MarkerStyle::default()
         },
     };

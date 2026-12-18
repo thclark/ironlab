@@ -264,7 +264,11 @@ fn markers_only_line_draws_one_marker_per_finite_point() {
         None,
         |l| {
             l.line.visible = false;
-            l.marker.shape = MarkerShape::Circle;
+            l.marker = ironlab_ir::MarkerStyle {
+                visible: true,
+                shape: MarkerShape::Circle,
+                ..l.marker
+            };
             l.marker.size_pt = 6.0;
         },
     );
@@ -332,7 +336,11 @@ fn scatter_colour_data_is_colourmapped() {
     let scatter = fx.scatter(ax, &[0.0, 1.0, 2.0], &[0.0, 0.0, 0.0], None, |s, fx| {
         s.colour = Some(fx.vector(&[10.0, 15.0, 20.0]));
         s.line.colour = ColourSpec::Colourmapped;
-        s.marker.face = ColourSpec::Auto;
+        s.marker.face = ironlab_ir::FillStyle {
+            visible: true,
+            colour: ColourSpec::Auto,
+            ..s.marker.face
+        };
     });
     let scene = compile_figure(&fx.build());
     let (xmap, _) = axis_maps(&scene, ax);

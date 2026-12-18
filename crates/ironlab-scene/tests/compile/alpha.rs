@@ -669,8 +669,16 @@ fn a_series_fades_its_line_by_the_opacity_of_the_line_and_nothing_else() {
     let plain = fx.line(ax, &[0.0, 1.0, 2.0], &[0.0, 1.0, 0.0], None, |s| {
         s.line.colour = ColourSpec::Rgba { colour: HALF_BLUE };
         s.line.opacity = 0.5;
-        s.marker.shape = MarkerShape::Circle;
-        s.marker.face = ColourSpec::Rgba { colour: RED };
+        s.marker = ironlab_ir::MarkerStyle {
+            visible: true,
+            shape: MarkerShape::Circle,
+            ..s.marker
+        };
+        s.marker.face = ironlab_ir::FillStyle {
+            visible: true,
+            colour: ColourSpec::Rgba { colour: RED },
+            ..s.marker.face
+        };
         s.base = Some(0.0);
         s.fill.visible = true;
         s.fill.colour = ColourSpec::Rgba { colour: RED };
@@ -946,7 +954,11 @@ fn hiding_the_line_of_a_quiver_or_of_a_series_with_markers_removes_the_line_alon
     let series = fx.line(ax, &[0.0, 1.0, 2.0], &[1.0, 2.0, 1.0], None, |s| {
         s.line.visible = false;
         s.line.colour = ColourSpec::Rgba { colour: HALF_BLUE };
-        s.marker.shape = MarkerShape::Circle;
+        s.marker = ironlab_ir::MarkerStyle {
+            visible: true,
+            shape: MarkerShape::Circle,
+            ..s.marker
+        };
     });
     let figure = fx.build();
     assert_eq!(figure.validate().errors, vec![]);

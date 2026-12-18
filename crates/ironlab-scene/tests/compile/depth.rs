@@ -276,7 +276,13 @@ fn axes_with_every_artist(three_d: bool) -> (Scene, NodeId, Vec<NodeId>) {
         &[-0.8, -0.2, 0.3, 0.7, 0.9],
         &[0.5, -0.4, f64::NAN, 0.6, -0.7],
         z(&[-0.4, 0.2, 0.0, 0.6, 0.1]),
-        |l| l.marker.shape = MarkerShape::Circle,
+        |l| {
+            l.marker = ironlab_ir::MarkerStyle {
+                visible: true,
+                shape: MarkerShape::Circle,
+                ..l.marker
+            }
+        },
     );
     let scatter = fx.scatter(
         ax,
@@ -816,7 +822,13 @@ fn markers_of_a_line_and_of_a_scatter_each_carry_the_depth_of_their_own_point() 
         &[-0.8, 0.0, 0.7],
         &[0.5, -0.4, 0.9],
         Some(&[-0.3, 0.2, 0.6]),
-        |l| l.marker.shape = MarkerShape::Circle,
+        |l| {
+            l.marker = ironlab_ir::MarkerStyle {
+                visible: true,
+                shape: MarkerShape::Circle,
+                ..l.marker
+            }
+        },
     );
     let scatter = fx.scatter(
         ax,

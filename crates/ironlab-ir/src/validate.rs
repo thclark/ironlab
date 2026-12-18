@@ -839,7 +839,7 @@ impl<'a> Validator<'a> {
     /// Checks the items of an explicit list of legend entries: that each artist they name
     /// is an artist of the figure (of the axes `own`, for a legend inside its plot area)
     /// with a label, that each colour scale they name is a colour scale of the figure, that
-    /// the opacity of the line of each sample is valid, and that no item is listed twice.
+    /// each opacity of each sample is valid, and that no item is listed twice.
     fn check_legend_items(&mut self, legend: NodeId, own: Option<&Axes>, entries: &LegendEntries) {
         let LegendEntries::Explicit(items) = entries else {
             return;
@@ -888,10 +888,20 @@ impl<'a> Validator<'a> {
                     continue;
                 }
                 LegendItemContent::Custom { sample, .. } => {
-                    if let LegendSample::Line { line, .. } = sample {
+                    if let LegendSample::Line { line, marker } = sample {
                         self.check_opacities(
                             legend,
-                            &[("line opacity of a legend sample", line.opacity)],
+                            &[
+                                ("line opacity of a legend sample", line.opacity),
+                                (
+                                    "marker face opacity of a legend sample",
+                                    marker.face.opacity,
+                                ),
+                                (
+                                    "marker edge opacity of a legend sample",
+                                    marker.edge.opacity,
+                                ),
+                            ],
                         );
                     }
                     continue;
@@ -2582,7 +2592,11 @@ impl Usage for Series {
             data,
             draws_line: self.draws_line(),
             mapped_markers: self.draws_markers()
-                && [self.marker.face, self.marker.edge].contains(&ColourSpec::Colourmapped),
+                && [
+                    self.marker.face.shown_colour(),
+                    self.marker.edge.shown_colour(),
+                ]
+                .contains(&Some(ColourSpec::Colourmapped)),
         });
         let shape = Shape::Points {
             what: "the coordinate and size arrays",
@@ -2615,6 +2629,8 @@ impl Usage for Series {
             opacities: vec![
                 ("line opacity", self.line.opacity),
                 ("fill opacity", self.fill.opacity),
+                ("marker face opacity", self.marker.face.opacity),
+                ("marker edge opacity", self.marker.edge.opacity),
             ],
             fill_base: self.fill_base(),
             filled: self.fill.visible,

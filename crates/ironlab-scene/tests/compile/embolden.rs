@@ -69,6 +69,7 @@ fn many_kinds() -> (Figure, Kinds) {
             s.label = text("Lift $C_L$");
             s.line.width_pt = 1.25;
             s.marker = MarkerStyle {
+                visible: true,
                 shape: MarkerShape::Circle,
                 size_pt: 5.0,
                 ..MarkerStyle::default()
@@ -84,6 +85,7 @@ fn many_kinds() -> (Figure, Kinds) {
             s.label = text("\\textbf{Envelope}");
             s.line.width_pt = 3.5;
             s.marker = MarkerStyle {
+                visible: true,
                 shape: MarkerShape::Square,
                 size_pt: 6.0,
                 ..MarkerStyle::default()
@@ -139,8 +141,12 @@ fn many_kinds() -> (Figure, Kinds) {
         None,
         |s, fx| {
             s.size_pt = Some(fx.vector(&SIZE_DATA));
-            s.marker.edge = ColourSpec::Rgba {
-                colour: Colour::BLACK,
+            s.marker.edge = ironlab_ir::LineStyle {
+                visible: true,
+                colour: ColourSpec::Rgba {
+                    colour: Colour::BLACK,
+                },
+                ..s.marker.edge
             };
         },
     );
