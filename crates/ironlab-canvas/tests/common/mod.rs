@@ -211,6 +211,7 @@ pub fn figure_with_artists() -> Figure {
                     ..ironlab_ir::LineStyle::default()
                 },
                 marker: ironlab_ir::MarkerStyle {
+                    visible: true,
                     shape: ironlab_ir::MarkerShape::Circle,
                     ..ironlab_ir::MarkerStyle::default()
                 },
@@ -509,6 +510,7 @@ pub fn figure_with_dense_scatter(n: usize) -> Figure {
                     ..ironlab_ir::LineStyle::default()
                 },
                 marker: ironlab_ir::MarkerStyle {
+                    visible: true,
                     shape: ironlab_ir::MarkerShape::Circle,
                     ..ironlab_ir::MarkerStyle::default()
                 },

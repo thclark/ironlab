@@ -2206,6 +2206,7 @@ fn a_datatip_on_a_blended_artist_reports_its_data_coordinate_only() {
                     ..ironlab_ir::LineStyle::default()
                 },
                 marker: ironlab_ir::MarkerStyle {
+                    visible: true,
                     shape: ironlab_ir::MarkerShape::VLine,
                     ..ironlab_ir::MarkerStyle::default()
                 },
@@ -2349,6 +2350,7 @@ fn a_datatip_finds_an_unclipped_mark_drawn_beyond_the_plot_area() {
             y_coords: Coords::AxesFraction,
             clip: false,
             marker: ironlab_ir::MarkerStyle {
+                visible: true,
                 shape: ironlab_ir::MarkerShape::VLine,
                 ..ironlab_ir::MarkerStyle::default()
             },

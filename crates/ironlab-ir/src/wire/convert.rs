@@ -120,7 +120,7 @@ wire_enum! {
     PolarAngle => PolarAngle { Elevation, Inclination }
     AxisSide => AxisSide { Low, Centre, High }
     MarkerShape => MarkerShape {
-        None, Circle, Square, Diamond, TriangleUp, TriangleDown, Plus, Cross, Point, VLine, HLine,
+        Circle, Square, Diamond, TriangleUp, TriangleDown, Plus, Cross, Point, VLine, HLine,
     }
     Coords => Coords { Data, AxesFraction }
     Orientation => Orientation { Vertical, Horizontal }
@@ -289,7 +289,6 @@ fn encode_colour_spec(spec: ColourSpec) -> w::ColourSpec {
         ColourSpec::Rgba { colour } => w::ColourSpecKind::Rgba(w::ColourSpecRgba {
             colour: Some(encode_colour(colour)),
         }),
-        ColourSpec::None => w::ColourSpecKind::None(w::ColourSpecNone {}),
         ColourSpec::Colourmapped => w::ColourSpecKind::Colourmapped(w::ColourSpecColourmapped {}),
     };
     w::ColourSpec { kind: Some(kind) }
@@ -315,10 +314,11 @@ fn encode_fill_style(style: FillStyle) -> w::FillStyle {
 
 fn encode_marker_style(style: MarkerStyle) -> w::MarkerStyle {
     w::MarkerStyle {
+        visible: Some(style.visible),
         shape: style.shape.to_wire(),
         size_pt: Some(style.size_pt),
-        face: Some(encode_colour_spec(style.face)),
-        edge: Some(encode_colour_spec(style.edge)),
+        face: Some(encode_fill_style(style.face)),
+        edge: Some(encode_line_style(style.edge)),
     }
 }
 
@@ -1649,7 +1649,6 @@ fn decode_colour_spec(wire: Option<w::ColourSpec>, default: ColourSpec) -> Colou
         Some(w::ColourSpecKind::Rgba(rgba)) => ColourSpec::Rgba {
             colour: rgba.colour.map(decode_colour).unwrap_or_default(),
         },
-        Some(w::ColourSpecKind::None(_)) => ColourSpec::None,
         Some(w::ColourSpecKind::Colourmapped(_)) => ColourSpec::Colourmapped,
     }
 }
@@ -1685,10 +1684,11 @@ fn decode_marker_style(
 ) -> Result<MarkerStyle> {
     let wire = wire.unwrap_or_default();
     Ok(MarkerStyle {
+        visible: wire.visible.unwrap_or(default.visible),
         shape: decode_enum(wire.shape, Some(default.shape), at, "shape")?,
         size_pt: wire.size_pt.unwrap_or(default.size_pt),
-        face: decode_colour_spec(wire.face, default.face),
-        edge: decode_colour_spec(wire.edge, default.edge),
+        face: decode_fill_style(wire.face, default.face),
+        edge: decode_line_style(wire.edge, default.edge, &join(at, "edge"))?,
     })
 }
 

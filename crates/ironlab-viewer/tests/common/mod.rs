@@ -24,6 +24,7 @@ pub fn markers() -> ironlab_ir::Series {
             ..ironlab_ir::LineStyle::default()
         },
         marker: ironlab_ir::MarkerStyle {
+            visible: true,
             shape: ironlab_ir::MarkerShape::Circle,
             ..ironlab_ir::MarkerStyle::default()
         },

@@ -283,7 +283,7 @@ fn arrange(
 ///   of its point, and a segment coloured by one value per segment at the index of the first source segment it
 ///   replaces, the one leaving its first point.
 /// - **Series.** A series draws its line when the line is visible, faded by the opacity of the line, and its markers
-///   unless their shape is `none`. With one colour value per point, a colour-mapped line strokes each segment as a gradient: a
+///   when they are visible. With one colour value per point, a colour-mapped line strokes each segment as a gradient: a
 ///   run of pieces of one colour, laid end to end, of equal length, as many as the segment needs for no piece to be
 ///   longer than 1 pt but at most 256, so that their number depends only on the segment's length on the page; each
 ///   piece takes the colour that the straight sRGB interpolation between the colours of the segment's two points
@@ -294,8 +294,8 @@ fn arrange(
 ///   colour-mapped line and one value per point, the colour of each point. A colourmapped marker face or edge takes
 ///   its point's colour, and without colour data the colour of the series. A point whose colour value its scale
 ///   draws nothing for draws no marker and breaks the line, so neither segment that meets it is drawn. Size data
-///   gives each marker its own diameter in points. A series that draws a line strokes its marker edges at its line
-///   width held to 0.5–1.5 pt, and one that draws no line at 0.5 pt.
+///   gives each marker its own diameter in points. The edge of a marker is stroked solid at
+///   its own width, whatever its dash pattern, and markers whose face and edge are both hidden draw nothing.
 /// - **Picking.** The hit map records the points every series drew, each naming the index it has in the
 ///   artist's own data arrays, so a front end reports the index and the values of the user's data whether or not the
 ///   series was decimated. For every image drawn in a 2D axes it records an [`crate::hit::ImageHit`]: the map of
@@ -344,7 +344,7 @@ fn arrange(
 ///   without colour data, has no number to map, so it takes the middle colour of viridis whatever scales the axes
 ///   uses; so does
 ///   a colourmapped contour or surface colour of an artist that names no usable scale.
-/// - **Parts.** A line, edge, face or fill is drawn only when it is visible, whatever its style, and its opacity
+/// - **Parts.** A line, edge, face, fill or set of markers is drawn only when it is visible, whatever its style, and its opacity
 ///   multiplies the alpha of its colour in the plot and in the legend. The opacity of a line does not fade the markers
 ///   that follow its colour.
 /// - **Contour levels.** A contour without levels of its own takes them from its colour scale: the band edges of a

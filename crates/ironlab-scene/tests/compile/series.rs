@@ -316,7 +316,13 @@ fn a_gradient_interpolates_between_the_two_colours_rather_than_through_the_value
 // Why: the number of pieces derives only from the figure, so the same figure must compile to exactly the same display list every time, which is what makes a figure reproducible (#44).
 #[test]
 fn the_same_coloured_series_compiles_to_the_same_display_list_twice() {
-    let (fig, _, _) = gradient_figure(160.0, |s| s.marker.shape = MarkerShape::Circle);
+    let (fig, _, _) = gradient_figure(160.0, |s| {
+        s.marker = ironlab_ir::MarkerStyle {
+            visible: true,
+            shape: MarkerShape::Circle,
+            ..s.marker
+        }
+    });
     let first = compile_figure(&fig);
     let second = compile_figure(&fig.clone());
     assert_eq!(first.display_list, second.display_list);
@@ -499,9 +505,17 @@ fn one_value_per_segment_colours_each_segment_in_one_colour_and_leaves_the_marke
         s.colour = Some(fx.vector(&c));
         s.colour_scale = Some(scale);
         s.line.colour = ColourSpec::Colourmapped;
-        s.marker.shape = MarkerShape::Circle;
-        s.marker.edge = ColourSpec::Rgba {
-            colour: Colour::BLACK,
+        s.marker = ironlab_ir::MarkerStyle {
+            visible: true,
+            shape: MarkerShape::Circle,
+            ..s.marker
+        };
+        s.marker.edge = ironlab_ir::LineStyle {
+            visible: true,
+            colour: ColourSpec::Rgba {
+                colour: Colour::BLACK,
+            },
+            ..s.marker.edge
         };
     });
     let scene = compile_figure(&fx.build());
@@ -547,9 +561,21 @@ fn each_marker_part_takes_its_points_colour_where_it_is_colourmapped_or_follows_
             s.colour = Some(fx.vector(&c));
             s.colour_scale = Some(scale);
             s.line.colour = line;
-            s.marker.shape = MarkerShape::Circle;
-            s.marker.face = face;
-            s.marker.edge = edge;
+            s.marker = ironlab_ir::MarkerStyle {
+                visible: true,
+                shape: MarkerShape::Circle,
+                ..s.marker
+            };
+            s.marker.face = ironlab_ir::FillStyle {
+                visible: true,
+                colour: face,
+                ..s.marker.face
+            };
+            s.marker.edge = ironlab_ir::LineStyle {
+                visible: true,
+                colour: edge,
+                ..s.marker.edge
+            };
         })
     };
     let black = ColourSpec::Rgba {
@@ -647,7 +673,11 @@ fn a_non_finite_colour_value_drops_its_marker_and_the_segments_that_meet_it() {
         s.colour = Some(fx.vector(&c));
         s.colour_scale = Some(scale);
         s.line.colour = ColourSpec::Colourmapped;
-        s.marker.shape = MarkerShape::Circle;
+        s.marker = ironlab_ir::MarkerStyle {
+            visible: true,
+            shape: MarkerShape::Circle,
+            ..s.marker
+        };
     });
     let scene = compile_figure(&fx.build());
     let page = on_page(&scene, ax);
@@ -680,7 +710,11 @@ fn size_data_sizes_each_marker_and_the_marker_size_sizes_the_legend_key() {
     limits(&mut fx, ax, (-1.0, 3.0), (0.0, 1.0));
     let id = fx.series(ax, &[0.0, 1.0, 2.0], &[0.5; 3], None, |s, fx| {
         s.line.visible = false;
-        s.marker.shape = MarkerShape::Circle;
+        s.marker = ironlab_ir::MarkerStyle {
+            visible: true,
+            shape: MarkerShape::Circle,
+            ..s.marker
+        };
         s.marker.size_pt = 5.0;
         s.size_pt = Some(fx.vector(&sizes));
         s.label = text("Sized");
@@ -721,9 +755,21 @@ fn automatic_markers_of_a_series_coloured_per_segment_take_its_colour_from_the_c
         s.colour = Some(fx.vector(&c));
         s.colour_scale = Some(scale);
         s.line.colour = ColourSpec::Colourmapped;
-        s.marker.shape = MarkerShape::Circle;
-        s.marker.face = ColourSpec::Auto;
-        s.marker.edge = ColourSpec::Auto;
+        s.marker = ironlab_ir::MarkerStyle {
+            visible: true,
+            shape: MarkerShape::Circle,
+            ..s.marker
+        };
+        s.marker.face = ironlab_ir::FillStyle {
+            visible: true,
+            colour: ColourSpec::Auto,
+            ..s.marker.face
+        };
+        s.marker.edge = ironlab_ir::LineStyle {
+            visible: true,
+            colour: ColourSpec::Auto,
+            ..s.marker.edge
+        };
     });
     let after = fx.series(ax, &[0.0, 2.0], &[2.5, 2.5], None, |_, _| {});
     let scene = compile_figure(&fx.build());
@@ -769,7 +815,7 @@ fn automatic_markers_of_a_series_coloured_per_segment_take_its_colour_from_the_c
     );
 }
 
-// Why: the series must stroke marker edges exactly as the line and the scatter it replaces did, so that existing figures draw as before: following the width of a line it draws, between half a point and one and a half, and half a point when it draws no line, whatever width its unused line style holds.
+// Why: the series must stroke marker edges at the width its marker edge holds, whatever the width of its line and whether or not the line is drawn or colour-mapped, because the figure and not the compiler decides how the edge follows the line: the facade sets the edge to the line's width between half a point and one and a half, and to half a point when no line is drawn.
 #[test]
 fn marker_edges_follow_the_line_width_only_when_the_series_draws_a_line() {
     let cases: [(&str, bool, Option<ColourSpec>, f64, f64); 5] = [
@@ -792,8 +838,17 @@ fn marker_edges_follow_the_line_width_only_when_the_series_draws_a_line() {
         let id = fx.series(ax, &[0.0, 1.0], &[0.0, 1.0], None, |s, fx| {
             s.line.visible = visible;
             s.line.width_pt = width_pt;
-            s.marker.shape = MarkerShape::Circle;
-            s.marker.edge = ColourSpec::Rgba { colour: GREY };
+            s.marker = ironlab_ir::MarkerStyle {
+                visible: true,
+                shape: MarkerShape::Circle,
+                ..s.marker
+            };
+            s.marker.edge = ironlab_ir::LineStyle {
+                visible: true,
+                colour: ColourSpec::Rgba { colour: GREY },
+                width_pt: expected,
+                ..s.marker.edge
+            };
             if let Some(colour) = line_colour {
                 s.line.colour = colour;
                 s.colour = Some(fx.vector(&[0.0, 1.0]));
@@ -823,7 +878,13 @@ fn a_two_dimensional_series_without_colour_data_is_stroked_as_one_path() {
         &[0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0],
         &[0.0, 1.0, 0.0, f64::NAN, 1.0, 0.0, 1.0],
         None,
-        |s, _| s.marker.shape = MarkerShape::Circle,
+        |s, _| {
+            s.marker = ironlab_ir::MarkerStyle {
+                visible: true,
+                shape: MarkerShape::Circle,
+                ..s.marker
+            }
+        },
     );
     let scene = compile_figure(&fx.build());
     let strokes: Vec<Leaf> = from_source(&leaves(&scene), id)
@@ -847,8 +908,16 @@ fn an_empty_or_single_point_series_coloured_by_data_draws_no_line_and_at_most_it
             s.colour = Some(fx.vector(&c));
             s.colour_scale = Some(scale);
             s.line.colour = ColourSpec::Colourmapped;
-            s.marker.shape = MarkerShape::Circle;
-            s.marker.face = ColourSpec::Colourmapped;
+            s.marker = ironlab_ir::MarkerStyle {
+                visible: true,
+                shape: MarkerShape::Circle,
+                ..s.marker
+            };
+            s.marker.face = ironlab_ir::FillStyle {
+                visible: true,
+                colour: ColourSpec::Colourmapped,
+                ..s.marker.face
+            };
         });
         let scene = compile_figure(&fx.build());
         let all = leaves(&scene);
@@ -1183,8 +1252,16 @@ fn decimated_markers_keep_the_colours_of_their_own_indices_with_or_without_a_lin
             s.colour_scale = Some(scale);
             s.line.colour = ColourSpec::Colourmapped;
             s.line.visible = lined;
-            s.marker.shape = MarkerShape::Circle;
-            s.marker.face = ColourSpec::Colourmapped;
+            s.marker = ironlab_ir::MarkerStyle {
+                visible: true,
+                shape: MarkerShape::Circle,
+                ..s.marker
+            };
+            s.marker.face = ironlab_ir::FillStyle {
+                visible: true,
+                colour: ColourSpec::Colourmapped,
+                ..s.marker.face
+            };
         });
         let scene = compile_figure(&fx.build());
         let markers = marker_instances(&leaves(&scene), id);
@@ -1228,16 +1305,17 @@ fn leaves_in(leaves: &[Leaf], rect: Rect) -> Vec<Leaf> {
 fn the_legend_sample_of_a_series_draws_its_line_its_marker_or_both() {
     let mut fx = Fx::new();
     let ax = fx.axes2d(0, 0);
-    let add = |fx: &mut Fx, name: &str, lined: bool, shape: MarkerShape| {
+    let add = |fx: &mut Fx, name: &str, lined: bool, shape: Option<MarkerShape>| {
         fx.series(ax, &[0.0, 1.0], &[0.0, 1.0], None, |s, _| {
             s.label = text(name);
             s.line.visible = lined;
-            s.marker.shape = shape;
+            s.marker.visible = shape.is_some();
+            s.marker.shape = shape.unwrap_or(s.marker.shape);
         })
     };
-    let line = add(&mut fx, "Line", true, MarkerShape::None);
-    let markers = add(&mut fx, "Markers", false, MarkerShape::Circle);
-    let both = add(&mut fx, "Both", true, MarkerShape::Square);
+    let line = add(&mut fx, "Line", true, None);
+    let markers = add(&mut fx, "Markers", false, Some(MarkerShape::Circle));
+    let both = add(&mut fx, "Both", true, Some(MarkerShape::Square));
     fx.ax(ax).legend = Some(Legend::default());
     let scene = compile_figure(&fx.build());
     let all = leaves(&scene);
@@ -1278,7 +1356,11 @@ fn automatic_series_take_the_colour_order_and_a_series_coloured_by_data_takes_no
     let first = fx.series(ax, &[0.0, 1.0], &[0.0, 0.2], None, |_, _| {});
     let second = fx.series(ax, &[0.0, 1.0], &[0.3, 0.5], None, |s, _| {
         s.line.visible = false;
-        s.marker.shape = MarkerShape::Circle;
+        s.marker = ironlab_ir::MarkerStyle {
+            visible: true,
+            shape: MarkerShape::Circle,
+            ..s.marker
+        };
     });
     fx.series(ax, &[0.0, 1.0], &[0.6, 0.8], None, |s, fx| {
         s.colour = Some(fx.vector(&[0.0, 1.0]));

@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::flat;
 use crate::ids::NodeId;
-use crate::style::{Colour, ColourSpec, LineStyle, MarkerShape, MarkerStyle};
+use crate::style::{Colour, ColourSpec, FillStyle, LineStyle, MarkerShape, MarkerStyle};
 use crate::text::Text;
 
 /// The legend of an axes, which lists the artists of the axes that have a label.
@@ -256,8 +256,8 @@ pub enum LegendItemContent {
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum LegendSample {
     /// A sample drawn as the sample of a series is drawn: a horizontal line with a
-    /// marker at its centre. A hidden line leaves only the marker, and a marker
-    /// whose shape is `none` leaves only the line. A line colour of `auto` is the
+    /// marker at its centre. A hidden line leaves only the marker, and a hidden marker
+    /// leaves only the line. A line colour of `auto` is the
     /// ink in which the axes and labels of the figure are drawn, because the item belongs
     /// to no axes whose colour order could supply one, and a marker colour of `auto`
     /// takes the line colour, as it does for a series.
@@ -289,8 +289,8 @@ impl LegendSample {
         }
     }
 
-    /// Returns a sample of a single filled marker of the given shape and colour, without
-    /// a line.
+    /// Returns a sample of a single filled marker of the given shape and colour, outlined
+    /// 0.75 points wide in that colour, without a line.
     pub fn marker(shape: MarkerShape, colour: Colour) -> Self {
         LegendSample::Line {
             line: LineStyle {
@@ -299,9 +299,10 @@ impl LegendSample {
                 ..LineStyle::default()
             },
             marker: MarkerStyle {
+                visible: true,
                 shape,
-                face: ColourSpec::Auto,
-                edge: ColourSpec::Auto,
+                face: FillStyle::default(),
+                edge: LineStyle::default(),
                 ..MarkerStyle::default()
             },
         }

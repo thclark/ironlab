@@ -5,12 +5,14 @@ use std::sync::Arc;
 
 use ironlab_ir::{Colour, ColourSpec, Legend, MarkerShape, NodeId, View3d};
 use ironlab_scene::Scene;
-use ironlab_scene::display::{MarkerInstance, MarkersItem, PathSegment, Point};
+use ironlab_scene::display::{MarkerInstance, MarkersItem, PathSegment, Point, Rgba};
 use ironlab_scene::hit::LegendHit;
 use ironlab_scene::maths::colourmap::{VIRIDIS, sample};
 use ironlab_scene::maths::decimate::Sample;
 
-use crate::common::{COLOUR_ORDER, Fx, compile_figure, linspace, rgb8, rgb8_close, rgba, text};
+use crate::common::{
+    COLOUR_ORDER, Fx, compile_figure, fill_in, line_in, linspace, rgb8, rgb8_close, rgba, text,
+};
 use crate::probe::{
     Leaf, axes_legend_entries, axis_maps, entry_artist, from_source, inside, leaves,
     marker_instances, points_close,
@@ -115,8 +117,16 @@ fn every_marker_shape_is_an_outline_of_unit_width_centred_on_the_origin() {
         let mut fx = Fx::new();
         let ax = fx.axes2d(0, 0);
         let scatter = fx.scatter(ax, &[0.0], &[0.0], None, |s, _| {
-            s.marker.shape = shape;
-            s.marker.face = ColourSpec::Auto;
+            s.marker = ironlab_ir::MarkerStyle {
+                visible: true,
+                shape,
+                ..s.marker
+            };
+            s.marker.face = ironlab_ir::FillStyle {
+                visible: true,
+                colour: ColourSpec::Auto,
+                ..s.marker.face
+            };
         });
         let scene = compile_figure(&fx.build());
         let leaves = leaves(&scene);
@@ -168,7 +178,11 @@ fn a_line_with_markers_draws_one_item_with_one_instance_per_finite_point() {
     let mut fx = Fx::new();
     let ax = fx.axes2d(0, 0);
     let line = fx.line(ax, &x, &y, None, |l| {
-        l.marker.shape = MarkerShape::Square;
+        l.marker = ironlab_ir::MarkerStyle {
+            visible: true,
+            shape: MarkerShape::Square,
+            ..l.marker
+        };
         l.marker.size_pt = 6.0;
     });
     let scene = compile_figure(&fx.build());
@@ -295,36 +309,36 @@ fn a_scatter_gives_each_instance_the_size_of_its_point_and_the_colours_its_specs
     let cases = [
         (
             "an auto face and edge",
-            ColourSpec::Auto,
-            ColourSpec::Auto,
+            Some(ColourSpec::Auto),
+            Some(ColourSpec::Auto),
             ColourSource::OfPoint,
             ColourSource::OfPoint,
         ),
         (
             "a colourmapped face and edge",
-            ColourSpec::Colourmapped,
-            ColourSpec::Colourmapped,
+            Some(ColourSpec::Colourmapped),
+            Some(ColourSpec::Colourmapped),
             ColourSource::OfPoint,
             ColourSource::OfPoint,
         ),
         (
             "a fixed face and an auto edge",
-            ColourSpec::Rgba { colour: fixed },
-            ColourSpec::Auto,
+            Some(ColourSpec::Rgba { colour: fixed }),
+            Some(ColourSpec::Auto),
             ColourSource::Fixed,
             ColourSource::OfPoint,
         ),
         (
             "no face and a fixed edge",
-            ColourSpec::None,
-            ColourSpec::Rgba { colour: fixed },
+            None,
+            Some(ColourSpec::Rgba { colour: fixed }),
             ColourSource::Absent,
             ColourSource::Fixed,
         ),
         (
             "an auto face and no edge",
-            ColourSpec::Auto,
-            ColourSpec::None,
+            Some(ColourSpec::Auto),
+            None,
             ColourSource::OfPoint,
             ColourSource::Absent,
         ),
@@ -336,8 +350,8 @@ fn a_scatter_gives_each_instance_the_size_of_its_point_and_the_colours_its_specs
             s.size_pt = Some(fx.vector(&sizes));
             s.colour = Some(fx.vector(&values));
             s.line.colour = ColourSpec::Colourmapped;
-            s.marker.face = face;
-            s.marker.edge = edge;
+            s.marker.face = fill_in(face, s.marker.face);
+            s.marker.edge = line_in(edge, s.marker.edge);
         });
         let scene = compile_figure(&fx.build());
         let instances = marker_instances(&leaves(&scene), scatter);
@@ -387,31 +401,35 @@ fn a_point_marker_is_a_dot_filled_with_the_edge_colour_and_without_an_edge() {
     let cases = [
         (
             "a face and an edge",
-            ColourSpec::Rgba { colour: red },
-            ColourSpec::Rgba { colour: blue },
+            Some(ColourSpec::Rgba { colour: red }),
+            Some(ColourSpec::Rgba { colour: blue }),
             Some(blue),
         ),
         (
             "a face alone",
-            ColourSpec::Rgba { colour: red },
-            ColourSpec::None,
+            Some(ColourSpec::Rgba { colour: red }),
+            None,
             Some(red),
         ),
         (
             "an edge alone",
-            ColourSpec::None,
-            ColourSpec::Rgba { colour: blue },
+            None,
+            Some(ColourSpec::Rgba { colour: blue }),
             Some(blue),
         ),
-        ("neither", ColourSpec::None, ColourSpec::None, None),
+        ("neither", None, None, None),
     ];
     for (what, face, edge, fill) in cases {
         let mut fx = Fx::new();
         let ax = fx.axes2d(0, 0);
         let scatter = fx.scatter(ax, &[0.0, 1.0], &[0.0, 1.0], None, |s, _| {
-            s.marker.shape = MarkerShape::Point;
-            s.marker.face = face;
-            s.marker.edge = edge;
+            s.marker = ironlab_ir::MarkerStyle {
+                visible: true,
+                shape: MarkerShape::Point,
+                ..s.marker
+            };
+            s.marker.face = fill_in(face, s.marker.face);
+            s.marker.edge = line_in(edge, s.marker.edge);
         });
         let scene = compile_figure(&fx.build());
         let leaves = leaves(&scene);
@@ -453,23 +471,23 @@ fn plus_and_cross_markers_have_no_face_and_an_edge_of_the_edge_or_else_the_face_
     let colours = [
         (
             "a face and an edge",
-            ColourSpec::Rgba { colour: red },
-            ColourSpec::Rgba { colour: blue },
+            Some(ColourSpec::Rgba { colour: red }),
+            Some(ColourSpec::Rgba { colour: blue }),
             Some(blue),
         ),
         (
             "a face alone",
-            ColourSpec::Rgba { colour: red },
-            ColourSpec::None,
+            Some(ColourSpec::Rgba { colour: red }),
+            None,
             Some(red),
         ),
         (
             "an edge alone",
-            ColourSpec::None,
-            ColourSpec::Rgba { colour: blue },
+            None,
+            Some(ColourSpec::Rgba { colour: blue }),
             Some(blue),
         ),
-        ("neither", ColourSpec::None, ColourSpec::None, None),
+        ("neither", None, None, None),
     ];
     for shape in [
         MarkerShape::Plus,
@@ -481,9 +499,13 @@ fn plus_and_cross_markers_have_no_face_and_an_edge_of_the_edge_or_else_the_face_
             let mut fx = Fx::new();
             let ax = fx.axes2d(0, 0);
             let scatter = fx.scatter(ax, &[0.0, 1.0], &[0.0, 1.0], None, |s, _| {
-                s.marker.shape = shape;
-                s.marker.face = face;
-                s.marker.edge = edge;
+                s.marker = ironlab_ir::MarkerStyle {
+                    visible: true,
+                    shape,
+                    ..s.marker
+                };
+                s.marker.face = fill_in(face, s.marker.face);
+                s.marker.edge = line_in(edge, s.marker.edge);
             });
             let scene = compile_figure(&fx.build());
             let leaves = leaves(&scene);
@@ -620,7 +642,11 @@ fn the_legend_sample_of_a_marked_line_and_of_a_scatter_is_one_instance_in_the_ar
     let ax = fx.axes2d(0, 0);
     let line = fx.line(ax, &[0.0, 1.0], &[0.0, 0.2], None, |l| {
         l.label = text("Line");
-        l.marker.shape = MarkerShape::Diamond;
+        l.marker = ironlab_ir::MarkerStyle {
+            visible: true,
+            shape: MarkerShape::Diamond,
+            ..l.marker
+        };
     });
     let scatter = fx.scatter(ax, &[0.2, 0.8], &[0.5, 0.5], None, |s, _| {
         s.label = text("Scatter");
@@ -694,10 +720,11 @@ fn a_hidden_scatter_and_one_without_a_placeable_point_draw_no_markers_item() {
     }
 }
 
-// WHY: a marker's edge is stroked at a width of the item's own, not scaled with the marker, and a line's markers
-// take the line's width so that a bold line gets bold markers, but only between half a point and one and a half:
-// a hairline would give its markers no visible edge and a thick line would swallow small markers whole. A scatter
-// has no line to follow and takes the thin edge that lets its face colours show.
+// WHY: a marker's edge is stroked at the width of the edge itself, not scaled with the marker and whatever the
+// width of the line, so that a figure states the edge it draws: the facade gives a line's markers the line's
+// width between half a point and one and a half, and the compiler must draw exactly the width it is given. A
+// width that is not a number is drawn at the default of half a point, and a scatter keeps that default, the thin
+// edge that lets its face colours show.
 #[test]
 fn a_line_marker_edge_follows_the_line_width_within_bounds_and_a_scatter_edge_is_half_a_point() {
     let cases = [
@@ -706,12 +733,31 @@ fn a_line_marker_edge_follows_the_line_width_within_bounds_and_a_scatter_edge_is
         ("thicker than the ceiling", 3.0, 1.5),
         ("not a width", f64::NAN, 0.75),
     ];
+    let not_a_width = {
+        let mut fx = Fx::new();
+        let ax = fx.axes2d(0, 0);
+        let line = fx.line(ax, &[0.0, 1.0], &[0.0, 1.0], None, |l| {
+            l.marker.visible = true;
+            l.marker.edge.width_pt = f64::NAN;
+        });
+        let scene = compile_figure(&fx.build());
+        the_markers_item(&leaves(&scene), line, "an edge without a width").edge_width
+    };
+    assert_eq!(
+        not_a_width, 0.5,
+        "an edge whose width is not a number is stroked at the default"
+    );
     for (what, width_pt, expected) in cases {
         let mut fx = Fx::new();
         let ax = fx.axes2d(0, 0);
         let line = fx.line(ax, &[0.0, 1.0], &[0.0, 1.0], None, |l| {
             l.line.width_pt = width_pt;
-            l.marker.shape = MarkerShape::Circle;
+            l.marker = ironlab_ir::MarkerStyle {
+                visible: true,
+                shape: MarkerShape::Circle,
+                ..l.marker
+            };
+            l.marker.edge.width_pt = expected;
         });
         let scene = compile_figure(&fx.build());
         let leaves = leaves(&scene);
@@ -743,7 +789,11 @@ fn a_vertical_tick_is_a_vertical_stroke_and_a_horizontal_tick_a_horizontal_one()
         let mut fx = Fx::new();
         let ax = fx.axes2d(0, 0);
         let scatter = fx.scatter(ax, &[0.0], &[0.0], None, |s, _| {
-            s.marker.shape = shape;
+            s.marker = ironlab_ir::MarkerStyle {
+                visible: true,
+                shape,
+                ..s.marker
+            };
         });
         let scene = compile_figure(&fx.build());
         let leaves = leaves(&scene);
@@ -759,5 +809,237 @@ fn a_vertical_tick_is_a_vertical_stroke_and_a_horizontal_tick_a_horizontal_one()
         for (end, expected) in ends.iter().zip(expected) {
             assert!(points_close(*end, expected, 1e-12), "{shape:?}: {ends:?}");
         }
+    }
+}
+
+/// Returns whether a drawn colour is `colour` with its alpha multiplied by `opacity`.
+fn faded(drawn: Option<Rgba>, colour: Colour, opacity: f32) -> bool {
+    let expected = rgba(colour);
+    drawn.is_some_and(|d| {
+        (d.r, d.g, d.b) == (expected.r, expected.g, expected.b)
+            && (d.a - expected.a * opacity).abs() <= 1e-6
+    })
+}
+
+/// Returns the markers items that the legend of an axes draws inside the rectangle of an entry.
+fn sample_markers<'a>(leaves: &'a [Leaf], ax: NodeId, entry: &LegendHit) -> Vec<&'a MarkersItem> {
+    markers_of(leaves, ax)
+        .into_iter()
+        .filter(|l| l.bbox().is_some_and(|b| inside(b, entry.rect, 0.5)))
+        .filter_map(|l| l.markers())
+        .collect()
+}
+
+// WHY: the face and the edge of a marker are parts with a style of their own, so the edge must be stroked at the
+// width it holds, whatever the width of the line, and each part must be faded by its own opacity and not by the
+// other's or the line's. The legend sample must agree with the plot, or the key would describe markers the plot
+// does not draw.
+#[test]
+fn a_marker_draws_its_face_and_edge_at_their_own_opacities_and_its_edge_at_its_own_width() {
+    let red = Colour::rgb(1.0, 0.0, 0.0);
+    let blue = Colour::rgba(0.0, 0.0, 1.0, 0.5);
+    let mut fx = Fx::new();
+    let ax = fx.axes2d(0, 0);
+    let line = fx.line(ax, &[0.0, 1.0], &[0.0, 1.0], None, |l| {
+        l.label = text("Line");
+        l.line.width_pt = 3.0;
+        l.line.opacity = 0.75;
+        l.marker = ironlab_ir::MarkerStyle {
+            visible: true,
+            shape: MarkerShape::Square,
+            size_pt: 6.0,
+            face: ironlab_ir::FillStyle {
+                visible: true,
+                colour: ColourSpec::Rgba { colour: red },
+                opacity: 0.5,
+            },
+            edge: ironlab_ir::LineStyle {
+                visible: true,
+                colour: ColourSpec::Rgba { colour: blue },
+                width_pt: 1.25,
+                dash: ironlab_ir::DashStyle::Dashed,
+                opacity: 0.25,
+            },
+        };
+    });
+    fx.ax(ax).legend = Some(Legend::default());
+    let scene = compile_figure(&fx.build());
+    let leaves = leaves(&scene);
+
+    let plotted = the_markers_item(&leaves, line, "the plot");
+    let entries = entries(&scene, ax);
+    let keyed = sample_markers(&leaves, ax, &entries[0]);
+    assert_eq!(keyed.len(), 1, "the legend sample holds one markers item");
+    for (what, item) in [("the plot", plotted), ("the legend", keyed[0])] {
+        assert_eq!(
+            item.edge_width, 1.25,
+            "{what} strokes the edge at its own width"
+        );
+        assert!(!item.instances.is_empty(), "{what} draws markers");
+        for m in &item.instances {
+            assert!(
+                faded(m.face, red, 0.5),
+                "{what} fades the face by the opacity of the face: {:?}",
+                m.face
+            );
+            assert!(
+                faded(m.edge, blue, 0.25),
+                "{what} fades the edge by the opacity of the edge: {:?}",
+                m.edge
+            );
+        }
+    }
+}
+
+// WHY: the markers, their face and their edge are hidden separately. Hidden markers draw nothing whatever their
+// parts say, a hidden part is left out while the other is drawn, and markers with nothing left to draw are no item
+// at all, in the plot and in the legend alike. A part made fully transparent is not drawn either, so that a
+// backend is never asked to paint nothing.
+#[test]
+fn markers_and_their_face_and_edge_are_hidden_separately_in_the_plot_and_the_legend() {
+    let red = Colour::rgb(1.0, 0.0, 0.0);
+    let blue = Colour::rgb(0.0, 0.0, 1.0);
+    // The visibility of the markers, of the face and of the edge, the opacity of the edge, and whether a face and
+    // an edge are drawn.
+    let cases = [
+        ("everything shown", true, true, true, 1.0, true, true),
+        ("hidden markers", false, true, true, 1.0, false, false),
+        ("a hidden face", true, false, true, 1.0, false, true),
+        ("a hidden edge", true, true, false, 1.0, true, false),
+        (
+            "a hidden face and edge",
+            true,
+            false,
+            false,
+            1.0,
+            false,
+            false,
+        ),
+        ("a transparent edge", true, true, true, 0.0, true, false),
+    ];
+    for (what, markers, face, edge, edge_opacity, draws_face, draws_edge) in cases {
+        let mut fx = Fx::new();
+        let ax = fx.axes2d(0, 0);
+        let line = fx.line(ax, &[0.0, 1.0], &[0.0, 1.0], None, |l| {
+            l.label = text("Line");
+            l.marker.visible = markers;
+            l.marker.face = ironlab_ir::FillStyle {
+                visible: face,
+                colour: ColourSpec::Rgba { colour: red },
+                opacity: 1.0,
+            };
+            l.marker.edge = ironlab_ir::LineStyle {
+                visible: edge,
+                colour: ColourSpec::Rgba { colour: blue },
+                opacity: edge_opacity,
+                ..l.marker.edge
+            };
+        });
+        fx.ax(ax).legend = Some(Legend::default());
+        let scene = compile_figure(&fx.build());
+        let leaves = leaves(&scene);
+        let entries = entries(&scene, ax);
+        let plotted: Vec<&MarkersItem> = markers_of(&leaves, line)
+            .into_iter()
+            .filter_map(|l| l.markers())
+            .collect();
+        let keyed = sample_markers(&leaves, ax, &entries[0]);
+        for (place, items) in [("the plot", plotted), ("the legend", keyed)] {
+            if !(draws_face || draws_edge) {
+                assert!(items.is_empty(), "{what}: {place} draws no markers");
+                continue;
+            }
+            assert_eq!(items.len(), 1, "{what}: {place} draws one markers item");
+            for m in &items[0].instances {
+                assert_eq!(
+                    m.face,
+                    draws_face.then_some(rgba(red)),
+                    "{what}: the face in {place}"
+                );
+                assert_eq!(
+                    m.edge,
+                    draws_edge.then_some(rgba(blue)),
+                    "{what}: the edge in {place}"
+                );
+            }
+        }
+    }
+}
+
+// WHY: a key that stands for no artist describes its marker in full, so its edge is stroked at the width the sample
+// holds and its parts are faded by their own opacities, as the sample of a series is; the marker that
+// `LegendSample::marker` makes keeps the edge of three quarters of a point that such a key has always drawn.
+#[test]
+fn a_custom_legend_marker_is_drawn_with_the_edge_width_and_the_opacities_it_holds() {
+    let grey = Colour::rgb(0.5, 0.5, 0.5);
+    let red = Colour::rgb(1.0, 0.0, 0.0);
+    let held = ironlab_ir::LegendSample::Line {
+        line: ironlab_ir::LineStyle {
+            visible: false,
+            ..ironlab_ir::LineStyle::default()
+        },
+        marker: ironlab_ir::MarkerStyle {
+            visible: true,
+            shape: MarkerShape::Square,
+            size_pt: 6.0,
+            face: ironlab_ir::FillStyle {
+                visible: true,
+                colour: ColourSpec::Rgba { colour: red },
+                opacity: 0.5,
+            },
+            edge: ironlab_ir::LineStyle {
+                colour: ColourSpec::Rgba { colour: grey },
+                width_pt: 2.0,
+                opacity: 0.25,
+                ..ironlab_ir::LineStyle::default()
+            },
+        },
+    };
+    let made = ironlab_ir::LegendSample::marker(MarkerShape::Square, grey);
+    for (what, sample, edge_width, face, edge) in [
+        (
+            "a sample written in full",
+            held,
+            2.0,
+            (red, 0.5),
+            (grey, 0.25),
+        ),
+        (
+            "a sample made by `marker`",
+            made,
+            0.75,
+            (grey, 1.0),
+            (grey, 1.0),
+        ),
+    ] {
+        let mut fx = Fx::new();
+        let ax = fx.axes2d(0, 0);
+        fx.line(ax, &[0.0, 1.0], &[0.0, 1.0], None, |_| {});
+        fx.ax(ax).legend = Some(Legend::Inside(ironlab_ir::InsideLegend {
+            entries: ironlab_ir::LegendEntries::Explicit(vec![ironlab_ir::LegendItem::custom(
+                sample, "Key",
+            )]),
+            ..ironlab_ir::InsideLegend::default()
+        }));
+        let scene = compile_figure(&fx.build());
+        let leaves = leaves(&scene);
+        let items: Vec<&MarkersItem> = markers_of(&leaves, ax)
+            .into_iter()
+            .filter_map(|l| l.markers())
+            .collect();
+        assert_eq!(items.len(), 1, "{what}: the legend draws one markers item");
+        assert_eq!(items[0].edge_width, edge_width, "{what}: the edge width");
+        assert_eq!(items[0].instances.len(), 1, "{what}: one marker");
+        let m = items[0].instances[0];
+        assert!(
+            faded(m.face, face.0, face.1),
+            "{what}: the face {:?}",
+            m.face
+        );
+        assert!(
+            faded(m.edge, edge.0, edge.1),
+            "{what}: the edge {:?}",
+            m.edge
+        );
     }
 }

@@ -48,11 +48,6 @@ const BLACK: Option<ColourSpec> = Some(ColourSpec::Rgba {
 // Parts that are drawn in a colour, or not drawn
 // ---------------------------------------------------------------------------------------------------------------
 
-/// The colour of a part, where `None` is a part that is not drawn.
-fn part(colour: Option<ColourSpec>) -> ColourSpec {
-    colour.unwrap_or(ColourSpec::None)
-}
-
 /// Draws a fill in a colour, or leaves it undrawn, keeping its colour.
 fn paint_fill(fill: &mut FillStyle, colour: Option<ColourSpec>) {
     fill.visible = colour.is_some();
@@ -72,14 +67,18 @@ fn hide_series_line(s: &mut Series) {
 
 /// Draws circles at the points of a series.
 fn mark(s: &mut Series, face: Option<ColourSpec>, edge: Option<ColourSpec>) {
-    s.marker.shape = MarkerShape::Circle;
-    s.marker.face = part(face);
-    s.marker.edge = part(edge);
+    s.marker = ironlab_ir::MarkerStyle {
+        visible: true,
+        shape: MarkerShape::Circle,
+        ..s.marker
+    };
+    paint_fill(&mut s.marker.face, face);
+    paint_line(&mut s.marker.edge, edge);
 }
 
 /// Leaves the markers of a series undrawn, keeping the colours of their faces and edges.
 fn hide_markers(s: &mut Series) {
-    s.marker.shape = MarkerShape::None;
+    s.marker.visible = false;
 }
 
 /// Fills a series down to `base`.

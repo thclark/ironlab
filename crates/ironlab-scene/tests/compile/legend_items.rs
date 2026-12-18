@@ -519,7 +519,11 @@ fn an_automatic_colour_in_a_custom_line_sample_is_the_ink_of_its_label() {
 fn vertical_and_horizontal_tick_markers_are_drawn_in_samples() {
     let (mut fx, ax, _, panel) = axes_over_panel(&["Unused"]);
     let ticked = fx.named_line(ax, "Ticked", |l| {
-        l.marker.shape = MarkerShape::HLine;
+        l.marker = ironlab_ir::MarkerStyle {
+            visible: true,
+            shape: MarkerShape::HLine,
+            ..l.marker
+        };
         l.line.colour = ColourSpec::Rgba { colour: RED };
     });
     explicit(

@@ -44,6 +44,21 @@ fn restyled(actual: &ir::Series, line: LineStyle, marker: MarkerStyle) -> ir::Se
     }
 }
 
+/// The style that `plot` sets: a default line, and hidden default markers whose edge is as wide as the line.
+fn plot_style() -> (LineStyle, MarkerStyle) {
+    let line = LineStyle::default();
+    (
+        line,
+        MarkerStyle {
+            edge: LineStyle {
+                width_pt: line.width_pt,
+                ..MarkerStyle::default().edge
+            },
+            ..MarkerStyle::default()
+        },
+    )
+}
+
 /// The style that `scatter` sets: circles without a line.
 fn scatter_style() -> (LineStyle, MarkerStyle) {
     (
@@ -52,6 +67,7 @@ fn scatter_style() -> (LineStyle, MarkerStyle) {
             ..LineStyle::default()
         },
         MarkerStyle {
+            visible: true,
             shape: MarkerShape::Circle,
             ..MarkerStyle::default()
         },
@@ -77,11 +93,8 @@ fn the_plot_family_makes_series_with_the_defaults_of_plot() {
     ids.push(("plot3", deep));
     for (name, id) in ids {
         let s = series(&fig, id);
-        assert_eq!(
-            *s,
-            restyled(s, LineStyle::default(), MarkerStyle::default()),
-            "{name}"
-        );
+        let (line, marker) = plot_style();
+        assert_eq!(*s, restyled(s, line, marker), "{name}");
         assert_eq!(data(&fig, s.x), &NdArray::vector(vec![1.0, 2.0]), "{name}");
         assert_eq!(data(&fig, s.y), &NdArray::vector(vec![3.0, 4.0]), "{name}");
     }
@@ -107,8 +120,12 @@ fn the_scatter_family_makes_series_of_circles_without_a_line() {
     for (name, id) in [("scatter", flat), ("scatter3", deep)] {
         let s = series(&fig, id);
         assert_eq!(*s, restyled(s, line, marker), "{name}");
-        assert_eq!(s.marker.face, ColourSpec::None, "{name}: unfilled");
-        assert_eq!(s.marker.edge, ColourSpec::Auto, "{name}: automatic edge");
+        assert_eq!(s.marker.face.shown_colour(), None, "{name}: unfilled");
+        assert_eq!(
+            s.marker.edge.shown_colour(),
+            Some(ColourSpec::Auto),
+            "{name}: automatic edge"
+        );
         assert_eq!(s.line.colour, ColourSpec::Auto, "{name}: automatic colour");
     }
     assert!(is_3d(parent(&fig, deep)));
@@ -160,18 +177,24 @@ fn the_setters_of_a_series_map_to_its_fields() {
     assert_eq!(s.marker.shape, MarkerShape::TriangleUp);
     assert_eq!(s.marker.size_pt, 6.5);
     assert_eq!(
-        s.marker.face,
-        ColourSpec::Rgba {
+        s.marker.face.shown_colour(),
+        Some(ColourSpec::Rgba {
             colour: Colour::WHITE
-        }
+        })
     );
-    assert_eq!(s.marker.edge, ColourSpec::Rgba { colour: blue });
+    assert_eq!(
+        s.marker.edge.shown_colour(),
+        Some(ColourSpec::Rgba { colour: blue })
+    );
     assert_eq!(s.x_coords, Coords::AxesFraction);
     assert_eq!(s.y_coords, Coords::Data);
     assert!(!s.clip);
 
     let filled = fig.axes(0, 0).scatter([0.0], [0.0]).filled().id();
-    assert_eq!(series(&fig, filled).marker.face, ColourSpec::Auto);
+    assert_eq!(
+        series(&fig, filled).marker.face.shown_colour(),
+        Some(ColourSpec::Auto)
+    );
 }
 
 // PROMISE: colour data is the one way to colour a series by a third quantity: it stores the values, names the default scale of the axes, and colours the line and the markers that follow it, giving a valid figure with no further call.
@@ -190,8 +213,8 @@ fn colour_data_stores_the_values_names_the_default_scale_and_colours_the_series(
     assert_eq!(s.colour_scale, Some(default));
     assert_eq!(s.line.colour, ColourSpec::Colourmapped);
     assert_eq!(
-        s.marker.edge,
-        ColourSpec::Auto,
+        s.marker.edge.shown_colour(),
+        Some(ColourSpec::Auto),
         "the edge follows the colour of the series"
     );
     assert!(fig.validate().is_valid(), "{:?}", fig.validate());
@@ -234,7 +257,7 @@ fn a_fixed_colour_set_after_colour_data_keeps_the_colour_data() {
             colour: Colour::BLACK
         }
     );
-    assert_eq!(s.marker.face, ColourSpec::Colourmapped);
+    assert_eq!(s.marker.face.shown_colour(), Some(ColourSpec::Colourmapped));
     let colours = s.colour.expect("the colour data is kept");
     assert_eq!(data(&fig, colours), &NdArray::vector(vec![0.0, 1.0, 2.0]));
     assert_eq!(s.colour_scale, Some(default), "the scale is kept");
@@ -343,7 +366,7 @@ fn reference_lines_are_series_in_axes_fraction_coordinates_with_a_fixed_colour()
             "{name}: a fixed colour"
         );
         assert_eq!(s.line.dash, DashStyle::Solid, "{name}");
-        assert_eq!(s.marker.shape, MarkerShape::None, "{name}");
+        assert!(!s.marker.visible, "{name}");
         assert_eq!(s.colour, None, "{name}");
     }
     assert!(fig.validate().is_valid());
@@ -385,4 +408,278 @@ fn series_survive_from_ir_and_a_round_trip_through_both_formats() {
         assert_eq!(series(&wrapped, later).colour_scale, Some(scale), "{name}");
         assert_eq!(wrapped.ir().colour_scales.len(), 1, "{name}");
     }
+}
+
+// ---------------------------------------------------------------------------------
+// The markers and their parts
+// ---------------------------------------------------------------------------------
+
+/// The width of the marker edges of a series, in points.
+fn edge_width_pt(fig: &Figure, id: NodeId) -> f64 {
+    series(fig, id).marker.edge.width_pt
+}
+
+// PROMISE: the edges of the markers of a series are as wide as its line, held between half a point and one and a half, while the line is drawn, and half a point wide while it is hidden. The figure holds that width, because the compiler draws the width it is given, so every call that changes the width or the visibility of the line must leave the edge following it, in whatever order the calls are made and whether or not the markers are shown yet.
+#[test]
+fn marker_edges_follow_the_line_width_and_visibility_in_whatever_order_they_are_set() {
+    for (width_pt, followed) in [(0.25, 0.5), (1.0, 1.0), (3.0, 1.5)] {
+        type Build = fn(&mut SeriesMut<'_>, f64);
+        let drawn: [(&str, Build); 5] = [
+            ("the width alone", |s, w| {
+                s.line_width(w);
+            }),
+            ("the width and then the markers", |s, w| {
+                s.line_width(w).marker(Marker::Circle);
+            }),
+            ("the markers and then the width", |s, w| {
+                s.marker(Marker::Circle).line_width(w);
+            }),
+            ("the width and then a dash pattern", |s, w| {
+                s.line_width(w).dash(Dash::Dashed);
+            }),
+            ("a line hidden, widened and shown again", |s, w| {
+                s.dash(None).line_width(w).dash(Dash::Solid);
+            }),
+        ];
+        let hidden: [(&str, Build); 3] = [
+            ("the width and then a hidden line", |s, w| {
+                s.line_width(w).dash(None);
+            }),
+            ("a hidden line and then the width", |s, w| {
+                s.dash(None).line_width(w);
+            }),
+            ("the width and then a colour of none", |s, w| {
+                s.line_width(w).colour(None);
+            }),
+        ];
+        for (expected, cases) in [(followed, &drawn[..]), (0.5, &hidden[..])] {
+            for (what, build) in cases {
+                let mut fig = Figure::new();
+                let id = {
+                    let mut ax = fig.axes(0, 0);
+                    let mut handle = ax.plot([0.0, 1.0], [0.0, 1.0]);
+                    build(&mut handle, width_pt);
+                    handle.id()
+                };
+                assert_eq!(
+                    edge_width_pt(&fig, id),
+                    expected,
+                    "a line {width_pt} pt wide, {what}"
+                );
+            }
+        }
+
+        // A scatter has no line to follow until it is given one.
+        let mut fig = Figure::new();
+        let mut ax = fig.axes(0, 0);
+        let alone = ax.scatter([0.0, 1.0], [0.0, 1.0]).line_width(width_pt).id();
+        let joined = ax
+            .scatter([0.0, 1.0], [0.0, 1.0])
+            .line_width(width_pt)
+            .dash(Dash::Solid)
+            .id();
+        let widened = ax
+            .scatter([0.0, 1.0], [0.0, 1.0])
+            .dash(Dash::Solid)
+            .line_width(width_pt)
+            .id();
+        assert_eq!(
+            edge_width_pt(&fig, alone),
+            0.5,
+            "a scatter of width {width_pt}"
+        );
+        for (what, id) in [("joined after", joined), ("joined before", widened)] {
+            assert_eq!(
+                edge_width_pt(&fig, id),
+                followed,
+                "a scatter {what} its width of {width_pt} pt is set"
+            );
+        }
+    }
+}
+
+// PROMISE: every entry point that makes a series leaves the edges of its markers following its line, so that markers shown later, from the program or in the property editor, are drawn as they always were: three quarters of a point for the default line, and half a point for a scatter.
+#[test]
+fn every_entry_point_makes_marker_edges_that_follow_its_line() {
+    let mut fig = Figure::new();
+    let mut made = Vec::new();
+    {
+        let mut ax = fig.axes(0, 0);
+        made.push(("plot", ax.plot([1.0, 2.0], [3.0, 4.0]).id(), 0.75));
+        made.push(("loglog", ax.loglog([1.0, 2.0], [3.0, 4.0]).id(), 0.75));
+        made.push(("semilogx", ax.semilogx([1.0, 2.0], [3.0, 4.0]).id(), 0.75));
+        made.push(("semilogy", ax.semilogy([1.0, 2.0], [3.0, 4.0]).id(), 0.75));
+        made.push(("scatter", ax.scatter([1.0, 2.0], [3.0, 4.0]).id(), 0.5));
+    }
+    {
+        let mut ax = fig.axes(0, 1);
+        made.push((
+            "plot3",
+            ax.plot3([1.0, 2.0], [3.0, 4.0], [5.0, 6.0]).id(),
+            0.75,
+        ));
+        made.push((
+            "scatter3",
+            ax.scatter3([1.0, 2.0], [3.0, 4.0], [5.0, 6.0]).id(),
+            0.5,
+        ));
+    }
+    {
+        let mut ax = fig.axes(1, 0);
+        made.push(("polarplot", ax.polarplot([0.0, 1.0], [1.0, 2.0]).id(), 0.75));
+        made.push((
+            "polarscatter",
+            ax.polarscatter([0.0, 1.0], [1.0, 2.0]).id(),
+            0.5,
+        ));
+    }
+    for (name, id, _) in &made {
+        let s = series(&fig, *id);
+        let followed = if s.draws_line() {
+            s.line.width_pt.clamp(0.5, 1.5)
+        } else {
+            0.5
+        };
+        assert_eq!(s.marker.edge.width_pt, followed, "{name}");
+    }
+    for (name, id, expected) in made {
+        assert_eq!(edge_width_pt(&fig, id), expected, "{name}");
+    }
+
+    // A reference line is as wide as the facade draws it, and its markers follow that width.
+    let mut fig = Figure::new();
+    let mut ax = fig.axes(0, 0);
+    let h = ax.hline(2.0).id();
+    let v = ax.vline(3.0).id();
+    for (name, id) in [("hline", h), ("vline", v)] {
+        let s = series(&fig, id);
+        assert_eq!(
+            s.marker.edge.width_pt,
+            s.line.width_pt.clamp(0.5, 1.5),
+            "{name}"
+        );
+    }
+}
+
+// PROMISE: the markers, their face and their edge are shown and hidden separately, and hiding one keeps its style: `marker(None)` keeps the shape, `marker_face(None)` and `marker_edge(None)` keep the colour, a colour shows the part it is given to, and `filled()` shows the face in the colour of the series.
+#[test]
+fn the_markers_and_their_face_and_edge_are_shown_and_hidden_and_keep_their_style() {
+    let red = Colour::rgb(1.0, 0.0, 0.0);
+    let fixed = ColourSpec::Rgba { colour: red };
+    let mut fig = Figure::new();
+
+    let id = fig
+        .axes(0, 0)
+        .plot([0.0, 1.0], [0.0, 1.0])
+        .marker(Marker::Square)
+        .marker_size(6.0)
+        .id();
+    let shown = series(&fig, id).marker;
+    assert!(shown.visible && shown.shape == MarkerShape::Square);
+    assert_eq!(shown.face.shown_colour(), None, "the face starts hidden");
+    assert_eq!(shown.edge.shown_colour(), Some(ColourSpec::Auto));
+
+    let mut ax = fig.axes(0, 0);
+    let hidden = ax
+        .plot([0.0, 1.0], [0.0, 1.0])
+        .marker(Marker::Square)
+        .marker_size(6.0)
+        .marker_face(red)
+        .marker_edge(red)
+        .marker(None)
+        .id();
+    let parts = ax
+        .plot([0.0, 1.0], [0.0, 1.0])
+        .marker(Marker::Diamond)
+        .marker_face(red)
+        .marker_edge(red)
+        .marker_face(None)
+        .marker_edge(None)
+        .id();
+    let filled = ax
+        .plot([0.0, 1.0], [0.0, 1.0])
+        .marker(Marker::Circle)
+        .filled()
+        .id();
+    let refilled = ax
+        .plot([0.0, 1.0], [0.0, 1.0])
+        .marker(Marker::Circle)
+        .marker_face(red)
+        .marker_face(None)
+        .marker_face(red)
+        .id();
+
+    let s = series(&fig, hidden).marker;
+    assert!(!s.visible, "`marker(None)` hides the markers");
+    assert_eq!(
+        (
+            s.shape,
+            s.size_pt,
+            s.face.shown_colour(),
+            s.edge.shown_colour()
+        ),
+        (MarkerShape::Square, 6.0, Some(fixed), Some(fixed)),
+        "hidden markers keep their shape, size, face and edge"
+    );
+
+    let s = series(&fig, parts).marker;
+    assert!(s.visible, "hiding the parts leaves the markers shown");
+    assert_eq!(
+        (s.face.visible, s.face.colour, s.edge.visible, s.edge.colour),
+        (false, fixed, false, fixed),
+        "a hidden face and a hidden edge keep their colours"
+    );
+
+    let s = series(&fig, filled).marker;
+    assert_eq!(s.face.shown_colour(), Some(ColourSpec::Auto), "`filled()`");
+    assert_eq!(
+        series(&fig, refilled).marker.face.shown_colour(),
+        Some(fixed),
+        "a colour shows a hidden face"
+    );
+    assert!(fig.validate().is_valid(), "{:?}", fig.validate());
+}
+
+// PROMISE: `colour(None)` leaves a series nothing that takes the colour of the series: it hides the line and those of the marker's face and edge whose colour is automatic, and keeps a face or an edge that has a colour of its own.
+#[test]
+fn a_colour_of_none_hides_the_line_and_the_marker_parts_that_follow_it() {
+    let red = Colour::rgb(1.0, 0.0, 0.0);
+    let mut fig = Figure::new();
+    let mut ax = fig.axes(0, 0);
+    let following = ax
+        .plot([0.0, 1.0], [0.0, 1.0])
+        .marker(Marker::Circle)
+        .filled()
+        .colour(None)
+        .id();
+    let own = ax
+        .plot([0.0, 1.0], [0.0, 1.0])
+        .marker(Marker::Circle)
+        .marker_face(red)
+        .marker_edge(red)
+        .colour(None)
+        .id();
+
+    let s = series(&fig, following);
+    assert!(!s.draws_line(), "the line is hidden");
+    assert!(s.marker.visible, "the markers themselves stay shown");
+    assert_eq!(
+        (s.marker.face.shown_colour(), s.marker.edge.shown_colour()),
+        (None, None),
+        "an automatic face and edge are hidden"
+    );
+    assert_eq!(
+        (s.line.colour, s.marker.face.colour, s.marker.edge.colour),
+        (ColourSpec::Auto, ColourSpec::Auto, ColourSpec::Auto),
+        "the hidden parts keep their colours"
+    );
+
+    let s = series(&fig, own);
+    assert!(!s.draws_line());
+    let fixed = Some(ColourSpec::Rgba { colour: red });
+    assert_eq!(
+        (s.marker.face.shown_colour(), s.marker.edge.shown_colour()),
+        (fixed, fixed),
+        "a face and an edge of a fixed colour stay shown"
+    );
 }

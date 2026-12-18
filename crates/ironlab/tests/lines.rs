@@ -35,7 +35,17 @@ fn plot_uses_ir_default_styles_with_automatic_colour() {
     let l = series(&fig, id);
     assert_eq!(l.line, LineStyle::default());
     assert_eq!(l.line.colour, ColourSpec::Auto);
-    assert_eq!(l.marker, MarkerStyle::default());
+    assert_eq!(
+        l.marker,
+        MarkerStyle {
+            edge: LineStyle {
+                width_pt: l.line.width_pt,
+                ..MarkerStyle::default().edge
+            },
+            ..MarkerStyle::default()
+        },
+        "the hidden markers are the default ones with an edge as wide as the line"
+    );
     assert!(l.visible);
     assert_eq!(l.label, None);
 }
@@ -85,12 +95,15 @@ fn line_setters_map_to_ir_fields() {
     assert_eq!(l.marker.shape, MarkerShape::TriangleUp);
     assert_eq!(l.marker.size_pt, 6.5);
     assert_eq!(
-        l.marker.face,
-        ColourSpec::Rgba {
+        l.marker.face.shown_colour(),
+        Some(ColourSpec::Rgba {
             colour: Colour::WHITE
-        }
+        })
     );
-    assert_eq!(l.marker.edge, ColourSpec::Rgba { colour: blue });
+    assert_eq!(
+        l.marker.edge.shown_colour(),
+        Some(ColourSpec::Rgba { colour: blue })
+    );
 }
 
 // WHY: setting the line colour must not bake that colour into the marker edge; the
@@ -105,7 +118,10 @@ fn line_colour_leaves_marker_edge_automatic() {
         .marker(Marker::Circle)
         .colour(Colour::BLACK)
         .id();
-    assert_eq!(series(&fig, id).marker.edge, ColourSpec::Auto);
+    assert_eq!(
+        series(&fig, id).marker.edge.shown_colour(),
+        Some(ColourSpec::Auto)
+    );
 }
 
 // WHY: legend entries like "$\sin x$" must be typeset as mathematics, so a plain string

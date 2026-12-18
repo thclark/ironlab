@@ -74,7 +74,11 @@ fn edge_ticks(fx: &mut Fx, ax: NodeId, x: &[f64], clip: bool) -> NodeId {
         l.y_coords = Coords::AxesFraction;
         l.clip = clip;
         l.line.visible = false;
-        l.marker.shape = MarkerShape::VLine;
+        l.marker = ironlab_ir::MarkerStyle {
+            visible: true,
+            shape: MarkerShape::VLine,
+            ..l.marker
+        };
         l.marker.size_pt = 6.0;
     })
 }
@@ -296,7 +300,11 @@ fn a_clipped_artist_on_the_edge_is_clipped_to_the_plot_area() {
     fx.line(ax, &[0.0, 1.0], &[0.0, 1.0], None, |_| {});
     let ticks = fx.line(ax, &[0.5], &[1.0], None, |l| {
         l.y_coords = Coords::AxesFraction;
-        l.marker.shape = MarkerShape::VLine;
+        l.marker = ironlab_ir::MarkerStyle {
+            visible: true,
+            shape: MarkerShape::VLine,
+            ..l.marker
+        };
     });
     let scene = compile_figure(&fx.build());
     let plot = plot(&scene, ax);
@@ -430,7 +438,11 @@ fn unclipped_markers_beyond_the_plot_area_survive_the_thinning_of_a_dense_series
             l.y_coords = Coords::AxesFraction;
             l.clip = clip;
             l.line.visible = false;
-            l.marker.shape = MarkerShape::VLine;
+            l.marker = ironlab_ir::MarkerStyle {
+                visible: true,
+                shape: MarkerShape::VLine,
+                ..l.marker
+            };
         });
         let scene = compile_figure(&fx.build());
         let plot = plot(&scene, ax);
@@ -519,7 +531,11 @@ fn blended_coordinates_compose_with_reversed_axes() {
     fx.ax(ax).y.reverse = true;
     let ticks = fx.line(ax, &[2.0], &[0.1], None, |l| {
         l.y_coords = Coords::AxesFraction;
-        l.marker.shape = MarkerShape::VLine;
+        l.marker = ironlab_ir::MarkerStyle {
+            visible: true,
+            shape: MarkerShape::VLine,
+            ..l.marker
+        };
     });
     let reference = hline(&mut fx, ax, 1.0);
     let scene = compile_figure(&fx.build());

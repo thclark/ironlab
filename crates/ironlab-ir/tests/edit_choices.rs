@@ -571,7 +571,6 @@ fn the_choices_of_a_tagged_value_cover_every_variant_it_has() {
             Value::ColourSpec(ColourSpec::Rgba {
                 colour: Colour::BLACK,
             }),
-            Value::ColourSpec(ColourSpec::None),
             Value::ColourSpec(ColourSpec::Colourmapped),
         ],
     );
@@ -786,7 +785,6 @@ fn the_choices_of_a_tagged_value_cover_every_variant_it_has() {
     covered(
         ValueType::MarkerShape,
         vec![
-            Value::MarkerShape(MarkerShape::None),
             Value::MarkerShape(MarkerShape::Circle),
             Value::MarkerShape(MarkerShape::Square),
             Value::MarkerShape(MarkerShape::Diamond),
@@ -870,7 +868,7 @@ fn colourmap_indexed(figure: &Figure, node: NodeId, kind: NodeKind) -> Vec<&'sta
             match series.colour {
                 None => vec![],
                 Some(colours) if length(colours) == length(series.x) => {
-                    vec!["line.colour", "marker.face", "marker.edge"]
+                    vec!["line.colour", "marker.face.colour", "marker.edge.colour"]
                 }
                 Some(_) => vec!["line.colour"],
             }
@@ -1115,7 +1113,7 @@ fn the_reason_names_what_the_property_lacks_and_where_the_colourmap_can_be_used(
             .unavailable
             .unwrap_or_else(|| panic!("{at} cannot be colourmapped"))
     };
-    for at in ["line.colour", "marker.face"] {
+    for at in ["line.colour", "marker.face.colour"] {
         let reason = reason_at(&figure, line, at);
         assert!(
             reason.starts_with("This series has no colour data, so it provides no value to look"),
@@ -1149,6 +1147,7 @@ fn the_reason_names_what_the_property_lacks_and_where_the_colourmap_can_be_used(
             colour: Some(colours),
             colour_scale: Some(scale),
             marker: MarkerStyle {
+                visible: true,
                 shape: MarkerShape::Circle,
                 ..MarkerStyle::default()
             },
@@ -1156,7 +1155,7 @@ fn the_reason_names_what_the_property_lacks_and_where_the_colourmap_can_be_used(
         }),
     );
     let segmented = b.build();
-    let marker = reason_at(&segmented, id, "marker.edge");
+    let marker = reason_at(&segmented, id, "marker.edge.colour");
     assert!(
         marker.contains("one value per segment") && marker.contains("one value per point"),
         "a marker's reason must say that its point has no value, and what would give it one: {marker}"
@@ -1258,7 +1257,7 @@ fn a_series_with_colour_data_offers_a_colourmapped_line_and_markers() {
             if series.colour.is_none() || series.colour_scale.is_none() {
                 continue;
             }
-            for at in ["line.colour", "marker.face", "marker.edge"] {
+            for at in ["line.colour", "marker.face.colour", "marker.edge.colour"] {
                 let offered = property_choices(&figure, node, &at.parse().unwrap());
                 let colourmapped = offered
                     .iter()
@@ -1304,6 +1303,26 @@ fn a_node_or_a_path_that_the_figure_does_not_have_offers_no_choices() {
         property_choices(&figure, figure.id, &"font_size_pt".parse().unwrap()).is_empty(),
         "a number is typed, not chosen"
     );
+}
+
+// Why: a line, a fill, the markers and each of their parts are hidden by `visible`, so no
+// choice of a colour, a dash pattern or a marker shape may mean that nothing is drawn: a
+// reader who picked it would be left with a part that is shown and invisible, which the
+// `visible` checkbox beside it would contradict.
+#[test]
+fn no_colour_dash_pattern_or_marker_shape_is_a_choice_of_none() {
+    for value_type in [
+        ValueType::ColourSpec,
+        ValueType::DashStyle,
+        ValueType::MarkerShape,
+    ] {
+        let offered = labels(&choices(value_type, None));
+        assert!(!offered.is_empty(), "{value_type:?} offers choices");
+        assert!(
+            !offered.contains(&"None"),
+            "{value_type:?} offers a choice of none: {offered:?}"
+        );
+    }
 }
 
 // Why: the choices of a type are asked for by callers with no figure (the control that

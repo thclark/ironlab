@@ -101,6 +101,7 @@ fn markers() -> Series {
             ..LineStyle::default()
         },
         marker: MarkerStyle {
+            visible: true,
             shape: MarkerShape::Circle,
             ..MarkerStyle::default()
         },

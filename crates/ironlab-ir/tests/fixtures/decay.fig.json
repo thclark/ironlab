@@ -78,8 +78,12 @@
           "marker": {
             "shape": "triangle_up",
             "size_pt": 4.0,
-            "face": { "type": "none" },
-            "edge": { "type": "auto" }
+            "face": { "visible": false, "colour": { "type": "auto" } },
+            "edge": {
+              "colour": { "type": "auto" },
+              "width_pt": 0.5,
+              "dash": "solid"
+            }
           },
           "size_pt": null,
           "colour": null,

@@ -153,7 +153,13 @@ fn a_series_the_plot_can_show_in_full_keeps_every_point() {
     let (x, y) = dense_sine(50);
     let mut fx = Fx::new();
     let ax = fx.axes2d(0, 0);
-    let id = fx.line(ax, &x, &y, None, |l| l.marker.shape = MarkerShape::Circle);
+    let id = fx.line(ax, &x, &y, None, |l| {
+        l.marker = ironlab_ir::MarkerStyle {
+            visible: true,
+            shape: MarkerShape::Circle,
+            ..l.marker
+        }
+    });
     let scene = compile_figure(&fx.build());
 
     let drawn: usize = polyline_subpaths(&scene, id).iter().map(Vec::len).sum();
@@ -350,7 +356,11 @@ fn a_decimated_colour_mapped_scatter_keeps_its_colours_aligned_with_its_points()
         s.line.colour = ColourSpec::Colourmapped;
         // A scatter's markers are hollow by default, with the colour on the edge; the face is asked
         // for so that both parts carry the point's colour.
-        s.marker.face = ColourSpec::Auto;
+        s.marker.face = ironlab_ir::FillStyle {
+            visible: true,
+            colour: ColourSpec::Auto,
+            ..s.marker.face
+        };
     });
     let scene = compile_figure(&fx.build());
     let samples = samples_of(&scene, id);

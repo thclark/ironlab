@@ -484,10 +484,17 @@
             "shape": "circle",
             "size_pt": 3.5,
             "face": {
-              "type": "none"
+              "visible": false,
+              "colour": {
+                "type": "auto"
+              }
             },
             "edge": {
-              "type": "auto"
+              "colour": {
+                "type": "auto"
+              },
+              "width_pt": 0.75,
+              "dash": "solid"
             }
           },
           "size_pt": null,
@@ -516,13 +523,21 @@
             "dash": "dashed"
           },
           "marker": {
-            "shape": "none",
+            "visible": false,
+            "shape": "circle",
             "size_pt": 4.0,
             "face": {
-              "type": "none"
+              "visible": false,
+              "colour": {
+                "type": "auto"
+              }
             },
             "edge": {
-              "type": "auto"
+              "colour": {
+                "type": "auto"
+              },
+              "width_pt": 1.0,
+              "dash": "solid"
             }
           },
           "size_pt": null,
@@ -552,13 +567,21 @@
             "dash": "dotted"
           },
           "marker": {
-            "shape": "none",
+            "visible": false,
+            "shape": "circle",
             "size_pt": 4.0,
             "face": {
-              "type": "none"
+              "visible": false,
+              "colour": {
+                "type": "auto"
+              }
             },
             "edge": {
-              "type": "auto"
+              "colour": {
+                "type": "auto"
+              },
+              "width_pt": 0.75,
+              "dash": "solid"
             }
           },
           "size_pt": null,

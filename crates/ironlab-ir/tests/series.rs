@@ -14,7 +14,7 @@
 //!     pub y: NodeId,
 //!     pub z: Option<NodeId>,
 //!     pub line: LineStyle,               // not visible: no line is drawn
-//!     pub marker: MarkerStyle,           // shape None: no marker is drawn
+//!     pub marker: MarkerStyle,           // hidden: no marker is drawn
 //!     pub size_pt: Option<NodeId>,     // the diameter of each marker in points, n values
 //!     pub colour: Option<NodeId>,    // n values (per point) or n − 1 (per segment)
 //!     pub colour_scale: Option<NodeId>,   // required when colour is set
@@ -110,7 +110,11 @@ fn coloured(n: usize, colours: usize, edit: impl FnOnce(&mut Series)) -> (Figure
         s.colour = Some(b.vector(&count(colours)));
         s.colour_scale = Some(viridis(b));
         s.line.colour = ColourSpec::Colourmapped;
-        s.marker.shape = MarkerShape::Circle;
+        s.marker = ironlab_ir::MarkerStyle {
+            visible: true,
+            shape: MarkerShape::Circle,
+            ..s.marker
+        };
         edit(s);
     })
 }
@@ -142,7 +146,7 @@ fn the_default_series_is_a_solid_automatic_line_without_markers_data_or_scale() 
     assert_eq!(s.line.dash, DashStyle::Solid);
     assert_eq!(s.line.colour, ColourSpec::Auto);
     assert_eq!(s.marker, MarkerStyle::default());
-    assert_eq!(s.marker.shape, MarkerShape::None);
+    assert!(!s.marker.visible);
     assert_eq!(s.size_pt, None);
     assert_eq!(s.colour, None);
     assert_eq!(s.colour_scale, None);
@@ -195,10 +199,17 @@ fn a_series_with_every_property_set_or_absent_round_trips_through_json_and_proto
                 opacity: 1.0,
             },
             marker: MarkerStyle {
+                visible: true,
                 shape: MarkerShape::Diamond,
                 size_pt: 5.5,
-                face: ColourSpec::Rgba { colour: GREEN },
-                edge: ColourSpec::None,
+                face: ironlab_ir::FillStyle {
+                    colour: ColourSpec::Rgba { colour: GREEN },
+                    ..ironlab_ir::FillStyle::default()
+                },
+                edge: ironlab_ir::LineStyle {
+                    visible: false,
+                    ..ironlab_ir::MarkerStyle::default().edge
+                },
             },
             size_pt: Some(sizes),
             colour: Some(classes),
@@ -274,20 +285,323 @@ fn the_json_forms_of_the_removed_line_and_scatter_are_refused() {
 }
 
 // ---------------------------------------------------------------------------------
+// The markers and their parts
+// ---------------------------------------------------------------------------------
+
+/// A marker style none of whose properties is a default, shown or hidden as a whole and in each part.
+fn marked(visible: bool, face: bool, edge: bool) -> MarkerStyle {
+    MarkerStyle {
+        visible,
+        shape: MarkerShape::Diamond,
+        size_pt: 6.5,
+        face: FillStyle {
+            visible: face,
+            colour: ColourSpec::Rgba {
+                colour: Colour::rgb(1.0, 0.0, 0.0),
+            },
+            opacity: 0.375,
+        },
+        edge: LineStyle {
+            visible: edge,
+            colour: ColourSpec::Colourmapped,
+            width_pt: 1.25,
+            dash: DashStyle::Dotted,
+            opacity: 0.625,
+        },
+    }
+}
+
+// Why: the markers of a series are hidden by default, and what the defaults hold is what a reader gets by ticking `visible` in the property editor: circles 4 pt wide with an automatic edge half a point wide and a face that stays hidden until it is shown.
+#[test]
+fn the_default_markers_are_hidden_circles_with_a_hidden_face_and_a_thin_automatic_edge() {
+    assert_eq!(
+        MarkerStyle::default(),
+        MarkerStyle {
+            visible: false,
+            shape: MarkerShape::Circle,
+            size_pt: 4.0,
+            face: FillStyle {
+                visible: false,
+                colour: ColourSpec::Auto,
+                opacity: 1.0,
+            },
+            edge: LineStyle {
+                visible: true,
+                colour: ColourSpec::Auto,
+                width_pt: 0.5,
+                dash: DashStyle::Solid,
+                opacity: 1.0,
+            },
+        }
+    );
+    assert!(!Series::default().draws_markers());
+}
+
+// Why: a series draws markers exactly when its markers are visible; the shape, the face and the edge do not decide it, so that hiding and showing the markers never touches their style.
+#[test]
+fn a_series_draws_markers_exactly_when_its_markers_are_visible() {
+    for (visible, face, edge) in [
+        (true, true, true),
+        (true, false, false),
+        (false, true, true),
+        (false, false, false),
+    ] {
+        let series = Series {
+            marker: marked(visible, face, edge),
+            ..Series::default()
+        };
+        assert_eq!(series.draws_markers(), visible, "{:?}", series.marker);
+    }
+}
+
+// Why: hiding the markers, their face or their edge must lose nothing, in memory or in either file format, so that a figure saved with a part hidden shows that part as it was when it is shown again.
+#[test]
+fn hidden_markers_and_hidden_parts_keep_their_style_through_json_and_protobuf() {
+    for visible in [true, false] {
+        for face in [true, false] {
+            for edge in [true, false] {
+                let marker = marked(visible, face, edge);
+                let (fig, id) = coloured(3, 3, |s| s.marker = marker);
+                for (format, read) in [
+                    ("JSON", Figure::from_json(&fig.to_json()).unwrap()),
+                    (
+                        "Protocol Buffers",
+                        Figure::from_protobuf(&fig.to_protobuf()).unwrap(),
+                    ),
+                ] {
+                    assert_eq!(series_of(&read, id).marker, marker, "{format}");
+                }
+            }
+        }
+    }
+}
+
+// Why: the JSON form states what is not a default and nothing else: `visible` is written only when it is false and `opacity` only when it is not 1, for the markers and for each of their parts, and a document that omits them reads them as shown and opaque.
+#[test]
+fn the_json_form_of_markers_omits_visibility_when_shown_and_opacity_when_opaque() {
+    let shown = MarkerStyle {
+        visible: true,
+        face: FillStyle::default(),
+        ..MarkerStyle::default()
+    };
+    let (fig, id) = figure_with(3, |s, _| s.marker = shown);
+    let mut value: JsonValue = serde_json::from_str(&fig.to_json()).unwrap();
+    assert_eq!(
+        value["axes"][0]["artists"][0]["marker"],
+        json!({
+            "shape": "circle",
+            "size_pt": 4.0,
+            "face": { "colour": { "type": "auto" } },
+            "edge": { "colour": { "type": "auto" }, "width_pt": 0.5, "dash": "solid" }
+        })
+    );
+    assert_eq!(Figure::from_json(&value.to_string()).unwrap(), fig);
+
+    let (hidden, _) = figure_with(3, |s, _| s.marker = marked(false, false, false));
+    let written: JsonValue = serde_json::from_str(&hidden.to_json()).unwrap();
+    assert_eq!(
+        written["axes"][0]["artists"][0]["marker"],
+        json!({
+            "visible": false,
+            "shape": "diamond",
+            "size_pt": 6.5,
+            "face": {
+                "visible": false,
+                "colour": { "type": "rgba", "colour": "#ff0000" },
+                "opacity": 0.375
+            },
+            "edge": {
+                "visible": false,
+                "colour": { "type": "colourmapped" },
+                "width_pt": 1.25,
+                "dash": "dotted",
+                "opacity": 0.625
+            }
+        })
+    );
+
+    // A part is hidden by `visible` alone, so the colour and the shape that drew nothing are not read.
+    value["axes"][0]["artists"][0]["marker"]["face"]["colour"] = json!({ "type": "none" });
+    assert!(
+        Figure::from_json(&value.to_string()).is_err(),
+        "a colour of none is not read"
+    );
+    value["axes"][0]["artists"][0]["marker"]["face"]["colour"] = json!({ "type": "auto" });
+    value["axes"][0]["artists"][0]["marker"]["shape"] = json!("none");
+    assert!(
+        Figure::from_json(&value.to_string()).is_err(),
+        "a shape of none is not read"
+    );
+    assert_eq!(series_of(&fig, id).marker, shown);
+}
+
+// Why: a Protocol Buffers file written without the markers of a series, or without their visibility, face or edge, holds the defaults of a series there, so that a writer in another language states only what it changes: hidden circles with a hidden automatic face and a visible automatic edge half a point wide.
+#[test]
+fn markers_absent_from_protobuf_are_the_default_markers_of_a_series() {
+    let (fig, id) = figure_with(3, |_, _| {});
+    let wire_series = |fig: &mut wire::Figure| match fig.axes[0].artists[0].kind.as_mut() {
+        Some(wire::ArtistKind::Series(series)) => series.marker.take(),
+        _ => unreachable!("the fixture holds a series"),
+    };
+    let mut absent = wire::Figure::from(&fig);
+    let written = wire_series(&mut absent).expect("the markers are written");
+    assert_eq!(
+        series_of(&Figure::try_from(absent.clone()).unwrap(), id).marker,
+        MarkerStyle::default(),
+        "absent markers"
+    );
+
+    let mut partial = absent;
+    match partial.axes[0].artists[0].kind.as_mut() {
+        Some(wire::ArtistKind::Series(series)) => {
+            series.marker = Some(wire::MarkerStyle {
+                visible: None,
+                face: None,
+                edge: None,
+                ..written
+            });
+        }
+        _ => unreachable!("the fixture holds a series"),
+    }
+    assert_eq!(
+        series_of(&Figure::try_from(partial).unwrap(), id).marker,
+        MarkerStyle::default(),
+        "markers without their visibility, face or edge"
+    );
+}
+
+// Why: the property editor shows and hides the markers, and edits each property of their face and edge, by path; each edit must change that property alone and be undone exactly.
+#[test]
+fn the_markers_and_each_property_of_their_parts_are_edited_by_path_and_undone() {
+    let (fig, id) = coloured(3, 3, |s| s.marker = marked(true, true, true));
+    let before = series_of(&fig, id).marker;
+    let blue = ColourSpec::Rgba {
+        colour: Colour::rgb(0.0, 0.0, 1.0),
+    };
+    let cases: [(&str, Value, MarkerStyle); 9] = [
+        (
+            "marker.visible",
+            Value::Bool(false),
+            MarkerStyle {
+                visible: false,
+                ..before
+            },
+        ),
+        (
+            "marker.shape",
+            Value::MarkerShape(MarkerShape::Square),
+            MarkerStyle {
+                shape: MarkerShape::Square,
+                ..before
+            },
+        ),
+        (
+            "marker.face.visible",
+            Value::Bool(false),
+            MarkerStyle {
+                face: FillStyle {
+                    visible: false,
+                    ..before.face
+                },
+                ..before
+            },
+        ),
+        (
+            "marker.face.colour",
+            Value::ColourSpec(blue),
+            MarkerStyle {
+                face: FillStyle {
+                    colour: blue,
+                    ..before.face
+                },
+                ..before
+            },
+        ),
+        (
+            "marker.face.opacity",
+            Value::Double(0.125),
+            MarkerStyle {
+                face: FillStyle {
+                    opacity: 0.125,
+                    ..before.face
+                },
+                ..before
+            },
+        ),
+        (
+            "marker.edge.visible",
+            Value::Bool(false),
+            MarkerStyle {
+                edge: LineStyle {
+                    visible: false,
+                    ..before.edge
+                },
+                ..before
+            },
+        ),
+        (
+            "marker.edge.colour",
+            Value::ColourSpec(blue),
+            MarkerStyle {
+                edge: LineStyle {
+                    colour: blue,
+                    ..before.edge
+                },
+                ..before
+            },
+        ),
+        (
+            "marker.edge.width_pt",
+            Value::Double(2.5),
+            MarkerStyle {
+                edge: LineStyle {
+                    width_pt: 2.5,
+                    ..before.edge
+                },
+                ..before
+            },
+        ),
+        (
+            "marker.edge.opacity",
+            Value::Double(0.875),
+            MarkerStyle {
+                edge: LineStyle {
+                    opacity: 0.875,
+                    ..before.edge
+                },
+                ..before
+            },
+        ),
+    ];
+    for (at, value, expected) in cases {
+        let (edited, inverse) =
+            applied(&fig, &tx([set(id, at, value)])).unwrap_or_else(|e| panic!("{at}: {e:?}"));
+        assert_eq!(series_of(&edited, id).marker, expected, "{at}");
+        assert_eq!(applied(&edited, &inverse).unwrap().0, fig, "{at}: undone");
+    }
+    for at in ["marker", "marker.visible", "marker.face", "marker.edge"] {
+        assert!(
+            registry_paths(NodeKind::Series).contains(&at.to_owned()),
+            "the registry lists {at}"
+        );
+    }
+}
+
+// ---------------------------------------------------------------------------------
 // Validation of size and colour data
 // ---------------------------------------------------------------------------------
 
 // Why: one colour value per point is the ordinary case (#44): each marker and each end of each segment has its own value, so it must be valid with a line, with markers, and with both.
 #[test]
 fn colour_data_of_one_value_per_point_is_valid_with_a_line_markers_or_both() {
-    for (what, lined, shape) in [
-        ("line and markers", true, MarkerShape::Circle),
-        ("line alone", true, MarkerShape::None),
-        ("markers alone", false, MarkerShape::Circle),
+    for (what, lined, marked) in [
+        ("line and markers", true, true),
+        ("line alone", true, false),
+        ("markers alone", false, true),
     ] {
         let (fig, _) = coloured(4, 4, |s| {
             s.line.visible = lined;
-            s.marker.shape = shape;
+            s.marker.visible = marked;
         });
         assert_eq!(fig.validate().errors, vec![], "{what}");
     }
@@ -296,15 +610,16 @@ fn colour_data_of_one_value_per_point_is_valid_with_a_line_markers_or_both() {
 // Why: one colour value per segment colours each segment in one colour (#44), which a series with a line can draw whether or not it has markers.
 #[test]
 fn colour_data_of_one_value_per_segment_is_valid_when_the_series_draws_a_line() {
-    for (what, shape) in [
-        ("line and markers", MarkerShape::Circle),
-        ("line alone", MarkerShape::None),
-    ] {
+    for (what, marked) in [("line and markers", true), ("line alone", false)] {
         let (fig, _) = coloured(4, 3, |s| {
-            s.marker.shape = shape;
+            s.marker.visible = marked;
             // With no value per point, the markers take fixed colours.
-            s.marker.edge = ColourSpec::Rgba {
-                colour: Colour::BLACK,
+            s.marker.edge = ironlab_ir::LineStyle {
+                visible: true,
+                colour: ColourSpec::Rgba {
+                    colour: Colour::BLACK,
+                },
+                ..s.marker.edge
             };
         });
         assert_eq!(fig.validate().errors, vec![], "{what}");
@@ -321,7 +636,11 @@ fn colour_data_of_one_value_per_segment_is_refused_when_the_series_draws_no_line
     ];
     for (what, edit) in edits {
         let (fig, id) = coloured(4, 3, |s| {
-            s.marker.face = ColourSpec::Colourmapped;
+            s.marker.face = ironlab_ir::FillStyle {
+                visible: true,
+                colour: ColourSpec::Colourmapped,
+                ..s.marker.face
+            };
             edit(s);
         });
         let report = fig.validate();
@@ -359,7 +678,11 @@ fn empty_and_single_point_series_with_one_colour_value_per_point_are_valid() {
 fn size_data_must_hold_exactly_one_value_per_point() {
     let sized = |sizes: usize| {
         figure_with(4, |s, b| {
-            s.marker.shape = MarkerShape::Circle;
+            s.marker = ironlab_ir::MarkerStyle {
+                visible: true,
+                shape: MarkerShape::Circle,
+                ..s.marker
+            };
             s.size_pt = Some(b.vector(&vec![4.0; sizes]));
         })
     };
@@ -379,14 +702,22 @@ fn size_data_must_hold_exactly_one_value_per_point() {
 #[test]
 fn colour_data_without_a_scale_is_missing_colour_scale() {
     for (what, line, face) in [
-        ("a mapped line", ColourSpec::Colourmapped, ColourSpec::None),
-        ("mapped markers", ColourSpec::Auto, ColourSpec::Colourmapped),
-        ("automatic colours", ColourSpec::Auto, ColourSpec::Auto),
+        ("a mapped line", ColourSpec::Colourmapped, None),
+        (
+            "mapped markers",
+            ColourSpec::Auto,
+            Some(ColourSpec::Colourmapped),
+        ),
+        (
+            "automatic colours",
+            ColourSpec::Auto,
+            Some(ColourSpec::Auto),
+        ),
     ] {
         let (fig, id) = coloured(3, 3, |s| {
             s.colour_scale = None;
             s.line.colour = line;
-            s.marker.face = face;
+            s.marker.face = common::fill_in(face, s.marker.face);
         });
         let report = fig.validate();
         assert!(
@@ -436,8 +767,16 @@ fn a_series_accepts_every_kind_of_scale() {
         let (fig, _) = figure_with(3, |s, b| {
             s.colour = Some(b.vector(&[0.0, 1.0, 2.0]));
             s.colour_scale = Some(b.colour_scale(kind.clone()));
-            s.marker.shape = MarkerShape::Circle;
-            s.marker.edge = ColourSpec::Colourmapped;
+            s.marker = ironlab_ir::MarkerStyle {
+                visible: true,
+                shape: MarkerShape::Circle,
+                ..s.marker
+            };
+            s.marker.edge = ironlab_ir::LineStyle {
+                visible: true,
+                colour: ColourSpec::Colourmapped,
+                ..s.marker.edge
+            };
         });
         assert_eq!(fig.validate().errors, vec![], "{kind:?}");
     }
@@ -607,8 +946,8 @@ fn the_registry_lists_the_properties_of_a_series() {
         "marker",
         "marker.shape",
         "marker.size_pt",
-        "marker.face",
-        "marker.edge",
+        "marker.face.colour",
+        "marker.edge.colour",
         "size_pt",
         "colour",
         "colour_scale",
@@ -645,7 +984,11 @@ fn colour_and_size_data_are_set_and_unset_by_path_and_undone() {
     let (fig, id) = figure_with(3, |s, b| {
         colours = b.vector(&[0.0, 1.0, 2.0]);
         scale = viridis(b);
-        s.marker.shape = MarkerShape::Circle;
+        s.marker = ironlab_ir::MarkerStyle {
+            visible: true,
+            shape: MarkerShape::Circle,
+            ..s.marker
+        };
     });
     let (edited, inverse) = applied(
         &fig,
@@ -655,7 +998,7 @@ fn colour_and_size_data_are_set_and_unset_by_path_and_undone() {
             set(id, "colour_scale", Value::NodeId(scale)),
             set(
                 id,
-                "marker.edge",
+                "marker.edge.colour",
                 Value::ColourSpec(ColourSpec::Colourmapped),
             ),
         ]),
@@ -695,7 +1038,7 @@ fn colourmapped_unavailable(fig: &Figure, node: NodeId, at: &str) -> Option<&'st
 #[test]
 fn a_colourmapped_colour_is_available_exactly_when_the_series_has_colour_data_and_a_scale() {
     let (mapped, id) = coloured(3, 3, |_| {});
-    for at in ["line.colour", "marker.face", "marker.edge"] {
+    for at in ["line.colour", "marker.face.colour", "marker.edge.colour"] {
         assert_eq!(
             colourmapped_unavailable(&mapped, id, at),
             None,
@@ -705,7 +1048,7 @@ fn a_colourmapped_colour_is_available_exactly_when_the_series_has_colour_data_an
 
     let (no_data, id) = figure_with(3, |s, b| s.colour_scale = Some(viridis(b)));
     let (no_scale, unscaled) = coloured(3, 3, |s| s.colour_scale = None);
-    for at in ["line.colour", "marker.face", "marker.edge"] {
+    for at in ["line.colour", "marker.face.colour", "marker.edge.colour"] {
         assert!(
             colourmapped_unavailable(&no_data, id, at).is_some(),
             "{at} without colour data"

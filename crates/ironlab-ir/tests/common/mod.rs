@@ -589,6 +589,7 @@ pub fn colour_scale_variants_figure() -> Figure {
                 ..LineStyle::default()
             },
             marker: MarkerStyle {
+                visible: true,
                 shape: MarkerShape::Circle,
                 ..MarkerStyle::default()
             },
@@ -1216,8 +1217,9 @@ pub fn kitchen_sink_figure() -> Figure {
         },
     ];
 
+    // The markers of the first series are hidden.
     let shapes = [
-        MarkerShape::None,
+        MarkerShape::Circle,
         MarkerShape::Circle,
         MarkerShape::Square,
         MarkerShape::Diamond,
@@ -1249,9 +1251,11 @@ pub fn kitchen_sink_figure() -> Figure {
         ColourSpec::Rgba {
             colour: Colour::rgb(0.0, 114.0 / 255.0, 178.0 / 255.0),
         },
-        ColourSpec::None,
+        ColourSpec::Auto,
         ColourSpec::Colourmapped,
     ];
+    // The part that takes the third colour is hidden.
+    let hidden_part = |k: usize| k % colour_specs.len() == 2;
 
     // Axes 1: 2D lines on log-log axes with every marker, dash and colour spec.
     let lines = b.axes2d(0, 0);
@@ -1303,19 +1307,27 @@ pub fn kitchen_sink_figure() -> Figure {
                 z: None,
                 line: LineStyle {
                     visible: !hidden_line(k),
-                    colour: match colour_specs[k % colour_specs.len()] {
-                        ColourSpec::None => ColourSpec::Auto,
-                        colour => colour,
-                    },
+                    colour: colour_specs[k % colour_specs.len()],
                     width_pt: 0.25 * (k + 1) as f64,
                     dash: dashes[k % dashes.len()],
                     opacity: if k == 3 { 0.625 } else { 1.0 },
                 },
                 marker: MarkerStyle {
+                    visible: k != 0,
                     shape,
                     size_pt: 3.0 + k as f64,
-                    face: colour_specs[(k + 1) % colour_specs.len()],
-                    edge: colour_specs[(k + 2) % colour_specs.len()],
+                    face: FillStyle {
+                        visible: !hidden_part(k + 1),
+                        colour: colour_specs[(k + 1) % colour_specs.len()],
+                        opacity: if k == 5 { 0.875 } else { 1.0 },
+                    },
+                    edge: LineStyle {
+                        visible: !hidden_part(k + 2),
+                        colour: colour_specs[(k + 2) % colour_specs.len()],
+                        width_pt: 0.125 * (k + 2) as f64,
+                        dash: dashes[(k + 1) % dashes.len()],
+                        opacity: if k == 6 { 0.5 } else { 1.0 },
+                    },
                 },
                 size_pt: None,
                 colour: None,
@@ -1370,6 +1382,7 @@ pub fn kitchen_sink_figure() -> Figure {
                 ..LineStyle::default()
             },
             marker: MarkerStyle {
+                visible: true,
                 shape: MarkerShape::Diamond,
                 size_pt: 6.0,
                 ..MarkerStyle::default()
@@ -1396,6 +1409,7 @@ pub fn kitchen_sink_figure() -> Figure {
                 ..LineStyle::default()
             },
             marker: MarkerStyle {
+                visible: true,
                 shape: MarkerShape::Circle,
                 ..MarkerStyle::default()
             },
@@ -1551,6 +1565,7 @@ pub fn kitchen_sink_figure() -> Figure {
                 ..LineStyle::default()
             },
             marker: MarkerStyle {
+                visible: true,
                 shape: MarkerShape::Circle,
                 ..MarkerStyle::default()
             },
@@ -1885,16 +1900,23 @@ pub fn kitchen_sink_figure() -> Figure {
                                 ..LineStyle::default()
                             },
                             marker: MarkerStyle {
+                                visible: true,
                                 shape: MarkerShape::TriangleUp,
                                 size_pt: 5.5,
-                                face: ColourSpec::Rgba {
-                                    colour: Colour::rgb(
-                                        128.0 / 255.0,
-                                        128.0 / 255.0,
-                                        128.0 / 255.0,
-                                    ),
+                                face: ironlab_ir::FillStyle {
+                                    colour: ColourSpec::Rgba {
+                                        colour: Colour::rgb(
+                                            128.0 / 255.0,
+                                            128.0 / 255.0,
+                                            128.0 / 255.0,
+                                        ),
+                                    },
+                                    ..ironlab_ir::FillStyle::default()
                                 },
-                                edge: ColourSpec::Auto,
+                                edge: ironlab_ir::LineStyle {
+                                    colour: ColourSpec::Auto,
+                                    ..ironlab_ir::MarkerStyle::default().edge
+                                },
                             },
                         },
                         Text::new("Separation $x_s$"),

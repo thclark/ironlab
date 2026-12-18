@@ -938,7 +938,7 @@ fn a_value_of_the_wrong_type_is_refused_with_the_expected_type() {
         (
             scale,
             "non_finite.policy",
-            Value::ColourSpec(ColourSpec::None),
+            Value::ColourSpec(ColourSpec::Auto),
             ValueType::OutOfRange,
             Some(ValueType::ColourSpec),
         ),
@@ -1440,6 +1440,8 @@ fn every_line_and_fill_of_an_artist_is_edited_whole_and_by_each_of_its_propertie
     let expected = [
         (NodeKind::Series, "line"),
         (NodeKind::Series, "fill"),
+        (NodeKind::Series, "marker.face"),
+        (NodeKind::Series, "marker.edge"),
         (NodeKind::Contour, "line"),
         (NodeKind::Contour, "fill"),
         (NodeKind::Quiver, "line"),

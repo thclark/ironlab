@@ -73,6 +73,8 @@ ax.plot(&x, &y)
 
 Non-finite values (such as `f64::NAN`) break a line into separate pieces.
 
+The markers, their faces and their edges are shown and hidden separately, and a hidden part keeps its style. `marker(shape)` shows the markers and `marker(None)` hides them, keeping their shape. `marker_face(colour)` and `marker_edge(colour)` show the face and the edge in a colour, `filled()` shows the face in the colour of the series, and `marker_face(None)` and `marker_edge(None)` hide them. The edge of a marker is as wide as the line of its series, held between 0.5 pt and 1.5 pt, and 0.5 pt wide when the line is hidden; `line_width` and `dash` keep it so.
+
 A series can fill the area between its line and a constant value of y, its base. `base(y)` sets the base and `fill(colour)` the colour of the fill, which `ColourSpec::Auto` makes the colour of the series; `fill_opacity(a)` fades the fill without fading the line, and `fill(None)` removes the fill. The fill of each unbroken piece of the line is the polygon of its points closed straight down to the base at its first and last points, drawn beneath the line and the markers. The facade does not choose a base, because 0 is the wrong base for data far from 0 and has no place on a logarithmic axis, so a fill set without a base is reported by [`validate`](#validating-a-figure) as `FillWithoutBase`. A fill is drawn only in two-dimensional axes, Cartesian or [polar](#polar-axes).
 
 ```rust

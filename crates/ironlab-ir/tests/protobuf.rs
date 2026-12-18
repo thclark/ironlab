@@ -138,10 +138,6 @@ fn wire_auto_colour() -> Option<wire::ColourSpec> {
     wire_spec(wire::ColourSpecKind::Auto(wire::ColourSpecAuto {}))
 }
 
-fn wire_no_colour() -> Option<wire::ColourSpec> {
-    wire_spec(wire::ColourSpecKind::None(wire::ColourSpecNone {}))
-}
-
 fn wire_colourmapped() -> Option<wire::ColourSpec> {
     wire_spec(wire::ColourSpecKind::Colourmapped(
         wire::ColourSpecColourmapped {},
@@ -225,13 +221,16 @@ fn wire_fill(
     })
 }
 
+/// A wire marker style with every field present.
 fn wire_marker(
+    visible: bool,
     shape: wire::MarkerShape,
     size_pt: f64,
-    face: Option<wire::ColourSpec>,
-    edge: Option<wire::ColourSpec>,
+    face: Option<wire::FillStyle>,
+    edge: Option<wire::LineStyle>,
 ) -> Option<wire::MarkerStyle> {
     Some(wire::MarkerStyle {
+        visible: Some(visible),
         shape: shape as i32,
         size_pt: Some(size_pt),
         face,
@@ -1026,10 +1025,17 @@ fn each_wire_field_decodes_into_the_domain_field_that_it_names() {
                             wire::DashStyle::DashDot,
                         ),
                         marker: wire_marker(
+                            true,
                             wire::MarkerShape::TriangleDown,
                             2.5,
-                            wire_no_colour(),
-                            wire_colourmapped(),
+                            wire_fill(false, wire_auto_colour(), 0.4375),
+                            wire_line(
+                                true,
+                                wire_colourmapped(),
+                                1.125,
+                                wire::DashStyle::Dashed,
+                                0.6875,
+                            ),
                         ),
                         size_pt: None,
                         colour: None,
@@ -1055,10 +1061,17 @@ fn each_wire_field_decodes_into_the_domain_field_that_it_names() {
                             0.625,
                         ),
                         marker: wire_marker(
+                            false,
                             wire::MarkerShape::Square,
                             3.5,
-                            wire_auto_colour(),
-                            wire_no_colour(),
+                            wire_fill(true, wire_auto_colour(), 1.0),
+                            wire_line(
+                                false,
+                                wire_rgba(0.5, 0.25, 0.125, 1.0),
+                                0.25,
+                                wire::DashStyle::Solid,
+                                1.0,
+                            ),
                         ),
                         size_pt: Some(C),
                         colour: Some(D),
@@ -1078,10 +1091,11 @@ fn each_wire_field_decodes_into_the_domain_field_that_it_names() {
                         z: None,
                         line: wire_line_style(wire_colourmapped(), 4.5, wire::DashStyle::Dotted),
                         marker: wire_marker(
+                            true,
                             wire::MarkerShape::Plus,
                             5.5,
-                            wire_rgba(0.0625, 0.1875, 0.3125, 0.4375),
-                            wire_auto_colour(),
+                            wire_fill(true, wire_rgba(0.0625, 0.1875, 0.3125, 0.4375), 0.0),
+                            wire_line(true, wire_auto_colour(), 0.0, wire::DashStyle::Dotted, 0.0),
                         ),
                         size_pt: None,
                         colour: None,
@@ -1386,10 +1400,17 @@ fn each_wire_field_decodes_into_the_domain_field_that_it_names() {
                                 wire::DashStyle::Dashed,
                             ),
                             marker: wire_marker(
+                                true,
                                 wire::MarkerShape::Square,
                                 3.5,
-                                wire_rgba(0.75, 0.5, 0.25, 1.0),
-                                wire_no_colour(),
+                                wire_fill(true, wire_rgba(0.75, 0.5, 0.25, 1.0), 0.75),
+                                wire_line(
+                                    false,
+                                    wire_auto_colour(),
+                                    0.875,
+                                    wire::DashStyle::Solid,
+                                    0.25,
+                                ),
                             ),
                         }),
                         Some(false),
@@ -1702,10 +1723,21 @@ fn each_wire_field_decodes_into_the_domain_field_that_it_names() {
                             opacity: 1.0,
                         },
                         marker: MarkerStyle {
+                            visible: true,
                             shape: MarkerShape::TriangleDown,
                             size_pt: 2.5,
-                            face: ColourSpec::None,
-                            edge: ColourSpec::Colourmapped,
+                            face: FillStyle {
+                                visible: false,
+                                colour: ColourSpec::Auto,
+                                opacity: 0.4375,
+                            },
+                            edge: LineStyle {
+                                visible: true,
+                                colour: ColourSpec::Colourmapped,
+                                width_pt: 1.125,
+                                dash: DashStyle::Dashed,
+                                opacity: 0.6875,
+                            },
                         },
                         size_pt: None,
                         colour: None,
@@ -1735,10 +1767,23 @@ fn each_wire_field_decodes_into_the_domain_field_that_it_names() {
                             opacity: 0.625,
                         },
                         marker: MarkerStyle {
+                            visible: false,
                             shape: MarkerShape::Square,
                             size_pt: 3.5,
-                            face: ColourSpec::Auto,
-                            edge: ColourSpec::None,
+                            face: FillStyle {
+                                visible: true,
+                                colour: ColourSpec::Auto,
+                                opacity: 1.0,
+                            },
+                            edge: LineStyle {
+                                visible: false,
+                                colour: ColourSpec::Rgba {
+                                    colour: Colour::rgba(0.5, 0.25, 0.125, 1.0),
+                                },
+                                width_pt: 0.25,
+                                dash: DashStyle::Solid,
+                                opacity: 1.0,
+                            },
                         },
                         size_pt: Some(NodeId(C)),
                         colour: Some(NodeId(D)),
@@ -1773,12 +1818,23 @@ fn each_wire_field_decodes_into_the_domain_field_that_it_names() {
                         colour: None,
                         colour_scale: None,
                         marker: MarkerStyle {
+                            visible: true,
                             shape: MarkerShape::Plus,
                             size_pt: 5.5,
-                            face: ColourSpec::Rgba {
-                                colour: Colour::rgba(0.0625, 0.1875, 0.3125, 0.4375),
+                            face: FillStyle {
+                                visible: true,
+                                colour: ColourSpec::Rgba {
+                                    colour: Colour::rgba(0.0625, 0.1875, 0.3125, 0.4375),
+                                },
+                                opacity: 0.0,
                             },
-                            edge: ColourSpec::Auto,
+                            edge: LineStyle {
+                                visible: true,
+                                colour: ColourSpec::Auto,
+                                width_pt: 0.0,
+                                dash: DashStyle::Dotted,
+                                opacity: 0.0,
+                            },
                         },
                         x_coords: Coords::AxesFraction,
                         y_coords: Coords::AxesFraction,
@@ -2091,12 +2147,23 @@ fn each_wire_field_decodes_into_the_domain_field_that_it_names() {
                                     opacity: 1.0,
                                 },
                                 marker: MarkerStyle {
+                                    visible: true,
                                     shape: MarkerShape::Square,
                                     size_pt: 3.5,
-                                    face: ColourSpec::Rgba {
-                                        colour: Colour::rgba(0.75, 0.5, 0.25, 1.0),
+                                    face: FillStyle {
+                                        visible: true,
+                                        colour: ColourSpec::Rgba {
+                                            colour: Colour::rgba(0.75, 0.5, 0.25, 1.0),
+                                        },
+                                        opacity: 0.75,
                                     },
-                                    edge: ColourSpec::None,
+                                    edge: LineStyle {
+                                        visible: false,
+                                        colour: ColourSpec::Auto,
+                                        width_pt: 0.875,
+                                        dash: DashStyle::Solid,
+                                        opacity: 0.25,
+                                    },
                                 },
                             },
                         },
@@ -2217,10 +2284,11 @@ fn each_wire_enum_value_decodes_to_the_domain_variant_of_the_same_name() {
                     y: Some(0),
                     line: wire_line_style(wire_auto_colour(), 0.75, wire::DashStyle::Solid),
                     marker: wire_marker(
+                        false,
                         wire::MarkerShape::Circle,
                         4.0,
-                        wire_no_colour(),
-                        wire_auto_colour(),
+                        wire_fill(false, wire_auto_colour(), 1.0),
+                        wire_line(true, wire_auto_colour(), 0.5, wire::DashStyle::Solid, 1.0),
                     ),
                     ..wire::Series::default()
                 }))],
@@ -2234,7 +2302,7 @@ fn each_wire_enum_value_decodes_to_the_domain_variant_of_the_same_name() {
         }
     }
 
-    fn wire_line(fig: &mut wire::Figure) -> &mut wire::Series {
+    fn wire_series(fig: &mut wire::Figure) -> &mut wire::Series {
         match fig.axes[0].artists[0].kind.as_mut() {
             Some(wire::ArtistKind::Series(line)) => line,
             _ => unreachable!("the carrier holds a line"),
@@ -2382,15 +2450,15 @@ fn each_wire_enum_value_decodes_to_the_domain_variant_of_the_same_name() {
             |f| format!("{:?}", f.axes[0].aspect_adjust),
         ),
         check::<wire::DashStyle>(
-            |w, v| wire_line(w).line.as_mut().unwrap().dash = v,
+            |w, v| wire_series(w).line.as_mut().unwrap().dash = v,
             |f| format!("{:?}", line(f).line.dash),
         ),
         check::<wire::MarkerShape>(
-            |w, v| wire_line(w).marker.as_mut().unwrap().shape = v,
+            |w, v| wire_series(w).marker.as_mut().unwrap().shape = v,
             |f| format!("{:?}", line(f).marker.shape),
         ),
         check::<wire::Coords>(
-            |w, v| wire_line(w).x_coords = v,
+            |w, v| wire_series(w).x_coords = v,
             |f| format!("{:?}", line(f).x_coords),
         ),
         check::<wire::Dimension>(
@@ -2613,10 +2681,11 @@ fn present_values_are_kept_when_they_equal_zero_or_the_default_of_another_contex
                     y: Some(0),
                     line: wire_line_style(wire_auto_colour(), 0.0, wire::DashStyle::Solid),
                     marker: wire_marker(
-                        wire::MarkerShape::None,
+                        false,
+                        wire::MarkerShape::Circle,
                         0.0,
-                        wire_no_colour(),
-                        wire_auto_colour(),
+                        wire_fill(false, wire_auto_colour(), 0.0),
+                        wire_line(false, wire_auto_colour(), 0.0, wire::DashStyle::Solid, 0.0),
                     ),
                     ..wire::Series::default()
                 })),
@@ -2626,10 +2695,11 @@ fn present_values_are_kept_when_they_equal_zero_or_the_default_of_another_contex
                     y: Some(0),
                     line: wire_line_style(wire_auto_colour(), 0.0, wire::DashStyle::Solid),
                     marker: wire_marker(
-                        wire::MarkerShape::None,
+                        false,
+                        wire::MarkerShape::Circle,
                         0.0,
-                        wire_no_colour(),
-                        wire_auto_colour(),
+                        wire_fill(false, wire_auto_colour(), 0.0),
+                        wire_line(false, wire_auto_colour(), 0.0, wire::DashStyle::Solid, 0.0),
                     ),
                     // Size and colour data of identifier zero, which are present and not
                     // the absence that an unset field means.
@@ -2809,10 +2879,21 @@ fn present_values_are_kept_when_they_equal_zero_or_the_default_of_another_contex
         opacity: 1.0,
     };
     let zero_marker = MarkerStyle {
-        shape: MarkerShape::None,
+        visible: false,
+        shape: MarkerShape::Circle,
         size_pt: 0.0,
-        face: ColourSpec::None,
-        edge: ColourSpec::Auto,
+        face: FillStyle {
+            visible: false,
+            colour: ColourSpec::Auto,
+            opacity: 0.0,
+        },
+        edge: LineStyle {
+            visible: false,
+            colour: ColourSpec::Auto,
+            width_pt: 0.0,
+            dash: DashStyle::Solid,
+            opacity: 0.0,
+        },
     };
     let expected = Figure {
         size: FigureSize {
@@ -4004,6 +4085,7 @@ fn absent_optional_references_decode_as_absent() {
         id: NodeId(60),
         z: None,
         marker: MarkerStyle {
+            visible: true,
             shape: MarkerShape::Circle,
             ..MarkerStyle::default()
         },
@@ -4325,14 +4407,20 @@ fn hand_encoded_bytes() -> Vec<u8> {
             ]
             .concat(),
         ),
-        // MarkerStyle: triangle up, size, face none (field 3), edge colourmapped (field 4).
+        // MarkerStyle: triangle up, size, visible (field 5), a face (field 6) that is a FillStyle hidden
+        // (field 1) in an automatic colour (field 2, ColourSpec field 1), and an edge (field 7) that is
+        // a LineStyle in the colourmapped colour (field 1, ColourSpec field 4).
         length_delimited(
             8,
             &[
                 varint_field(1, 5),
                 double_field(2, 6.0),
-                length_delimited(3, &empty(3)),
-                length_delimited(4, &empty(4)),
+                varint_field(5, 1),
+                length_delimited(
+                    6,
+                    &[varint_field(1, 0), length_delimited(2, &empty(1))].concat(),
+                ),
+                length_delimited(7, &length_delimited(1, &empty(4))),
             ]
             .concat(),
         ),
@@ -4619,7 +4707,7 @@ fn hand_encoded_bytes() -> Vec<u8> {
 
     // A LegendSample of the line variant (field 1): a LineStyle (field 1) of an RGBA colour,
     // a width and a dashed line (value 2), and a MarkerStyle (field 2) of a square (value
-    // 3) with no face (ColourSpec field 3) and an automatic edge (ColourSpec field 1).
+    // 3), visible (field 5), with a hidden automatic face (field 6) and an automatic edge (field 7).
     let line_sample = length_delimited(
         1,
         &[
@@ -4640,8 +4728,12 @@ fn hand_encoded_bytes() -> Vec<u8> {
                 &[
                     varint_field(1, 3),
                     double_field(2, 4.0),
-                    length_delimited(3, &empty(3)),
-                    length_delimited(4, &empty(1)),
+                    varint_field(5, 1),
+                    length_delimited(
+                        6,
+                        &[varint_field(1, 0), length_delimited(2, &empty(1))].concat(),
+                    ),
+                    length_delimited(7, &length_delimited(1, &empty(1))),
                 ]
                 .concat(),
             ),
@@ -4962,10 +5054,14 @@ fn bytes_encoded_by_hand_from_the_schema_field_numbers_decode_to_the_described_f
                             opacity: 1.0,
                         },
                         marker: MarkerStyle {
+                            visible: true,
                             shape: MarkerShape::TriangleUp,
                             size_pt: 6.0,
-                            face: ColourSpec::None,
-                            edge: ColourSpec::Colourmapped,
+                            face: ironlab_ir::FillStyle::hidden(ironlab_ir::ColourSpec::Auto),
+                            edge: ironlab_ir::LineStyle {
+                                colour: ColourSpec::Colourmapped,
+                                ..ironlab_ir::MarkerStyle::default().edge
+                            },
                         },
                         size_pt: Some(NodeId(0)),
                         colour: Some(NodeId(7)),
@@ -5100,10 +5196,14 @@ fn bytes_encoded_by_hand_from_the_schema_field_numbers_decode_to_the_described_f
                                 opacity: 1.0,
                             },
                             marker: MarkerStyle {
+                                visible: true,
                                 shape: MarkerShape::Square,
                                 size_pt: 4.0,
-                                face: ColourSpec::None,
-                                edge: ColourSpec::Auto,
+                                face: ironlab_ir::FillStyle::hidden(ironlab_ir::ColourSpec::Auto),
+                                edge: ironlab_ir::LineStyle {
+                                    colour: ColourSpec::Auto,
+                                    ..ironlab_ir::MarkerStyle::default().edge
+                                },
                             },
                         },
                         Text::new("Separation $x_s$"),

@@ -371,7 +371,11 @@ fn the_fill_is_painted_beneath_the_line_and_markers_in_the_same_clip() {
         s.base = Some(0.0);
         s.fill.visible = true;
         s.fill.colour = ColourSpec::Auto;
-        s.marker.shape = MarkerShape::Circle;
+        s.marker = ironlab_ir::MarkerStyle {
+            visible: true,
+            shape: MarkerShape::Circle,
+            ..s.marker
+        };
     });
     let scene = compile_figure(&fx.build());
     let drawn = from_source(&leaves(&scene), id);
