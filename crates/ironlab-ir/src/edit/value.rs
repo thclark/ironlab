@@ -18,7 +18,7 @@ use crate::axes::{
 use crate::colour_scale::{
     CategoricalColourScale, ColourScaleKind, ColourScaleLevels, ColourScaleNorm,
     ColourScaleOutOfRange, Colourmap, ContinuousColourScale, DiscreteColourScale,
-    IndexedColourScale, OutOfRange,
+    IndexedColourScale, Key, OutOfRange,
 };
 use crate::figure::{Embolden, FigureSize, FontSetId, Parameter};
 use crate::ids::NodeId;
@@ -31,7 +31,9 @@ use crate::link::AxisLink;
 use crate::panel::{
     ColourbarOrientation, ColourbarTitlePlacement, PanelColourbar, PanelContent, PanelLocation,
 };
-use crate::style::{Colour, ColourSpec, DashStyle, FillStyle, LineStyle, MarkerShape, MarkerStyle};
+use crate::style::{
+    Colour, ColourSpec, DashStyle, FillStyle, Frame, LineStyle, MarkerShape, MarkerStyle,
+};
 use crate::text::{Interpreter, Label, Text, Title, TitleAlign};
 
 /// The value of a property, as set by [`Edit::Set`](crate::Edit::Set) and returned by
@@ -131,6 +133,10 @@ pub enum Value {
     TickLabelText(TickLabelText),
     /// The grid lines drawn at the major ticks of an axis.
     GridLines(GridLines),
+    /// The frame of an axes or a legend.
+    Frame(Frame),
+    /// The key of an out-of-range category of a colour scale.
+    Key(Key),
     /// The ratio of the length of a data unit of y to that of x in a 2D axes.
     Aspect(Aspect),
     /// How a 2D axes keeps a fixed aspect.
@@ -325,6 +331,10 @@ pub enum ValueType {
     TickLabelText,
     /// See [`Value::GridLines`].
     GridLines,
+    /// See [`Value::Frame`].
+    Frame,
+    /// See [`Value::Key`].
+    Key,
     /// See [`Value::Aspect`].
     Aspect,
     /// See [`Value::AspectAdjust`].
@@ -486,6 +496,8 @@ impl Value {
             Value::TickLabels(_) => ValueType::TickLabels,
             Value::TickLabelText(_) => ValueType::TickLabelText,
             Value::GridLines(_) => ValueType::GridLines,
+            Value::Frame(_) => ValueType::Frame,
+            Value::Key(_) => ValueType::Key,
             Value::Aspect(_) => ValueType::Aspect,
             Value::AspectAdjust(_) => ValueType::AspectAdjust,
             Value::TitleAlign(_) => ValueType::TitleAlign,

@@ -246,7 +246,8 @@ fn figure() -> Figure {
                     col: 1,
                     ..Cell::default()
                 },
-                align: PanelLocation::Centre,
+                visible: true,
+                location: PanelLocation::Centre,
                 title: None,
                 content: PanelContent::Colourbar(PanelColourbar {
                     colour_scale: AUTO,
@@ -260,7 +261,8 @@ fn figure() -> Figure {
                     col: 2,
                     ..Cell::default()
                 },
-                align: PanelLocation::Centre,
+                visible: true,
+                location: PanelLocation::Centre,
                 title: None,
                 content: PanelContent::Legend(PanelLegend {
                     entries: LegendEntries::Explicit(vec![LegendItem::colour_scale(BANDS)]),
@@ -1234,4 +1236,153 @@ fn after_a_gesture_every_bar_of_the_scale_shows_the_new_limits() {
             "{owner:?} shows the automatic limits again"
         );
     }
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Hidden panels, legends and colourbars
+// ---------------------------------------------------------------------------------------------------------------
+
+// Why: a hidden panel, inside legend or inside colourbar is not on the page, so the pointer must find nothing where
+// it was: no reading on hover, no gesture on the scale and no click on an entry. It is still a part of the figure,
+// so the tree must still list its panel and the inspector must still offer its `visible` property, or it could
+// never be shown again from the viewer. The tracks are weighted, so hiding moves nothing and each point tried is
+// where the part was.
+#[test]
+fn a_hidden_panel_legend_or_colourbar_is_not_hit_and_stays_in_the_tree_and_the_inspector() {
+    use ironlab_canvas::inspector::{property_groups, tree_rows};
+    use ironlab_ir::{InsideLegend, Label, Legend, Series};
+
+    const LINE: NodeId = NodeId(4);
+    let mut figure = figure();
+    let (x, y) = (array_id(1), array_id(2));
+    figure
+        .data
+        .push(data_array(x, NdArray::vector(vec![1.0, 9.0])));
+    figure
+        .data
+        .push(data_array(y, NdArray::vector(vec![1.0, 4.0])));
+    figure.axes[0].artists.push(Artist::Series(Series {
+        id: LINE,
+        label: Some(Label::new(Text::plain("Measured"))),
+        x,
+        y,
+        ..Series::default()
+    }));
+    figure.axes[0].legend = Some(Legend::Inside(InsideLegend::default()));
+    figure.axes[0].colourbar = Some(InsideColourbar {
+        colour_scale: AUTO,
+        side: InsideColourbarSide::West,
+        length: 0.8,
+        ..InsideColourbar::default()
+    });
+    let mut state = FigureState::new(figure);
+    let compile = |state: &FigureState| {
+        let scene = ironlab_scene::compile(state.figure(), &TEXT);
+        assert!(scene.warnings.is_empty(), "{:?}", scene.warnings);
+        scene.hit_map
+    };
+
+    // Where each part is while it is visible.
+    let shown = compile(&state);
+    let centre = |rect: Rect| Point::new(rect.x + rect.width / 2.0, rect.y + rect.height / 2.0);
+    let bar_of = |owner: ColourbarOwner| {
+        let bar = shown.colourbars.iter().find(|c| c.owner == owner);
+        centre(bar.unwrap_or_else(|| panic!("{owner:?} draws a bar")).bar)
+    };
+    let panel_bar = bar_of(ColourbarOwner::Panel(BAR_PANEL));
+    let inside_bar = bar_of(ColourbarOwner::Axes(AXES));
+    let legend_bar = bar_of(ColourbarOwner::Legend(LegendOwner::Panel(LEGEND_PANEL)));
+    let entry = shown
+        .legend_entries
+        .iter()
+        .find(|e| e.legend == LegendOwner::Axes(AXES))
+        .map(|e| centre(e.rect))
+        .expect("the inside legend lists the line");
+    for at in [panel_bar, inside_bar, legend_bar] {
+        assert!(state.colourbar_tip(&shown, at).is_some(), "{at:?}");
+    }
+
+    for (node, path) in [
+        (BAR_PANEL, "visible"),
+        (LEGEND_PANEL, "visible"),
+        (AXES, "legend.inside.visible"),
+        (AXES, "colourbar.visible"),
+    ] {
+        assert!(
+            state.try_record(&set(node.0, path, Value::Bool(false))),
+            "{path} of {node:?} is set: {:?}",
+            state.problems()
+        );
+    }
+    let hidden = compile(&state);
+    let before = state.figure().clone();
+    for at in [panel_bar, inside_bar, legend_bar] {
+        assert!(
+            state.colourbar_tip(&hidden, at).is_none(),
+            "nothing is read at {at:?}"
+        );
+    }
+    assert!(
+        !state.scroll(&hidden, panel_bar, 1.6),
+        "the wheel over a hidden panel does nothing"
+    );
+    assert!(
+        !state.click(&hidden, entry),
+        "a click where the entry was toggles nothing"
+    );
+    assert_eq!(state.figure(), &before);
+    // Why: over the place of the hidden inside bar the wheel reaches the axes beneath, as it does on an axes that
+    // has no colourbar, and leaves the scale alone.
+    assert!(state.scroll(&hidden, inside_bar, 1.6));
+    assert_eq!(scale_limits(state.figure(), AUTO), Limits::Auto);
+    assert!(matches!(
+        limits_of(state.figure(), AXES.0, Dimension::X),
+        Limits::Manual { .. }
+    ));
+
+    let rows = tree_rows(state.figure());
+    for panel in [BAR_PANEL, LEGEND_PANEL] {
+        assert!(
+            rows.iter().any(|row| row.node == Some(panel)),
+            "the tree lists hidden {panel:?}"
+        );
+    }
+    let offered = |node: NodeId, path: &str| {
+        property_groups(state.figure(), state.overlay(), node)
+            .iter()
+            .flat_map(|group| group.rows.iter())
+            .any(|row| row.path.to_string() == path)
+    };
+    for (node, path) in [
+        (BAR_PANEL, "visible"),
+        (LEGEND_PANEL, "visible"),
+        (LEGEND_PANEL, "content.legend.frame.visible"),
+        (AXES, "legend.inside.visible"),
+        (AXES, "legend.inside.frame.visible"),
+        (AXES, "colourbar.visible"),
+        (AXES, "frame.visible"),
+        (AUTO, "kind.continuous.above.key.visible"),
+        (AUTO, "kind.continuous.above.key.label"),
+    ] {
+        assert!(
+            offered(node, path),
+            "the inspector offers {path} of {node:?}"
+        );
+    }
+
+    // Showing the parts again puts each back under the pointer, once the zoom of the axes, which moves its tick
+    // labels and so its plot area, is undone.
+    assert!(state.undo());
+    for (node, path) in [
+        (BAR_PANEL, "visible"),
+        (AXES, "legend.inside.visible"),
+        (AXES, "colourbar.visible"),
+    ] {
+        assert!(state.try_record(&set(node.0, path, Value::Bool(true))));
+    }
+    let again = compile(&state);
+    assert!(state.colourbar_tip(&again, panel_bar).is_some());
+    assert!(state.colourbar_tip(&again, inside_bar).is_some());
+    assert!(state.click(&again, entry));
+    assert!(!state.figure().artist(LINE).unwrap().1.visible());
 }

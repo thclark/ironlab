@@ -75,7 +75,7 @@ use ironlab_ir::{
     Aspect, CategoricalColourScale, Cell, Colour, ColourCategory, ColourScaleKey, ColourScaleKind,
     ColourScaleLevels, ColourScaleNorm, ColourScaleOutOfRange, ColourbarOrientation,
     ColourbarTitlePlacement, Colourmap, ColourmapName, ContinuousColourScale, DiscreteColourScale,
-    FigureSize, IndexedColourScale, InsideColourbar, InsideColourbarSide, Limits, NodeId,
+    FigureSize, IndexedColourScale, InsideColourbar, InsideColourbarSide, Key, Limits, NodeId,
     OutOfRange, Panel, PanelColourbar, PanelContent, PanelLocation, Text, TickLabelText, Ticks,
     Title, TrackSize, View3d,
 };
@@ -157,8 +157,10 @@ fn categories(entries: &[(Colour, &str)]) -> ColourScaleKind {
 fn keyed(policy: OutOfRange) -> ColourScaleOutOfRange {
     ColourScaleOutOfRange {
         policy,
-        show_key: true,
-        label: None,
+        key: Key {
+            visible: true,
+            label: None,
+        },
     }
 }
 
@@ -173,7 +175,8 @@ fn colourbar_panel(
     fx.fig.panels.push(Panel {
         id,
         cell,
-        align: PanelLocation::Centre,
+        visible: true,
+        location: PanelLocation::Centre,
         title: None,
         content: PanelContent::Colourbar(PanelColourbar {
             colour_scale: scale,
@@ -934,7 +937,7 @@ fn a_fitted_row_holds_a_horizontal_bar_and_its_labels_without_slack() {
 fn a_panel_bar_is_placed_across_its_track_by_the_alignment_of_the_panel() {
     let place_with = |align: PanelLocation| {
         let (mut fx, _, _, panel) = column_beside_stack(1, TrackSize::Weight(1.0));
-        fx.panel_mut(panel).align = align;
+        fx.panel_mut(panel).location = align;
         let scene = compile_figure(&fx.build());
         bar_of(&scene, ColourbarOwner::Panel(panel)).bar
     };
@@ -1624,7 +1627,7 @@ fn default_key_labels_use_strict_inequalities_with_the_limits_formatted_as_ticks
     }
 
     let mut fx = fx;
-    continuous_mut(&mut fx, scale).below.label = Some(Text::plain("too cold"));
+    continuous_mut(&mut fx, scale).below.key.label = Some(Text::plain("too cold"));
     let scene = compile_figure(&fx.build());
     let drawn = owned(&scene, ColourbarOwner::Panel(panel));
     label_box(&drawn, "too cold");
@@ -1708,8 +1711,10 @@ fn the_keys_of_a_categorical_scale_follow_its_categories_as_further_squares() {
     let (mut fx, _, scale, panel) = lone_bar(kind);
     fx.scale_mut(scale).non_finite = ColourScaleOutOfRange {
         policy: OutOfRange::Transparent,
-        show_key: true,
-        label: Some(Text::plain("not entered")),
+        key: Key {
+            visible: true,
+            label: Some(Text::plain("not entered")),
+        },
     };
     let scene = compile_figure(&fx.build());
     let hit = bar_of(&scene, ColourbarOwner::Panel(panel));

@@ -24,10 +24,20 @@ proto_file! {
         /// category: clamped below and above, strict outside the entries, and transparent
         /// for non-finite values.
         message OutOfRange policy = 1;
-        /// Whether a colourbar that shows the scale draws a key square for the category.
-        optional bool show_key = 2;
-        /// The label of the key square; absent for the default label.
-        message Text label = 3;
+        /// The numbers and names of the flag that drew the key square and of its label,
+        /// which the key replaced.
+        reserved 2, 3, show_key, label;
+        /// The key of the category; absent means a hidden key with the standard label.
+        message Key key = 4;
+    }
+
+    /// The key of an out-of-range category of a colour scale: a square with a label,
+    /// which a colourbar that shows the scale draws separate from the bar.
+    message Key {
+        /// Whether the key is drawn; absent means hidden.
+        optional bool visible = 1;
+        /// The label of the key square; absent for the standard label.
+        message Text label = 2;
     }
 
     /// What is drawn for a value that a colour scale cannot place within its range.

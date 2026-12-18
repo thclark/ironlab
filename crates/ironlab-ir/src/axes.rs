@@ -9,7 +9,7 @@ use crate::ids::NodeId;
 use crate::layout::Cell;
 use crate::legend::Legend;
 use crate::panel::ColourbarTitlePlacement;
-use crate::style::{is_shown, shown};
+use crate::style::{Frame, is_shown, shown};
 use crate::text::{Label, Text, Title};
 
 /// A plotting region placed in one or more cells of the figure's tile layout.
@@ -39,12 +39,11 @@ pub struct Axes {
     /// The colourbar drawn inside the plot area along one of its edges, or `null` when the
     /// axes shows none.
     pub colourbar: Option<InsideColourbar>,
-    /// Whether the full outline of the plot box is drawn, rather than only the
-    /// edges that carry tick labels: all twelve edges of a three-dimensional box,
-    /// rather than the three that carry its ticks, and the top and wall of a
-    /// cylindrical axes, rather than only its floor.
-    #[serde(rename = "box")]
-    pub box_: bool,
+    /// The frame of the axes: the full outline of the plot box. A hidden frame leaves
+    /// only the edges that carry tick labels: the three edges of a three-dimensional box
+    /// that carry its ticks, rather than all twelve, and the floor of a cylindrical axes,
+    /// rather than its top and wall as well.
+    pub frame: Frame,
     /// The legend, or `null` when no legend is shown.
     pub legend: Option<Legend>,
     /// The artists drawn in this axes, in drawing order.
@@ -64,7 +63,7 @@ impl Default for Axes {
             aspect: Aspect::Auto,
             aspect_adjust: AspectAdjust::Box,
             colourbar: None,
-            box_: true,
+            frame: Frame::default(),
             legend: None,
             artists: Vec::new(),
         }
@@ -75,6 +74,12 @@ impl Default for Axes {
 /// artists. It takes no margin: the plot area keeps its size whether or not the bar is shown.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize, JsonSchema)]
 pub struct InsideColourbar {
+    /// Whether the colourbar is drawn. A hidden colourbar keeps its properties, and the
+    /// axes is drawn exactly as an axes without a colourbar is.
+    ///
+    /// The property is omitted from JSON when it is true, and is true when JSON omits it.
+    #[serde(default = "shown", skip_serializing_if = "is_shown")]
+    pub visible: bool,
     /// The colour scale that the bar shows.
     pub colour_scale: NodeId,
     /// The edge of the plot area along which the bar lies, which also sets its orientation:
@@ -88,9 +93,11 @@ pub struct InsideColourbar {
 }
 
 impl Default for InsideColourbar {
-    /// A bar along the south edge, four fifths of its length, naming the identifier 0.
+    /// A visible bar along the south edge, four fifths of its length, naming the
+    /// identifier 0.
     fn default() -> Self {
         Self {
+            visible: true,
             colour_scale: NodeId::default(),
             side: InsideColourbarSide::South,
             length: 0.8,
@@ -441,15 +448,15 @@ pub struct Axis {
 ///
 /// - In two-dimensional Cartesian axes it is the pair of edges of the plot box that run
 ///   along the axis: the bottom and top edges for x, and the left and right edges for y.
-///   [`Axes::box_`] chooses how much of the line is drawn: both edges when it is true,
+///   [`Axes::frame`] chooses how much of the line is drawn: both edges when it is visible,
 ///   together with a line through the middle of the plot when the [`side`](Axis::side) of
 ///   the axis is the centre, and otherwise the one edge on the side of the axis, or only
-///   the line through the middle. A hidden line draws none of these, whatever the box, so
-///   the box is drawn in full only while the lines of both axes are visible.
+///   the line through the middle. A hidden line draws none of these, whatever the frame, so
+///   the frame is drawn in full only while the lines of both axes are visible.
 /// - In three-dimensional Cartesian axes it is the line through the centre of the floor
 ///   that an axis draws when its side is the centre. The edges of the box are not the line
-///   of any axis: [`Axes::box_`] alone governs them, including the three edges that carry
-///   the tick marks when the box is off.
+///   of any axis: [`Axes::frame`] alone governs them, including the three edges that carry
+///   the tick marks when the frame is hidden.
 /// - In cylindrical axes it is the line up the axis of the cylinder that z draws when its
 ///   side is the centre, and in spherical axes the line that z, the radius, draws from the
 ///   centre along azimuth 0. The vertical line of the outline of a cylinder on which a z
@@ -458,7 +465,7 @@ pub struct Axis {
 ///   three-dimensional Cartesian axes whose side is not the centre, both axes of polar
 ///   axes, the angle and radius of cylindrical axes and the two angles of spherical axes.
 ///   The rim and the hole of polar axes, the circles of cylindrical and spherical axes and
-///   the wall of a cylinder are the outline of the plot, which [`Axes::box_`] governs.
+///   the wall of a cylinder are the outline of the plot, which [`Axes::frame`] governs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
 pub struct AxisLine {
     /// Whether the line is drawn.
@@ -622,7 +629,7 @@ impl Default for Axis {
     clippy::trivially_copy_pass_by_ref,
     reason = "serde passes the field by reference"
 )]
-fn is_hidden(visible: &bool) -> bool {
+pub(crate) fn is_hidden(visible: &bool) -> bool {
     !*visible
 }
 

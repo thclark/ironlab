@@ -89,7 +89,8 @@ fn fixture(
     fx.fig.panels.push(Panel {
         id: bar,
         cell: cell(1, 1, 2, 1),
-        align: PanelLocation::Centre,
+        visible: true,
+        location: PanelLocation::Centre,
         title: None,
         content: PanelContent::Colourbar(PanelColourbar {
             colour_scale: scale,

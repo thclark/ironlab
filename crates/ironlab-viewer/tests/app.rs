@@ -1025,7 +1025,8 @@ fn figure_with_centred_colourbar() -> ironlab_ir::Figure {
         panels: vec![Panel {
             id: NodeId(20),
             cell: ironlab_ir::Cell::default(),
-            align: PanelLocation::Centre,
+            visible: true,
+            location: PanelLocation::Centre,
             title: None,
             content: PanelContent::Colourbar(PanelColourbar {
                 colour_scale: BAR_SCALE,

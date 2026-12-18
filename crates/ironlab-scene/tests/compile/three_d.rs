@@ -714,7 +714,7 @@ fn edges_and_marks(view3d: View3d, box_: bool) -> (Vec<Segment>, Vec<Segment>) {
     let ax = fx.axes3d(0, 0, view3d);
     let grid = linspace(-2.0, 2.0, 9);
     fx.surface(ax, &grid, &grid, |x, y| x * x + y * y, |_| {});
-    fx.ax(ax).box_ = box_;
+    fx.ax(ax).frame.visible = box_;
     let font_size = fx.fig.font_size_pt;
     let scene = compile_figure(&fx.build());
     let segments: Vec<Segment> = from_source(&leaves(&scene), ax)

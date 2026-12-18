@@ -34,10 +34,10 @@ use std::collections::BTreeMap;
 use ironlab_ir::{
     Axis, AxisLine, CategoricalColourScale, Cell as IrCell, CellGap, Choice, Colour,
     ColourScaleOutOfRange, ContinuousColourScale, DiscreteColourScale, FigureSize, FillStyle,
-    GridLines, ImagePlacement, IndexedColourScale, InsideLegend, Label, LegendEntryLayout,
-    LineStyle, MarkerStyle, NodeId, NodeKind, OutOfRange, Panel, PanelLegend, Parameter,
-    PixelRange, PolarView, PropertyPath, SphericalView, Text, TickLabels, TickMarks, TileLayout,
-    Title, TrackSize, Value, ValueType, View3d, choices,
+    Frame, GridLines, ImagePlacement, IndexedColourScale, InsideLegend, Key, Label,
+    LegendEntryLayout, LineStyle, MarkerStyle, NodeId, NodeKind, OutOfRange, Panel, PanelLegend,
+    Parameter, PixelRange, PolarView, PropertyPath, SphericalView, Text, TickLabels, TickMarks,
+    TileLayout, Title, TrackSize, Value, ValueType, View3d, choices,
 };
 
 use crate::widgets::{
@@ -929,6 +929,8 @@ fn default_value(value_type: ValueType) -> Option<Value> {
         ValueType::TickMarks => Some(Value::TickMarks(TickMarks::default())),
         ValueType::TickLabels => Some(Value::TickLabels(TickLabels::default())),
         ValueType::GridLines => Some(Value::GridLines(GridLines::default())),
+        ValueType::Frame => Some(Value::Frame(Frame::default())),
+        ValueType::Key => Some(Value::Key(Key::default())),
         ValueType::LineStyle => Some(Value::LineStyle(LineStyle::default())),
         ValueType::FillStyle => Some(Value::FillStyle(FillStyle::default())),
         ValueType::MarkerStyle => Some(Value::MarkerStyle(MarkerStyle::default())),

@@ -4,7 +4,7 @@
 mod common;
 
 use common::axes;
-use ironlab::ir::{InsideLegend, Legend, LegendEntryLayout};
+use ironlab::ir::{Frame, InsideLegend, Legend, LegendEntryLayout};
 use ironlab::prelude::*;
 use ironlab::{LegendEntries, LegendItem, TrackSize};
 
@@ -135,8 +135,9 @@ fn legend_boxed_and_legend_order_set_the_inside_legend_and_keep_its_other_settin
     assert_eq!(
         axes(&fig, id).legend,
         Some(Legend::Inside(InsideLegend {
+            visible: true,
             location: LegendLocation::North,
-            boxed: false,
+            frame: Frame { visible: false },
             layout: LegendEntryLayout {
                 columns: LegendEntryColumns::Count(3),
                 order: LegendEntryOrder::RowMajor,

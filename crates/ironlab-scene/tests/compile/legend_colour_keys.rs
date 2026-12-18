@@ -62,7 +62,7 @@ use ironlab_ir::{
     CategoricalColourScale, Cell, Colour, ColourCategory, ColourScaleKind, ColourScaleLevels,
     ColourScaleNorm, ColourScaleOutOfRange, ColourSpec, ColourbarOrientation, Colourmap,
     ColourmapName, ContinuousColourScale, DiscreteColourScale, FigureSize, IndexedColourScale,
-    InsideLegend, Label, Legend, LegendEntries, LegendEntryColumns, LegendEntryLayout,
+    InsideLegend, Key, Label, Legend, LegendEntries, LegendEntryColumns, LegendEntryLayout,
     LegendEntryOrder, LegendItem, LegendLocation, LegendSample, Limits, MarkerShape, NodeId,
     OutOfRange, Panel, PanelColourbar, PanelContent, PanelLocation, Text, Ticks, Title, TrackSize,
 };
@@ -156,8 +156,10 @@ fn categories(entries: &[(Colour, &str)]) -> ColourScaleKind {
 fn keyed(policy: OutOfRange) -> ColourScaleOutOfRange {
     ColourScaleOutOfRange {
         policy,
-        show_key: true,
-        label: None,
+        key: Key {
+            visible: true,
+            label: None,
+        },
     }
 }
 
@@ -240,7 +242,8 @@ fn colourbar_panel(fx: &mut Fx, cell: Cell, scale: NodeId) -> NodeId {
     fx.fig.panels.push(Panel {
         id,
         cell,
-        align: PanelLocation::Centre,
+        visible: true,
+        location: PanelLocation::Centre,
         title: None,
         content: PanelContent::Colourbar(PanelColourbar {
             colour_scale: scale,
@@ -855,8 +858,10 @@ fn the_keys_of_a_categorical_item_are_further_entries_after_its_categories() {
     let status = fx.colour_scale(kind);
     fx.scale_mut(status).non_finite = ColourScaleOutOfRange {
         policy: OutOfRange::Transparent,
-        show_key: true,
-        label: Some(Text::plain("not entered")),
+        key: Key {
+            visible: true,
+            label: Some(Text::plain("not entered")),
+        },
     };
     explicit(&mut fx, panel, vec![LegendItem::colour_scale(status)]);
     let scene = compile_figure(&fx.build());

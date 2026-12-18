@@ -271,9 +271,9 @@ pub(super) enum Along {
 /// `content(p, along, cross)` returns the height (for [`Along::Rows`]) or width (for [`Along::Cols`]) of the area
 /// that panel `p`, in the order the figure lists them, needs for its entries when the other dimension of its
 /// area is `cross`, which is infinite when that dimension is fitted too. A fitted track's share is the largest such
-/// area of its panels, with the page padding added on a side at which no axes starts or ends, and zero when no panel
-/// lies in it alone. `margins` are the margins of the axes, or `None` before they are known. The cross dimension of a
-/// panel is measured with the shares of `previous`: the columns are fitted to the rows of `previous`, the rows to
+/// area of its visible panels, with the page padding added on a side at which no axes starts or ends, and zero when no
+/// visible panel lies in it alone, so that a hidden panel takes no room. `margins` are the margins of the axes, or
+/// `None` before they are known. The cross dimension of a panel is measured with the shares of `previous`: the columns are fitted to the rows of `previous`, the rows to
 /// those columns, and the columns again to those rows. A panel whose row is fitted as well as its column is given an
 /// unbounded height when its column is fitted, and its row is then fitted to the width that results. `panel_tops`
 /// holds the margin each panel needs above its area, as [`place`] takes it.
@@ -298,7 +298,7 @@ pub(super) fn fit_tracks(
         let rows = aligned.rows(layout, fits, grid_area);
         for (p, panel) in figure.panels.iter().enumerate() {
             let (r, c, re, ce) = span_indices(layout, panel.cell);
-            if c != ce || shares[c].is_none() {
+            if !panel.visible || c != ce || shares[c].is_none() {
                 continue;
             }
             let cross = if r == re && fits.rows[r].is_some() {
@@ -318,7 +318,7 @@ pub(super) fn fit_tracks(
         let columns = aligned.columns(layout, fits, grid_area);
         for (p, panel) in figure.panels.iter().enumerate() {
             let (r, c, re, ce) = span_indices(layout, panel.cell);
-            if r != re || shares[r].is_none() {
+            if !panel.visible || r != re || shares[r].is_none() {
                 continue;
             }
             let cross = columns.inset(c, ce, pad).1;

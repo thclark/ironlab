@@ -87,7 +87,7 @@ pub const OPTIONAL_IN_IR: [&str; 53] = [
     "ironlab.ir.v0.Binning2d.y_range",
     "ironlab.ir.v0.Binning2d.min_count",
     "ironlab.ir.v0.ColourScale.title",
-    "ironlab.ir.v0.ColourScaleOutOfRange.label",
+    "ironlab.ir.v0.Key.label",
     "ironlab.ir.v0.ImagePlacement.columns",
     "ironlab.ir.v0.ImagePlacement.rows",
     "ironlab.ir.v0.ImagePlaneXy.z",
@@ -269,8 +269,10 @@ impl FigureBuilder {
 pub fn out_of_range(policy: OutOfRange) -> ColourScaleOutOfRange {
     ColourScaleOutOfRange {
         policy,
-        show_key: false,
-        label: None,
+        key: Key {
+            visible: false,
+            label: None,
+        },
     }
 }
 
@@ -366,13 +368,17 @@ pub fn colour_scale_variants_figure() -> Figure {
         norm: ColourScaleNorm::Linear,
         below: ColourScaleOutOfRange {
             policy: OutOfRange::Rgba { colour: blue },
-            show_key: true,
-            label: Some(Text::plain("too cold")),
+            key: Key {
+                visible: true,
+                label: Some(Text::plain("too cold")),
+            },
         },
         above: ColourScaleOutOfRange {
             policy: OutOfRange::Transparent,
-            show_key: true,
-            label: None,
+            key: Key {
+                visible: true,
+                label: None,
+            },
         },
         ticks: Ticks::Step {
             step: 2.5,
@@ -383,8 +389,10 @@ pub fn colour_scale_variants_figure() -> Figure {
     b.scale(magma).title = Some(Title::new("$T$ (K)"));
     b.scale(magma).non_finite = ColourScaleOutOfRange {
         policy: OutOfRange::Rgba { colour: grey },
-        show_key: true,
-        label: Some(Text::plain("no data")),
+        key: Key {
+            visible: true,
+            label: Some(Text::plain("no data")),
+        },
     };
 
     let listed_log = b.colour_scale(ColourScaleKind::Continuous(ContinuousColourScale {
@@ -446,8 +454,10 @@ pub fn colour_scale_variants_figure() -> Figure {
         colours: vec![red, green, blue, grey],
         outside: ColourScaleOutOfRange {
             policy: OutOfRange::Clamp,
-            show_key: true,
-            label: Some(Text::plain("clipped")),
+            key: Key {
+                visible: true,
+                label: Some(Text::plain("clipped")),
+            },
         },
         ticks: Ticks::Values(vec![0.0, 3.0]),
         tick_labels: TickLabels {
@@ -846,7 +856,8 @@ pub fn legend_panel(id: NodeId, cell: Cell) -> Panel {
     Panel {
         id,
         cell,
-        align: PanelLocation::Centre,
+        visible: true,
+        location: PanelLocation::Centre,
         title: None,
         content: PanelContent::Legend(PanelLegend::default()),
     }
@@ -1077,8 +1088,10 @@ pub fn kitchen_sink_figure() -> Figure {
                 below: out_of_range(OutOfRange::Clamp),
                 above: ColourScaleOutOfRange {
                     policy: OutOfRange::Rgba { colour: blue },
-                    show_key: true,
-                    label: Some(Text::plain("too high")),
+                    key: Key {
+                        visible: true,
+                        label: Some(Text::plain("too high")),
+                    },
                 },
                 ticks: Ticks::Step {
                     step: 0.5,
@@ -1148,8 +1161,10 @@ pub fn kitchen_sink_figure() -> Figure {
                 colours: vec![Colour::BLACK, blue, grey, Colour::WHITE],
                 outside: ColourScaleOutOfRange {
                     policy: OutOfRange::Clamp,
-                    show_key: true,
-                    label: Some(Text::plain("clipped")),
+                    key: Key {
+                        visible: true,
+                        label: Some(Text::plain("clipped")),
+                    },
                 },
                 ticks: Ticks::Values(vec![0.0, 3.0]),
                 tick_labels: TickLabels {
@@ -1206,8 +1221,10 @@ pub fn kitchen_sink_figure() -> Figure {
                 policy: OutOfRange::Rgba {
                     colour: Colour::rgba(1.0, 0.0, 0.0, 128.0 / 255.0),
                 },
-                show_key: true,
-                label: None,
+                key: Key {
+                    visible: true,
+                    label: None,
+                },
             },
         },
         ColourScale {
@@ -1236,8 +1253,10 @@ pub fn kitchen_sink_figure() -> Figure {
             }),
             non_finite: ColourScaleOutOfRange {
                 policy: OutOfRange::Transparent,
-                show_key: true,
-                label: Some(Text::plain("not entered")),
+                key: Key {
+                    visible: true,
+                    label: Some(Text::plain("not entered")),
+                },
             },
         },
     ];
@@ -1315,10 +1334,10 @@ pub fn kitchen_sink_figure() -> Figure {
         };
         a.y.tick_labels.visible = false;
         a.y.scale = Scale::Log;
-        a.box_ = false;
+        a.frame.visible = false;
         a.legend = Some(Legend::Inside(InsideLegend {
             location: LegendLocation::NorthEast,
-            boxed: false,
+            frame: Frame { visible: false },
             ..InsideLegend::default()
         }));
     }
@@ -1387,7 +1406,7 @@ pub fn kitchen_sink_figure() -> Figure {
     let scatters = b.axes2d(0, 1);
     b.axes(scatters).legend = Some(Legend::Inside(InsideLegend {
         location: LegendLocation::NorthWest,
-        boxed: true,
+        frame: Frame { visible: true },
         ..InsideLegend::default()
     }));
     let sizes = b.vector(&[1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0]);
@@ -1452,7 +1471,7 @@ pub fn kitchen_sink_figure() -> Figure {
     let contours = b.axes2d(0, 2);
     b.axes(contours).legend = Some(Legend::Inside(InsideLegend {
         location: LegendLocation::SouthEast,
-        boxed: true,
+        frame: Frame { visible: true },
         ..InsideLegend::default()
     }));
     let id = b.node();
@@ -1502,7 +1521,7 @@ pub fn kitchen_sink_figure() -> Figure {
     let quivers = b.axes2d(0, 3);
     b.axes(quivers).legend = Some(Legend::Inside(InsideLegend {
         location: LegendLocation::SouthWest,
-        boxed: true,
+        frame: Frame { visible: true },
         ..InsideLegend::default()
     }));
     let id = b.node();
@@ -1566,7 +1585,7 @@ pub fn kitchen_sink_figure() -> Figure {
         };
         a.legend = Some(Legend::Inside(InsideLegend {
             location: LegendLocation::North,
-            boxed: true,
+            frame: Frame { visible: true },
             ..InsideLegend::default()
         }));
     }
@@ -1634,7 +1653,7 @@ pub fn kitchen_sink_figure() -> Figure {
     let surfaces = b.axes3d(1, 1);
     b.axes(surfaces).legend = Some(Legend::Inside(InsideLegend {
         location: LegendLocation::South,
-        boxed: true,
+        frame: Frame { visible: true },
         ..InsideLegend::default()
     }));
     let id = b.node();
@@ -1753,7 +1772,7 @@ pub fn kitchen_sink_figure() -> Figure {
     let east = b.axes2d(1, 2);
     b.axes(east).legend = Some(Legend::Inside(InsideLegend {
         location: LegendLocation::East,
-        boxed: true,
+        frame: Frame { visible: true },
         ..InsideLegend::default()
     }));
     let id = b.node();
@@ -1790,7 +1809,7 @@ pub fn kitchen_sink_figure() -> Figure {
     let west = b.axes2d(1, 3);
     b.axes(west).legend = Some(Legend::Inside(InsideLegend {
         location: LegendLocation::West,
-        boxed: true,
+        frame: Frame { visible: true },
         ..InsideLegend::default()
     }));
     let id = b.node();
@@ -1827,8 +1846,9 @@ pub fn kitchen_sink_figure() -> Figure {
             col_span: 2,
         };
         a.legend = Some(Legend::Inside(InsideLegend {
+            visible: true,
             location: LegendLocation::Best,
-            boxed: true,
+            frame: Frame { visible: true },
             layout: LegendEntryLayout {
                 columns: LegendEntryColumns::Count(3),
                 order: LegendEntryOrder::RowMajor,
@@ -1881,12 +1901,13 @@ pub fn kitchen_sink_figure() -> Figure {
                 row_span: 1,
                 col_span: 1,
             },
-            align: PanelLocation::SouthWest,
+            visible: true,
+            location: PanelLocation::SouthWest,
             // A titled legend panel whose title is aligned with the right edge of its
             // entries.
             title: Some(Title::new(r"Key, $\beta$").with_align(TitleAlign::Right)),
             content: PanelContent::Legend(PanelLegend {
-                boxed: true,
+                frame: Frame { visible: true },
                 layout: LegendEntryLayout {
                     columns: LegendEntryColumns::Count(2),
                     order: LegendEntryOrder::RowMajor,
@@ -1902,10 +1923,11 @@ pub fn kitchen_sink_figure() -> Figure {
                 row_span: 1,
                 col_span: 2,
             },
-            align: PanelLocation::Centre,
+            visible: true,
+            location: PanelLocation::Centre,
             title: None,
             content: PanelContent::Legend(PanelLegend {
-                boxed: false,
+                frame: Frame { visible: false },
                 layout: LegendEntryLayout {
                     columns: LegendEntryColumns::Auto,
                     order: LegendEntryOrder::ColumnMajor,
@@ -1989,7 +2011,8 @@ pub fn kitchen_sink_figure() -> Figure {
                 row_span: 2,
                 col_span: 1,
             },
-            align: PanelLocation::West,
+            visible: true,
+            location: PanelLocation::West,
             // A centred panel title over a bar of automatic length whose scale title is a
             // heading above it.
             title: Some(Title::new(Text::plain("Grey level"))),
@@ -2008,7 +2031,8 @@ pub fn kitchen_sink_figure() -> Figure {
                 row_span: 1,
                 col_span: 1,
             },
-            align: PanelLocation::North,
+            visible: true,
+            location: PanelLocation::North,
             title: None,
             // Three quarters of the span, with the scale's title along the bar.
             content: PanelContent::Colourbar(PanelColourbar {
@@ -2050,6 +2074,7 @@ pub fn kitchen_sink_figure() -> Figure {
         ),
     ] {
         b.axes(axes).colourbar = Some(InsideColourbar {
+            visible: true,
             colour_scale: scale,
             side,
             length,

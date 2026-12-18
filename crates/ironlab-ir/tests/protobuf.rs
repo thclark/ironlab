@@ -418,7 +418,10 @@ fn wire_inside(
         kind: Some(wire::LegendKind::Inside(wire::LegendInside {
             inside: Some(wire::InsideLegend {
                 location: location as i32,
-                boxed,
+                visible: Some(true),
+                frame: boxed.map(|visible| wire::Frame {
+                    visible: Some(visible),
+                }),
                 layout,
                 entries: None,
             }),
@@ -773,11 +776,13 @@ fn each_wire_field_decodes_into_the_domain_field_that_it_names() {
     const CATEGORICAL: u64 = 53;
     const BANDS: u64 = 54;
     let wire_category =
-        |policy: Option<wire::OutOfRange>, show_key: bool, label: Option<wire::Text>| {
+        |policy: Option<wire::OutOfRange>, shown: bool, label: Option<wire::Text>| {
             Some(wire::ColourScaleOutOfRange {
                 policy,
-                show_key: Some(show_key),
-                label,
+                key: Some(wire::Key {
+                    visible: Some(shown),
+                    label,
+                }),
             })
         };
     let wire_scale = |id: u64,
@@ -1070,7 +1075,9 @@ fn each_wire_field_decodes_into_the_domain_field_that_it_names() {
                 }),
                 z: wire_axis(None, wire::Scale::Log, wire_auto_limits(), true),
                 colourbar: None,
-                r#box: Some(false),
+                frame: Some(wire::Frame {
+                    visible: Some(false),
+                }),
                 legend: wire_inside(
                     wire::LegendLocation::SouthWest,
                     Some(false),
@@ -1378,7 +1385,9 @@ fn each_wire_field_decodes_into_the_domain_field_that_it_names() {
                 y: wire_axis(None, wire::Scale::Linear, wire_auto_limits(), false),
                 z: wire_axis(None, wire::Scale::Linear, wire_auto_limits(), false),
                 colourbar: None,
-                r#box: Some(true),
+                frame: Some(wire::Frame {
+                    visible: Some(true),
+                }),
                 legend: None,
                 artists: vec![],
             },
@@ -1445,14 +1454,17 @@ fn each_wire_field_decodes_into_the_domain_field_that_it_names() {
                 row_span: Some(7),
                 col_span: Some(8),
             }),
-            align: wire::PanelLocation::West as i32,
+            visible: Some(true),
+            location: wire::PanelLocation::West as i32,
             title: wire_title(
                 "panel title",
                 wire::Interpreter::Latex,
                 wire::TitleAlign::Right,
             ),
             content: wire_panel_legend(wire::PanelLegend {
-                boxed: Some(true),
+                frame: Some(wire::Frame {
+                    visible: Some(true),
+                }),
                 layout: wire_columns(9, wire::LegendEntryOrder::RowMajor),
                 // Every kind of item: an artist of the figure on a row of its own, then a
                 // custom line sample and a custom swatch, whose labels and colours differ.
@@ -1521,12 +1533,13 @@ fn each_wire_field_decodes_into_the_domain_field_that_it_names() {
         tick_marks: TickMarks::default(),
         side: AxisSide::Low,
     };
-    let category =
-        |policy: OutOfRange, show_key: bool, label: Option<Text>| ColourScaleOutOfRange {
-            policy,
-            show_key,
+    let category = |policy: OutOfRange, shown: bool, label: Option<Text>| ColourScaleOutOfRange {
+        policy,
+        key: Key {
+            visible: shown,
             label,
-        };
+        },
+    };
     let expected_scales = vec![
         ColourScale {
             id: NodeId(CATEGORICAL),
@@ -1775,10 +1788,11 @@ fn each_wire_field_decodes_into_the_domain_field_that_it_names() {
                     side: AxisSide::Low,
                 },
                 colourbar: None,
-                box_: false,
+                frame: Frame { visible: false },
                 legend: Some(Legend::Inside(InsideLegend {
+                    visible: true,
                     location: LegendLocation::SouthWest,
-                    boxed: false,
+                    frame: Frame { visible: false },
                     layout: LegendEntryLayout {
                         columns: LegendEntryColumns::Count(4),
                         order: LegendEntryOrder::RowMajor,
@@ -2173,7 +2187,7 @@ fn each_wire_field_decodes_into_the_domain_field_that_it_names() {
                 y: auto_axis.clone(),
                 z: auto_axis,
                 colourbar: None,
-                box_: true,
+                frame: Frame { visible: true },
                 legend: None,
                 artists: vec![],
             },
@@ -2204,11 +2218,12 @@ fn each_wire_field_decodes_into_the_domain_field_that_it_names() {
                 row_span: 7,
                 col_span: 8,
             },
-            align: PanelLocation::West,
+            visible: true,
+            location: PanelLocation::West,
             title: text("panel title", Interpreter::Latex)
                 .map(|text| Title::new(text).with_align(TitleAlign::Right)),
             content: PanelContent::Legend(PanelLegend {
-                boxed: true,
+                frame: Frame { visible: true },
                 layout: LegendEntryLayout {
                     columns: LegendEntryColumns::Count(9),
                     order: LegendEntryOrder::RowMajor,
@@ -2354,7 +2369,8 @@ fn each_wire_enum_value_decodes_to_the_domain_variant_of_the_same_name() {
             panels: vec![wire::Panel {
                 id: Some(4),
                 cell: Some(wire::Cell::default()),
-                align: wire::PanelLocation::Centre as i32,
+                visible: Some(true),
+                location: wire::PanelLocation::Centre as i32,
                 content: wire_panel_legend(wire::PanelLegend::default()),
                 ..wire::Panel::default()
             }],
@@ -2464,8 +2480,8 @@ fn each_wire_enum_value_decodes_to_the_domain_variant_of_the_same_name() {
             |f| format!("{:?}", inside(&f.axes[0].legend).location),
         ),
         check::<wire::PanelLocation>(
-            |w, v| w.panels[0].align = v,
-            |f| format!("{:?}", f.panels[0].align),
+            |w, v| w.panels[0].location = v,
+            |f| format!("{:?}", f.panels[0].location),
         ),
         // The carrier's panel holds a legend, so the colourbar of a panel replaces its
         // content, and the axes is given an inside colourbar of the carrier's scale.
@@ -2749,12 +2765,17 @@ fn present_values_are_kept_when_they_equal_zero_or_the_default_of_another_contex
                 })),
             }),
             colourbar: None,
-            r#box: Some(false),
+            frame: Some(wire::Frame {
+                visible: Some(false),
+            }),
             legend: Some(wire::Legend {
                 kind: Some(wire::LegendKind::Inside(wire::LegendInside {
                     inside: Some(wire::InsideLegend {
+                        visible: Some(false),
                         location: wire::LegendLocation::NorthEast as i32,
-                        boxed: Some(false),
+                        frame: Some(wire::Frame {
+                            visible: Some(false),
+                        }),
                         layout: wire_columns(0, wire::LegendEntryOrder::ColumnMajor),
                         // An explicit list of no items, which is present and empty, and
                         // not the automatic list that absent entries mean.
@@ -2873,11 +2894,14 @@ fn present_values_are_kept_when_they_equal_zero_or_the_default_of_another_contex
                 row_span: Some(0),
                 col_span: Some(0),
             }),
-            align: wire::PanelLocation::NorthEast as i32,
+            visible: Some(true),
+            location: wire::PanelLocation::NorthEast as i32,
             // Centred, which is the default of an axes title but not of a panel title.
             title: None,
             content: wire_panel_legend(wire::PanelLegend {
-                boxed: Some(false),
+                frame: Some(wire::Frame {
+                    visible: Some(false),
+                }),
                 layout: wire_columns(1, wire::LegendEntryOrder::ColumnMajor),
                 // An item that names the artist of identifier zero, which is an identifier
                 // and not an absence, and whose `full_row` is present and false.
@@ -2898,8 +2922,10 @@ fn present_values_are_kept_when_they_equal_zero_or_the_default_of_another_contex
                             continuous: Some(wire::ContinuousColourScale {
                                 below: Some(wire::ColourScaleOutOfRange {
                                     policy: wire_transparent(),
-                                    show_key: Some(false),
-                                    label: None,
+                                    key: Some(wire::Key {
+                                        visible: Some(false),
+                                        label: None,
+                                    }),
                                 }),
                                 ..wire::ContinuousColourScale::default()
                             }),
@@ -2908,8 +2934,10 @@ fn present_values_are_kept_when_they_equal_zero_or_the_default_of_another_contex
                 }),
                 non_finite: Some(wire::ColourScaleOutOfRange {
                     policy: wire_clamp(),
-                    show_key: Some(false),
-                    label: None,
+                    key: Some(wire::Key {
+                        visible: Some(false),
+                        label: None,
+                    }),
                 }),
                 ..wire::ColourScale::default()
             },
@@ -2921,8 +2949,10 @@ fn present_values_are_kept_when_they_equal_zero_or_the_default_of_another_contex
                             indexed: Some(wire::IndexedColourScale {
                                 outside: Some(wire::ColourScaleOutOfRange {
                                     policy: wire_transparent(),
-                                    show_key: Some(false),
-                                    label: None,
+                                    key: Some(wire::Key {
+                                        visible: Some(false),
+                                        label: None,
+                                    }),
                                 }),
                                 ..wire::IndexedColourScale::default()
                             }),
@@ -3011,10 +3041,11 @@ fn present_values_are_kept_when_they_equal_zero_or_the_default_of_another_contex
                 },
             },
             colourbar: None,
-            box_: false,
+            frame: Frame { visible: false },
             legend: Some(Legend::Inside(InsideLegend {
+                visible: false,
                 location: LegendLocation::NorthEast,
-                boxed: false,
+                frame: Frame { visible: false },
                 layout: LegendEntryLayout {
                     columns: LegendEntryColumns::Count(0),
                     order: LegendEntryOrder::ColumnMajor,
@@ -3112,10 +3143,11 @@ fn present_values_are_kept_when_they_equal_zero_or_the_default_of_another_contex
                 row_span: 0,
                 col_span: 0,
             },
-            align: PanelLocation::NorthEast,
+            visible: true,
+            location: PanelLocation::NorthEast,
             title: None,
             content: PanelContent::Legend(PanelLegend {
-                boxed: false,
+                frame: Frame { visible: false },
                 layout: LegendEntryLayout::default(),
                 entries: LegendEntries::Explicit(vec![LegendItem::artist(NodeId(0))]),
             }),
@@ -3131,15 +3163,19 @@ fn present_values_are_kept_when_they_equal_zero_or_the_default_of_another_contex
                 kind: ColourScaleKind::Continuous(ContinuousColourScale {
                     below: ColourScaleOutOfRange {
                         policy: OutOfRange::Transparent,
-                        show_key: false,
-                        label: None,
+                        key: Key {
+                            visible: false,
+                            label: None,
+                        },
                     },
                     ..ContinuousColourScale::default()
                 }),
                 non_finite: ColourScaleOutOfRange {
                     policy: OutOfRange::Clamp,
-                    show_key: false,
-                    label: None,
+                    key: Key {
+                        visible: false,
+                        label: None,
+                    },
                 },
                 ..ColourScale::default()
             },
@@ -3148,8 +3184,10 @@ fn present_values_are_kept_when_they_equal_zero_or_the_default_of_another_contex
                 kind: ColourScaleKind::Indexed(IndexedColourScale {
                     outside: ColourScaleOutOfRange {
                         policy: OutOfRange::Transparent,
-                        show_key: false,
-                        label: None,
+                        key: Key {
+                            visible: false,
+                            label: None,
+                        },
                     },
                     ..IndexedColourScale::default()
                 }),
@@ -3374,7 +3412,7 @@ fn unspecified_enums_and_absent_fields_decode_to_the_defaults_of_their_context()
         }],
         // A legend panel with nothing but its identifier, an unspecified location, no cell
         // and a legend with an empty layout, which takes the defaults of a panel rather
-        // than those of an inside legend: centred, boxed, in automatic columns.
+        // than those of an inside legend: centred, framed, in automatic columns.
         // The second panel's entries are present with an unset kind, and the third's name
         // the automatic variant; both mean the same as absent entries. The fourth panel's
         // content names the legend variant but holds no legend, which is the default
@@ -3383,7 +3421,7 @@ fn unspecified_enums_and_absent_fields_decode_to_the_defaults_of_their_context()
         panels: vec![
             wire::Panel {
                 id: Some(13),
-                align: wire::PanelLocation::Unspecified as i32,
+                location: wire::PanelLocation::Unspecified as i32,
                 content: wire_panel_legend(wire::PanelLegend {
                     layout: Some(wire::LegendEntryLayout::default()),
                     ..wire::PanelLegend::default()
@@ -3447,8 +3485,10 @@ fn unspecified_enums_and_absent_fields_decode_to_the_defaults_of_their_context()
                                 norm: wire::ColourScaleNorm::Unspecified as i32,
                                 below: Some(wire::ColourScaleOutOfRange {
                                     policy: Some(wire::OutOfRange { kind: None }),
-                                    show_key: None,
-                                    label: None,
+                                    key: Some(wire::Key {
+                                        visible: None,
+                                        label: None,
+                                    }),
                                 }),
                                 above: None,
                                 ..wire::ContinuousColourScale::default()
@@ -3460,8 +3500,10 @@ fn unspecified_enums_and_absent_fields_decode_to_the_defaults_of_their_context()
                     policy: wire_policy(wire::OutOfRangeKind::Rgba(wire::OutOfRangeRgba {
                         colour: None,
                     })),
-                    show_key: None,
-                    label: None,
+                    key: Some(wire::Key {
+                        visible: None,
+                        label: None,
+                    }),
                 }),
                 ..wire::ColourScale::default()
             },
@@ -4297,7 +4339,8 @@ fn absent_optional_references_decode_as_absent() {
             && scale
                 .non_finite
                 .as_ref()
-                .is_some_and(|category| category.label.is_none()),
+                .and_then(|category| category.key.as_ref())
+                .is_some_and(|key| key.label.is_none()),
         "the encoder wrote an absent title or label: {scale:?}"
     );
     assert_eq!(
@@ -4590,13 +4633,17 @@ fn hand_encoded_bytes() -> Vec<u8> {
         varint_field(7, 7),
     ]
     .concat();
-    // An out-of-range category of a colour scale: its policy (field 1), whether its key
-    // is shown (field 2) and the label of the key (field 3).
-    let category = |policy_bytes: Vec<u8>, show_key: Option<bool>, label: Option<Vec<u8>>| {
+    // An out-of-range category of a colour scale: its policy (field 1) and its key (field
+    // 4), which holds whether it is shown (Key field 1) and its label (Key field 2).
+    let category = |policy_bytes: Vec<u8>, key_visible: Option<bool>, label: Option<Vec<u8>>| {
+        let key = [
+            key_visible.map_or(vec![], |k| varint_field(1, u64::from(k))),
+            label.map_or(vec![], |l| length_delimited(2, &l)),
+        ]
+        .concat();
         [
             length_delimited(1, &policy_bytes),
-            show_key.map_or(vec![], |k| varint_field(2, u64::from(k))),
-            label.map_or(vec![], |l| length_delimited(3, &l)),
+            length_delimited(4, &key),
         ]
         .concat()
     };
@@ -4727,9 +4774,10 @@ fn hand_encoded_bytes() -> Vec<u8> {
             7,
             &axis(Some(text("z", 2)), 1, limits_manual(-1.0, 2.0), false),
         ),
-        varint_field(8, 0),
+        // The frame (field 18), hidden (Frame field 1).
+        length_delimited(18, &varint_field(1, 0)),
         // Legend: inside (oneof field 1), an InsideLegend (field 1) of location best,
-        // unboxed, with a layout (field 3) of three columns (LegendEntryColumns field 2,
+        // with a hidden frame (field 5), with a layout (field 3) of three columns (LegendEntryColumns field 2,
         // LegendEntryColumnsCount field 1) filled row by row (order field 2, value 2), and
         // entries (field 4) that are an explicit list (oneof field 2) of items (field 1):
         // the image on a row of its own (field 2), then the line without a `full_row`.
@@ -4741,7 +4789,7 @@ fn hand_encoded_bytes() -> Vec<u8> {
                     1,
                     &[
                         varint_field(1, 9),
-                        varint_field(2, 0),
+                        length_delimited(5, &varint_field(1, 0)),
                         length_delimited(
                             3,
                             &[
@@ -4833,12 +4881,12 @@ fn hand_encoded_bytes() -> Vec<u8> {
     // A LegendSample of the swatch variant (field 2), holding its colour in field 1.
     let swatch_sample = length_delimited(2, &length_delimited(1, &colour(0.0, 0.5, 0.25, 0.5)));
 
-    // PanelLegend: boxed (field 1), a layout (field 2) of automatic columns
+    // PanelLegend: a visible frame (field 4), a layout (field 2) of automatic columns
     // (LegendEntryColumns field 1) filled column by column, and entries (field 3): an
     // explicit list (oneof field 2) of a custom line sample, then a custom swatch on a row
     // of its own.
     let panel_legend = [
-        varint_field(1, 1),
+        length_delimited(4, &varint_field(1, 1)),
         length_delimited(2, &[empty(1), varint_field(2, 1)].concat()),
         length_delimited(
             3,
@@ -5028,8 +5076,10 @@ fn bytes_encoded_by_hand_from_the_schema_field_numbers_decode_to_the_described_f
                     colours: vec![Colour::BLACK, Colour::WHITE],
                     outside: ColourScaleOutOfRange {
                         policy: OutOfRange::Clamp,
-                        show_key: true,
-                        label: None,
+                        key: Key {
+                            visible: true,
+                            label: None,
+                        },
                     },
                     ..IndexedColourScale::default()
                 }),
@@ -5055,8 +5105,10 @@ fn bytes_encoded_by_hand_from_the_schema_field_numbers_decode_to_the_described_f
                         policy: OutOfRange::Rgba {
                             colour: Colour::rgba(0.0, 0.0, 1.0, 1.0),
                         },
-                        show_key: true,
-                        label: Some(Text::plain("hot")),
+                        key: Key {
+                            visible: true,
+                            label: Some(Text::plain("hot")),
+                        },
                     },
                     ..ContinuousColourScale::default()
                 }),
@@ -5109,10 +5161,11 @@ fn bytes_encoded_by_hand_from_the_schema_field_numbers_decode_to_the_described_f
                     ..Axis::default()
                 },
                 colourbar: None,
-                box_: false,
+                frame: Frame { visible: false },
                 legend: Some(Legend::Inside(InsideLegend {
+                    visible: true,
                     location: LegendLocation::Best,
-                    boxed: false,
+                    frame: Frame { visible: false },
                     layout: LegendEntryLayout {
                         columns: LegendEntryColumns::Count(3),
                         order: LegendEntryOrder::RowMajor,
@@ -5263,10 +5316,11 @@ fn bytes_encoded_by_hand_from_the_schema_field_numbers_decode_to_the_described_f
                 row_span: 1,
                 col_span: 3,
             },
-            align: PanelLocation::SouthWest,
+            visible: true,
+            location: PanelLocation::SouthWest,
             title: None,
             content: PanelContent::Legend(PanelLegend {
-                boxed: true,
+                frame: Frame { visible: true },
                 layout: LegendEntryLayout {
                     columns: LegendEntryColumns::Auto,
                     order: LegendEntryOrder::ColumnMajor,

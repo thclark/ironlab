@@ -458,7 +458,7 @@ fn the_depth_group_sits_between_the_back_edges_and_the_front_edges_of_the_box() 
         let ax = fx.axes3d(0, 0, View3d::default());
         let g = linspace(-1.0, 1.0, 3);
         fx.surface(ax, &g, &g, |x, y| 0.5 * (x + y), |_| {});
-        fx.ax(ax).box_ = box_;
+        fx.ax(ax).frame.visible = box_;
         manual_unit_limits(&mut fx, ax);
         let scene = compile_figure(&fx.build());
         let holding = groups_holding_a_depth_group(&scene);

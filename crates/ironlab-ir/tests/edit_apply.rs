@@ -1930,7 +1930,11 @@ fn a_set_addressed_to_a_panel_changes_that_panel() {
     let (edited, _) = applied(
         &fig,
         &tx([
-            set(panel, "align", Value::PanelLocation(PanelLocation::North)),
+            set(
+                panel,
+                "location",
+                Value::PanelLocation(PanelLocation::North),
+            ),
             set(
                 panel,
                 "content.legend.layout.columns",
@@ -1940,7 +1944,7 @@ fn a_set_addressed_to_a_panel_changes_that_panel() {
     )
     .unwrap();
     let mut expected = fig.clone();
-    expected.panels[1].align = PanelLocation::North;
+    expected.panels[1].location = PanelLocation::North;
     panel_legend_mut(&mut expected.panels[1]).layout.columns = LegendEntryColumns::Count(4);
     assert_eq!(edited, expected);
 }

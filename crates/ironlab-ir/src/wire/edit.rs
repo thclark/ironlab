@@ -314,6 +314,10 @@ proto_file! {
             Title(ValueTitle) title_value = 102;
             /// A label of an axis or an artist.
             Label(ValueLabel) label_value = 103;
+            /// The frame of an axes or a legend.
+            Frame(ValueFrame) frame_value = 104;
+            /// The key of an out-of-range category of a colour scale.
+            Key(ValueKey) key_value = 105;
         }
         /// The number and name of the reference to a data array, which is now a
         /// reference to a node.
@@ -637,6 +641,18 @@ proto_file! {
     message ValueGridLines {
         /// The grid lines; it must be present.
         message GridLines value = 1;
+    }
+
+    /// A frame value.
+    message ValueFrame {
+        /// The frame; it must be present.
+        message Frame value = 1;
+    }
+
+    /// A key value.
+    message ValueKey {
+        /// The key; it must be present.
+        message Key value = 1;
     }
 
     /// A colour specification value.

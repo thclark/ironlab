@@ -195,7 +195,7 @@ fn cartesian_strokes() -> (Stroke, Stroke) {
     fx.line(ax, &[0.0, 1.0], &[0.0, 1.0], None, |_| {});
     let axes = fx.ax(ax);
     axes.x.grid.visible = true;
-    axes.box_ = true;
+    axes.frame.visible = true;
     let scene = compile_figure(&fx.build());
     let frame = outlines(&scene, ax)
         .first()
@@ -429,9 +429,9 @@ fn the_label_at_the_upper_limit_of_a_partial_sector_is_kept() {
 // would make the two differ.
 #[test]
 fn manual_limits_of_one_turn_draw_exactly_what_automatic_limits_draw() {
-    let (automatic, _) = polar_scene(view(AngleUnits::Degrees), |a| a.box_ = true);
+    let (automatic, _) = polar_scene(view(AngleUnits::Degrees), |a| a.frame.visible = true);
     let (manual, _) = polar_scene(view(AngleUnits::Degrees), |a| {
-        a.box_ = true;
+        a.frame.visible = true;
         a.x.limits = Limits::Manual {
             min: 0.0,
             max: 360.0,
@@ -662,7 +662,7 @@ fn the_frame_is_the_rim_and_the_hole_edge_when_box_is_on_and_absent_when_off() {
         hole: 0.3,
         ..PolarView::default()
     };
-    let (scene, ax) = polar_scene(polar, |a| a.box_ = true);
+    let (scene, ax) = polar_scene(polar, |a| a.frame.visible = true);
     let g = polar_geometry(&scene, ax);
     let arcs: Vec<f64> = subpaths_with_stroke(&scene, ax, &frame)
         .iter()
@@ -688,7 +688,7 @@ fn the_frame_is_the_rim_and_the_hole_edge_when_box_is_on_and_absent_when_off() {
         "a full circle has no radial edges"
     );
 
-    let (scene, ax) = polar_scene(polar, |a| a.box_ = false);
+    let (scene, ax) = polar_scene(polar, |a| a.frame.visible = false);
     let g = polar_geometry(&scene, ax);
     let on_rim = subpaths_with_stroke(&scene, ax, &frame)
         .iter()
@@ -706,7 +706,7 @@ fn a_partial_sector_frame_has_its_two_radial_edges() {
         ..PolarView::default()
     };
     let (scene, ax) = polar_scene(polar, |a| {
-        a.box_ = true;
+        a.frame.visible = true;
         a.x.limits = Limits::Manual {
             min: 0.0,
             max: 90.0,

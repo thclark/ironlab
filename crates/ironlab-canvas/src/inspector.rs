@@ -733,6 +733,8 @@ pub fn is_composite(value_type: ValueType) -> bool {
         | ValueType::TickMarks
         | ValueType::TickLabels
         | ValueType::GridLines
+        | ValueType::Frame
+        | ValueType::Key
         | ValueType::LineStyle
         | ValueType::FillStyle
         | ValueType::MarkerStyle
@@ -932,6 +934,8 @@ fn editor_for(
         | ValueType::TickMarks
         | ValueType::TickLabels
         | ValueType::GridLines
+        | ValueType::Frame
+        | ValueType::Key
         | ValueType::LineStyle
         | ValueType::FillStyle
         | ValueType::MarkerStyle

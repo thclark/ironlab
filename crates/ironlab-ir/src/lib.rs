@@ -34,7 +34,7 @@
 //!
 //! - A figure is 160 mm wide and 100 mm high, uses the STIX Two font set at a base
 //!   size of 9 pt on a white background, and has a single-cell tile layout.
-//! - An axes is two-dimensional with a full box, an automatic aspect (kept, when it is
+//! - An axes is two-dimensional with a visible frame, an automatic aspect (kept, when it is
 //!   fixed, by shrinking the plot area), no title and no legend. A new title or label
 //!   is visible, and a new title is centred on what it heads. Each of its axes is linear, has automatic limits, automatic ticks, a visible
 //!   line, visible tick marks and visible, level, automatic tick labels, runs in the
@@ -53,13 +53,15 @@
 //!   axis of the plane. A colour-mapped artist names no colour scale.
 //! - A colour scale is continuous, interpolating viridis in linear space between
 //!   automatic limits and clamping values beyond them. Every kind of scale draws nothing
-//!   for a value that is not finite. An indexed or categorical scale refuses a value
+//!   for a value that is not finite, and the key of every out-of-range category is
+//!   hidden and has the standard label. An indexed or categorical scale refuses a value
 //!   that names none of its entries, and a discrete scale has ten automatic bands.
 //! - Artists are visible and have no label, and data arrays have no name.
-//! - A legend inside a plot area sits in the top-right corner, is boxed and lists its
-//!   entries in one column. The content of a panel is centred in it, and a legend in a
-//!   panel is outlined by a border drawn as the box of an axes is drawn and arranges its
-//!   entries in as few columns as fit the panel. Entries fill each column before the
+//! - A legend inside a plot area is visible, sits in the top-right corner, has a visible
+//!   frame and lists its entries in one column. A colourbar inside a plot area and a
+//!   panel are visible. The content of a panel is centred in it, and a legend in a
+//!   panel has a visible frame, a border drawn as the frame of an axes is drawn, and
+//!   arranges its entries in as few columns as fit the panel. Entries fill each column before the
 //!   next.
 //! - The rows and columns of a tile layout all have a weight of one, so its plot areas
 //!   are of equal size.
@@ -102,7 +104,7 @@ pub use colour_scale::{
     CategoricalColourScale, ColourCategory, ColourMapping, ColourScale, ColourScaleClass,
     ColourScaleDomain, ColourScaleKey, ColourScaleKind, ColourScaleLevels, ColourScaleNorm,
     ColourScaleOutOfRange, ColourScaleSlot, Colourmap, ContinuousColourScale, DiscreteColourScale,
-    IndexedColourScale, LISTED_COLOURMAP_MAX, LISTED_COLOURMAP_MIN, OutOfRange,
+    IndexedColourScale, Key, LISTED_COLOURMAP_MAX, LISTED_COLOURMAP_MIN, OutOfRange,
 };
 pub use data::{DataArray, NdArray, NdArrayElement, Values};
 pub use edit::{
@@ -124,7 +126,9 @@ pub use panel::{
     ColourbarOrientation, ColourbarTitlePlacement, Panel, PanelColourbar, PanelContent,
     PanelLocation,
 };
-pub use style::{Colour, ColourSpec, DashStyle, FillStyle, LineStyle, MarkerShape, MarkerStyle};
+pub use style::{
+    Colour, ColourSpec, DashStyle, FillStyle, Frame, LineStyle, MarkerShape, MarkerStyle,
+};
 pub use text::{Interpreter, Label, Text, Title, TitleAlign};
 pub use validate::{IssueKind, ValidationIssue, ValidationReport};
 

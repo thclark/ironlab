@@ -11,7 +11,7 @@
 //! and leaves the other parts of the artist exactly as they are.
 
 use ironlab_ir::{
-    Artist, Colour, ColourSpec, InsideLegend, Label, Legend, LegendLocation, Levels, Limits,
+    Artist, Colour, ColourSpec, Frame, InsideLegend, Label, Legend, LegendLocation, Levels, Limits,
     MarkerShape, NodeId, OutOfRange, View3d,
 };
 use ironlab_scene::Scene;
@@ -559,7 +559,7 @@ fn the_legend_sample_of_a_surface_or_image_takes_its_opacity() {
     });
     fx.ax(ax).legend = Some(Legend::Inside(InsideLegend {
         location: LegendLocation::NorthEast,
-        boxed: true,
+        frame: Frame { visible: true },
         ..InsideLegend::default()
     }));
     let scene = compile_figure(&fx.build());
@@ -604,7 +604,7 @@ fn the_legend_sample_of_a_contour_takes_its_opacities() {
     );
     fx.ax(ax).legend = Some(Legend::Inside(InsideLegend {
         location: LegendLocation::NorthEast,
-        boxed: true,
+        frame: Frame { visible: true },
         ..InsideLegend::default()
     }));
     let scene = compile_figure(&fx.build());
@@ -778,7 +778,7 @@ fn the_legend_sample_of_a_series_or_quiver_takes_the_opacity_of_its_line() {
     });
     fx.ax(ax).legend = Some(Legend::Inside(InsideLegend {
         location: LegendLocation::NorthEast,
-        boxed: true,
+        frame: Frame { visible: true },
         ..InsideLegend::default()
     }));
     let scene = compile_figure(&fx.build());

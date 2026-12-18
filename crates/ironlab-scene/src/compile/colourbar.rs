@@ -201,11 +201,11 @@ impl<'a> Colourbar<'a> {
             _ => Vec::new(),
         };
         let shown = |key: ColourScaleKey| {
-            let category = scale.scale.key(key).filter(|c| c.show_key)?;
+            let category = scale.scale.key(key).filter(|c| c.key.visible)?;
             Some(Key {
                 key,
                 fill: scale.key_colour(key),
-                label: category.label.as_ref(),
+                label: category.key.label.as_ref(),
             })
         };
         // The order of the keys along the bar: the keys of values beyond the high end lie beyond the high end, and the
@@ -677,7 +677,7 @@ impl<'a> Colourbar<'a> {
                 0.0
             };
             let width = across.max(above).max(heading_width);
-            let block = panel::place(area, width, length, panel.align, 0.0);
+            let block = panel::place(area, width, length, panel.location, 0.0);
             let cross = aligned(block.x, block.right(), across);
             let strip = Strip {
                 start: block.y,
@@ -708,7 +708,13 @@ impl<'a> Colourbar<'a> {
             let along = self.along_part(&m);
             let head = heading_part(&m, heading);
             let width = length.max(heading_width);
-            let block = panel::place(area, width, head + above + across + along, panel.align, 0.0);
+            let block = panel::place(
+                area,
+                width,
+                head + above + across + along,
+                panel.location,
+                0.0,
+            );
             let start = aligned(block.x, block.right(), length);
             let strip = Strip {
                 start,
@@ -1181,8 +1187,8 @@ pub(super) fn category_swatches<'a>(
     let keys = [ColourScaleKey::Outside, ColourScaleKey::NonFinite]
         .into_iter()
         .filter_map(|key| {
-            let category = scale.scale.key(key).filter(|c| c.show_key)?;
-            let label = match &category.label {
+            let category = scale.scale.key(key).filter(|c| c.key.visible)?;
+            let label = match &category.key.label {
                 Some(label) => Cow::Borrowed(label),
                 None => Cow::Owned(Text::plain(plain_key_label(key)?)),
             };
@@ -1534,7 +1540,7 @@ fn usable<'a>(
 /// Draws the colourbar inside the plot area `plot` of an axes, if it has one, over everything drawn before it, and
 /// records it in the hit map.
 ///
-/// The colourbar is boxed as a boxed inside legend is, with the same background, frame, padding and inset from the
+/// The colourbar is framed as a framed inside legend is, with the same background, frame, padding and inset from the
 /// plot area, so that its labels read over any artist. The box lies along its edge of the plot area, inset from it,
 /// `length` of the edge long (a categorical key as long as its squares need) and centred along it; the title, the
 /// bar, the keys and every label lie inside it, the labels towards the interior of the plot area. A title along the
@@ -1548,7 +1554,8 @@ pub(super) fn draw_inside(
     out: &mut Vec<Item>,
     hits: &mut HitMap,
 ) {
-    let Some(colourbar) = axes.colourbar else {
+    // A hidden colourbar draws nothing, records nothing and warns of nothing, as an axes without a colourbar does.
+    let Some(colourbar) = axes.colourbar.filter(|colourbar| colourbar.visible) else {
         return;
     };
     let Some(scale) = usable(ctx, axes.id, colourbar.colour_scale, scales) else {

@@ -60,9 +60,9 @@ fn panel_span_legend_creates_a_legend_panel_in_its_cells_with_the_panel_defaults
             col_span: 2
         }
     );
-    assert_eq!(p.align, PanelLocation::Centre);
+    assert_eq!(p.location, PanelLocation::Centre);
     let l = legend(&fig, id);
-    assert!(l.boxed);
+    assert!(l.frame.visible);
     assert_eq!(l.layout.columns, LegendEntryColumns::Auto);
     assert_eq!(l.layout.order, LegendEntryOrder::ColumnMajor);
     assert_eq!(l.entries, LegendEntries::Auto);
@@ -78,7 +78,7 @@ fn a_panel_created_without_content_is_a_legend_panel() {
     let bare = fig.panel(0, 1).id();
     let explicit = fig.panel(0, 0).legend().id();
     assert_eq!(legend(&fig, bare), legend(&fig, explicit));
-    assert_eq!(panel(&fig, bare).align, panel(&fig, explicit).align);
+    assert_eq!(panel(&fig, bare).location, panel(&fig, explicit).location);
 }
 
 // PROMISE: users re-borrow a panel by its cell, as they do an axes, to change it after
@@ -94,7 +94,10 @@ fn a_panel_at_the_same_top_left_cell_is_the_same_panel_and_keeps_its_legend() {
     assert_eq!(spanned, first);
     assert_eq!(fig.ir().panels.len(), 1);
     assert_eq!(panel(&fig, first).cell.col_span, 2);
-    assert!(!legend(&fig, first).boxed, "the legend kept its settings");
+    assert!(
+        !legend(&fig, first).frame.visible,
+        "the legend kept its settings"
+    );
     // A panel is found by its cell in the IR, so it is found in a wrapped figure too.
     let mut wrapped = Figure::from_ir(fig.into_ir());
     assert_eq!(wrapped.panel(1, 0).id(), first);
@@ -115,9 +118,9 @@ fn panel_and_legend_setters_chain_and_set_the_panel() {
         .columns(LegendEntryColumns::Count(2))
         .order(LegendEntryOrder::RowMajor)
         .id();
-    assert_eq!(panel(&fig, id).align, PanelLocation::NorthWest);
+    assert_eq!(panel(&fig, id).location, PanelLocation::NorthWest);
     let l = legend(&fig, id);
-    assert!(!l.boxed);
+    assert!(!l.frame.visible);
     assert_eq!(
         l.layout,
         LegendEntryLayout {
@@ -290,7 +293,7 @@ fn a_figure_with_weights_and_a_shared_spanning_panel_validates_cleanly() {
             col_span: 1
         }
     );
-    assert_eq!(p.align, PanelLocation::North);
+    assert_eq!(p.location, PanelLocation::North);
     let report = fig.validate();
     assert_eq!(report.errors, vec![], "{report:?}");
     assert_eq!(report.warnings, vec![], "{report:?}");

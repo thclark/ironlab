@@ -1002,11 +1002,11 @@ fn the_json_form_of_node_and_data_edits_is_documented() {
                     "panel": {
                         "id": 6,
                         "cell": { "row": 0, "col": 0, "row_span": 1, "col_span": 1 },
-                        "align": "centre",
+                        "location": "centre",
                         "title": null,
                         "content": {
                             "type": "legend",
-                            "boxed": true,
+                            "frame": {},
                                 "layout": {
                                     "columns": { "type": "auto" },
                                     "order": "column_major"

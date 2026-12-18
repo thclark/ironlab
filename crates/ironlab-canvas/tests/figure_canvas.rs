@@ -1204,7 +1204,8 @@ mod colourbars {
                     col: 1,
                     ..Cell::default()
                 },
-                align: PanelLocation::Centre,
+                visible: true,
+                location: PanelLocation::Centre,
                 title: None,
                 content: PanelContent::Colourbar(PanelColourbar {
                     colour_scale: SCALE,

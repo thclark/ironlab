@@ -27,7 +27,7 @@ fn a_path_parses_from_and_displays_as_dot_separated_field_names() {
         "title",
         "x.limits",
         "projection.view3d.azimuth_deg",
-        "box",
+        "frame",
         "line.colour.colour.r",
     ] {
         let parsed = path(text);
@@ -612,14 +612,16 @@ fn setting_a_field_of_the_active_variant_changes_only_that_field() {
 }
 
 // Why: segments are Protocol Buffers field names, which clients in other languages see;
-// the Rust spelling of a field (`box_`) and the name of a wire variant message
-// (`three_d`) are not part of a path.
+// the name of a wire variant message (`three_d`) is not part of a path.
 #[test]
 fn paths_use_wire_field_names_and_flatten_variants() {
     let fig = kitchen_sink_figure();
     let two_d = fig.axes[0].id;
     let three_d = fig.axes[4].id;
-    assert_eq!(fig.get(two_d, &path("box")).unwrap(), Value::Bool(false));
+    assert_eq!(
+        fig.get(two_d, &path("frame.visible")).unwrap(),
+        Value::Bool(false)
+    );
     assert_eq!(
         fig.get(three_d, &path("projection.view3d.pan_x")).unwrap(),
         Value::Double(0.1)
@@ -702,7 +704,7 @@ fn a_path_through_an_absent_optional_value_is_an_absent_value() {
             "title.text.content",
             Value::String("t".to_owned()),
         ),
-        (untitled, "legend.inside.boxed", Value::Bool(true)),
+        (untitled, "legend.inside.frame.visible", Value::Bool(true)),
         (unnamed, "label.text.content", Value::String("n".to_owned())),
         (image, "placement.columns.first", Value::Double(0.0)),
         (image, "placement.rows.last", Value::Double(0.0)),
@@ -807,7 +809,7 @@ fn a_field_that_the_node_does_not_have_is_an_unknown_path() {
         (fig.data[0].id, "label"),
         (fig.data[0].id, "title"),
         // A panel holds its legend's properties below its content.
-        (fig.panels[0].id, "boxed"),
+        (fig.panels[0].id, "frame"),
         (fig.panels[0].id, "layout.columns"),
     ] {
         let expected_path = path(at);

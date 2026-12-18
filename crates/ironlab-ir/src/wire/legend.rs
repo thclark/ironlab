@@ -28,24 +28,33 @@ proto_file! {
     message InsideLegend {
         /// Where the legend is placed inside the plot area.
         enum LegendLocation location = 1;
-        /// Whether the legend is drawn with a background and outline.
-        optional bool boxed = 2;
+        /// The number and name of the flag that drew the background and outline, which
+        /// the frame replaced.
+        reserved 2, boxed;
         /// How the entries are arranged in columns.
         message LegendEntryLayout layout = 3;
         /// Which entries the legend lists, and in what order; absent means automatic.
         message LegendEntries entries = 4;
+        /// The frame of the legend, its background and outline; absent means a visible
+        /// frame.
+        message Frame frame = 5;
+        /// Whether the legend is drawn; absent means visible.
+        optional bool visible = 6;
     }
 
     /// The legend content of a panel, which lists the entries of every axes whose legend
     /// names the panel.
     message PanelLegend {
-        /// Whether the area of the panel is outlined by a border drawn as the box of an
-        /// axes is drawn.
-        optional bool boxed = 1;
+        /// The number and name of the flag that drew the border, which the frame
+        /// replaced.
+        reserved 1, boxed;
         /// How the entries are arranged in columns.
         message LegendEntryLayout layout = 2;
         /// Which entries the panel lists, and in what order; absent means automatic.
         message LegendEntries entries = 3;
+        /// The frame of the legend, a border that outlines the area of the panel; absent
+        /// means a visible frame.
+        message Frame frame = 4;
     }
 
     /// Which entries a legend lists, and in what order.

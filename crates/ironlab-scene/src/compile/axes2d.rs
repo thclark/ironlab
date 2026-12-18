@@ -521,7 +521,7 @@ fn draw_box_and_ticks(ctx: &Ctx, input: &AxesInput, x: &AxisMap, y: &AxisMap, ou
     let (x_side, y_side) = (axes.x.side, axes.y.side);
     let (x_at, y_at) = (x_line(x_side, plot), y_line(y_side, plot));
     let both_low = x_side == AxisSide::Low && y_side == AxisSide::Low;
-    if x_shown && y_shown && axes.box_ {
+    if x_shown && y_shown && axes.frame.visible {
         out.extend(frame(axes.id, plot));
     } else if x_shown && y_shown && both_low {
         let mut b = PathBuilder::new();
@@ -533,7 +533,7 @@ fn draw_box_and_ticks(ctx: &Ctx, input: &AxesInput, x: &AxisMap, y: &AxisMap, ou
     } else {
         let mut b = PathBuilder::new();
         if x_shown {
-            if axes.box_ {
+            if axes.frame.visible {
                 b.polyline(&[Point::new(l, bt), Point::new(r, bt)], false);
                 b.polyline(&[Point::new(l, t), Point::new(r, t)], false);
             } else {
@@ -541,7 +541,7 @@ fn draw_box_and_ticks(ctx: &Ctx, input: &AxesInput, x: &AxisMap, y: &AxisMap, ou
             }
         }
         if y_shown {
-            if axes.box_ {
+            if axes.frame.visible {
                 b.polyline(&[Point::new(l, t), Point::new(l, bt)], false);
                 b.polyline(&[Point::new(r, t), Point::new(r, bt)], false);
             } else {
@@ -550,7 +550,7 @@ fn draw_box_and_ticks(ctx: &Ctx, input: &AxesInput, x: &AxisMap, y: &AxisMap, ou
         }
         out.extend(paths::item(axes.id, b.finish(), None, Some(frame_stroke())));
     }
-    if axes.box_ {
+    if axes.frame.visible {
         // The frame holds the edges; an axis through the middle adds its own line.
         let mut b = PathBuilder::new();
         if x_shown && x_side == AxisSide::Centre {
@@ -571,7 +571,7 @@ fn draw_box_and_ticks(ctx: &Ctx, input: &AxesInput, x: &AxisMap, y: &AxisMap, ou
         if !fx.is_finite() {
             return;
         }
-        if axes.box_ {
+        if axes.frame.visible {
             b.polyline(&[Point::new(fx, bt), Point::new(fx, bt - len)], false);
             b.polyline(&[Point::new(fx, t), Point::new(fx, t + len)], false);
             if x_side == AxisSide::Centre {
@@ -592,7 +592,7 @@ fn draw_box_and_ticks(ctx: &Ctx, input: &AxesInput, x: &AxisMap, y: &AxisMap, ou
         if !fy.is_finite() {
             return;
         }
-        if axes.box_ {
+        if axes.frame.visible {
             b.polyline(&[Point::new(l, fy), Point::new(l + len, fy)], false);
             b.polyline(&[Point::new(r, fy), Point::new(r - len, fy)], false);
             if y_side == AxisSide::Centre {

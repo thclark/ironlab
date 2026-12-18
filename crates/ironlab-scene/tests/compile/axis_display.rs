@@ -31,7 +31,7 @@ pub(crate) fn decorated_2d(box_: bool) -> (Fx, NodeId) {
     let ax = fx.axes2d(0, 0);
     fx.line(ax, &[0.5e5, 3.5e5], &[-0.8, 0.8], None, |_| {});
     let axes = fx.ax(ax);
-    axes.box_ = box_;
+    axes.frame.visible = box_;
     axes.x.limits = Limits::Manual { min: 0.0, max: 4e5 };
     axes.x.ticks = Ticks::Values(vec![1e5, 2e5, 3e5]);
     axes.x.label = Some(Label::new(Text::plain("Chord")));

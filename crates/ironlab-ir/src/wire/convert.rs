@@ -16,9 +16,9 @@ use crate::{
     ColourScaleLevels, ColourScaleNorm, ColourScaleOutOfRange, ColourSpec, ColourbarOrientation,
     ColourbarTitlePlacement, Colourmap, ColourmapName, ContinuousColourScale, Contour,
     ContourPlacement, Coords, DEFAULT_BAR_ROWS, DashStyle, DataArray, Dimension,
-    DiscreteColourScale, Edit, Embolden, Figure, FigureSize, FillStyle, FontSetId, Grid, GridLines,
-    HistNorm, Image, ImagePlacement, ImagePlane, IndexedColourScale, InsideColourbar,
-    InsideColourbarSide, InsideLegend, Interpreter, Label, Legend, LegendEntries,
+    DiscreteColourScale, Edit, Embolden, Figure, FigureSize, FillStyle, FontSetId, Frame, Grid,
+    GridLines, HistNorm, Image, ImagePlacement, ImagePlane, IndexedColourScale, InsideColourbar,
+    InsideColourbarSide, InsideLegend, Interpreter, Key, Label, Legend, LegendEntries,
     LegendEntryColumns, LegendEntryLayout, LegendEntryOrder, LegendItem, LegendItemContent,
     LegendLocation, LegendSample, Levels, Limits, LineStyle, MarkerShape, MarkerStyle, NdArray,
     NdArrayElement, Node, NodeId, Orientation, OutOfRange, Panel, PanelColourbar, PanelContent,
@@ -395,6 +395,12 @@ fn encode_tick_marks(marks: TickMarks) -> w::TickMarks {
     }
 }
 
+fn encode_frame(frame: Frame) -> w::Frame {
+    w::Frame {
+        visible: Some(frame.visible),
+    }
+}
+
 fn encode_grid_lines(grid: GridLines) -> w::GridLines {
     w::GridLines {
         visible: Some(grid.visible),
@@ -502,8 +508,9 @@ fn encode_legend(legend: &Legend) -> w::Legend {
 
 fn encode_inside_legend(legend: &InsideLegend) -> w::InsideLegend {
     w::InsideLegend {
+        visible: Some(legend.visible),
         location: legend.location.to_wire(),
-        boxed: Some(legend.boxed),
+        frame: Some(encode_frame(legend.frame)),
         layout: Some(encode_legend_entry_layout(legend.layout)),
         entries: Some(encode_legend_entries(&legend.entries)),
     }
@@ -516,7 +523,8 @@ impl Encode for Panel {
         w::Panel {
             id: Some(self.id.0),
             cell: Some(encode_cell(self.cell)),
-            align: self.align.to_wire(),
+            visible: Some(self.visible),
+            location: self.location.to_wire(),
             content: Some(encode_panel_content(&self.content)),
             title: self.title.as_ref().map(encode_title),
         }
@@ -539,7 +547,7 @@ fn encode_panel_content(content: &PanelContent) -> w::PanelContent {
 
 fn encode_panel_legend(legend: &PanelLegend) -> w::PanelLegend {
     w::PanelLegend {
-        boxed: Some(legend.boxed),
+        frame: Some(encode_frame(legend.frame)),
         layout: Some(encode_legend_entry_layout(legend.layout)),
         entries: Some(encode_legend_entries(&legend.entries)),
     }
@@ -626,7 +634,7 @@ impl Encode for Axes {
             x: Some(encode_axis(&self.x)),
             y: Some(encode_axis(&self.y)),
             z: Some(encode_axis(&self.z)),
-            r#box: Some(self.box_),
+            frame: Some(encode_frame(self.frame)),
             legend: self.legend.as_ref().map(encode_legend),
             artists: self.artists.iter().map(Artist::encode).collect(),
             aspect: Some(encode_aspect(self.aspect)),
@@ -638,6 +646,7 @@ impl Encode for Axes {
 
 fn encode_inside_colourbar(colourbar: InsideColourbar) -> w::InsideColourbar {
     w::InsideColourbar {
+        visible: Some(colourbar.visible),
         colour_scale: Some(colourbar.colour_scale.0),
         side: colourbar.side.to_wire(),
         length: Some(colourbar.length),
@@ -1071,8 +1080,14 @@ impl Encode for ColourScale {
 fn encode_colour_scale_out_of_range(category: &ColourScaleOutOfRange) -> w::ColourScaleOutOfRange {
     w::ColourScaleOutOfRange {
         policy: Some(encode_out_of_range(category.policy)),
-        show_key: Some(category.show_key),
-        label: category.label.as_ref().map(encode_text),
+        key: Some(encode_key(&category.key)),
+    }
+}
+
+fn encode_key(key: &Key) -> w::Key {
+    w::Key {
+        visible: Some(key.visible),
+        label: key.label.as_ref().map(encode_text),
     }
 }
 
@@ -1453,8 +1468,9 @@ fn decode_legend(wire: w::Legend, at: &str) -> Result<Legend> {
 fn decode_inside_legend(wire: w::InsideLegend, at: &str) -> Result<InsideLegend> {
     let default = InsideLegend::default();
     Ok(InsideLegend {
+        visible: wire.visible.unwrap_or(default.visible),
         location: decode_enum(wire.location, Some(default.location), at, "location")?,
-        boxed: wire.boxed.unwrap_or(default.boxed),
+        frame: decode_frame(wire.frame),
         layout: decode_legend_entry_layout(wire.layout, default.layout, &join(at, "layout"))?,
         entries: decode_legend_entries(wire.entries, &join(at, "entries"))?,
     })
@@ -1480,7 +1496,13 @@ impl Decode for Panel {
         Ok(Panel {
             id: node_id(wire.id, at)?,
             cell: wire.cell.map_or(Cell::default(), decode_cell),
-            align: decode_enum(wire.align, Some(PanelLocation::default()), at, "align")?,
+            visible: wire.visible.unwrap_or(true),
+            location: decode_enum(
+                wire.location,
+                Some(PanelLocation::default()),
+                at,
+                "location",
+            )?,
             title: decode_optional_title(wire.title, Panel::TITLE_ALIGN, at)?,
             content: decode_panel_content(wire.content, &join(at, "content"))?,
         })
@@ -1533,6 +1555,7 @@ fn decode_panel_colourbar(wire: w::PanelColourbar, at: &str) -> Result<PanelColo
 fn decode_inside_colourbar(wire: w::InsideColourbar, at: &str) -> Result<InsideColourbar> {
     let default = InsideColourbar::default();
     Ok(InsideColourbar {
+        visible: wire.visible.unwrap_or(default.visible),
         colour_scale: reference(wire.colour_scale, at, "colour_scale")?,
         side: decode_enum(wire.side, Some(default.side), at, "side")?,
         length: wire.length.unwrap_or(default.length),
@@ -1549,7 +1572,7 @@ fn decode_inside_colourbar(wire: w::InsideColourbar, at: &str) -> Result<InsideC
 fn decode_panel_legend(wire: w::PanelLegend, at: &str) -> Result<PanelLegend> {
     let default = PanelLegend::default();
     Ok(PanelLegend {
-        boxed: wire.boxed.unwrap_or(default.boxed),
+        frame: decode_frame(wire.frame),
         layout: decode_legend_entry_layout(wire.layout, default.layout, &join(at, "layout"))?,
         entries: decode_legend_entries(wire.entries, &join(at, "entries"))?,
     })
@@ -1849,6 +1872,15 @@ fn decode_tick_marks(wire: Option<w::TickMarks>) -> TickMarks {
     }
 }
 
+fn decode_frame(wire: Option<w::Frame>) -> Frame {
+    let default = Frame::default();
+    Frame {
+        visible: wire
+            .and_then(|frame| frame.visible)
+            .unwrap_or(default.visible),
+    }
+}
+
 fn decode_grid_lines(wire: Option<w::GridLines>) -> GridLines {
     let default = GridLines::default();
     GridLines {
@@ -1981,7 +2013,7 @@ impl Decode for Axes {
                 .colourbar
                 .map(|colourbar| decode_inside_colourbar(colourbar, &join(at, "colourbar")))
                 .transpose()?,
-            box_: wire.r#box.unwrap_or(default.box_),
+            frame: decode_frame(wire.frame),
             legend,
             artists,
         })
@@ -2511,7 +2543,17 @@ fn decode_colour_scale_out_of_range(
     let default = ColourScaleOutOfRange::new(default_policy);
     Ok(ColourScaleOutOfRange {
         policy: decode_out_of_range(wire.policy, default.policy),
-        show_key: wire.show_key.unwrap_or(default.show_key),
+        key: decode_key(wire.key, &join(at, "key"))?,
+    })
+}
+
+/// Decodes the key of an out-of-range category, which is hidden with the standard label
+/// when absent; `at` is the path of the key itself.
+fn decode_key(wire: Option<w::Key>, at: &str) -> Result<Key> {
+    let wire = wire.unwrap_or_default();
+    let default = Key::default();
+    Ok(Key {
+        visible: wire.visible.unwrap_or(default.visible),
         label: wire
             .label
             .map(|label| decode_text(label, &join(at, "label")))
@@ -2882,6 +2924,12 @@ fn encode_value(value: &Value) -> w::Value {
         }),
         Value::GridLines(v) => w::ValueKind::GridLines(w::ValueGridLines {
             value: Some(encode_grid_lines(*v)),
+        }),
+        Value::Frame(v) => w::ValueKind::Frame(w::ValueFrame {
+            value: Some(encode_frame(*v)),
+        }),
+        Value::Key(v) => w::ValueKind::Key(w::ValueKey {
+            value: Some(encode_key(v)),
         }),
         Value::ColourSpec(v) => w::ValueKind::ColourSpec(w::ValueColourSpec {
             value: Some(encode_colour_spec(*v)),
@@ -3348,6 +3396,14 @@ fn decode_value(wire: w::Value, at: &str) -> Result<Value> {
         w::ValueKind::GridLines(v) => {
             let (grid, _) = value_message(v.value, at, "grid_lines_value")?;
             Value::GridLines(decode_grid_lines(Some(grid)))
+        }
+        w::ValueKind::Frame(v) => {
+            let (frame, _) = value_message(v.value, at, "frame_value")?;
+            Value::Frame(decode_frame(Some(frame)))
+        }
+        w::ValueKind::Key(v) => {
+            let (key, at) = value_message(v.value, at, "key_value")?;
+            Value::Key(decode_key(Some(key), &at)?)
         }
         w::ValueKind::ColourSpec(v) => {
             let (spec, _) = value_message(v.value, at, "colour_spec_value")?;

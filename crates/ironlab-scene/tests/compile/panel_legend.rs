@@ -334,7 +334,7 @@ fn a_panel_with_nothing_to_list_draws_only_its_border() {
     for boxed in [true, false] {
         // No axes points at the panel.
         let (mut fx, [left, _], unused) = two_axes_and_a_panel();
-        fx.legend_mut(unused).boxed = boxed;
+        fx.legend_mut(unused).frame.visible = boxed;
         fx.named_line(left, "Named", |_| {});
         let scene = compile_figure(&fx.build());
         assert!(panel_entries(&scene, unused).is_empty());
@@ -342,7 +342,7 @@ fn a_panel_with_nothing_to_list_draws_only_its_border() {
 
         // An axes points at the panel, but none of its artists has a display name.
         let (mut fx, [left, _], panel) = two_axes_and_a_panel();
-        fx.legend_mut(panel).boxed = boxed;
+        fx.legend_mut(panel).frame.visible = boxed;
         fx.line(left, &[0.0, 1.0], &[0.0, 1.0], None, |_| {});
         fx.legend_in(left, panel);
         let scene = compile_figure(&fx.build());
@@ -655,7 +655,7 @@ fn an_inside_legend_with_automatic_columns_fits_the_height_of_a_short_plot() {
 /// Compiles a wide panel of three entries with the given alignment, returning the block of entries and the panel.
 fn aligned(align: PanelLocation) -> (Rect, Rect, Vec<LegendHit>) {
     let (mut fx, _, _, panel) = panel_of(3, 1.0, fixed(1, LegendEntryOrder::ColumnMajor));
-    fx.panel_mut(panel).align = align;
+    fx.panel_mut(panel).location = align;
     let scene = compile_figure(&fx.build());
     let entries = panel_entries(&scene, panel);
     (block(&entries), panel_rect(&scene, panel), entries)
@@ -670,8 +670,8 @@ fn a_north_west_panel_puts_its_entries_at_the_top_left() {
     let font = 9.0;
     for (boxed, reach) in [(false, font), (true, 1.2 * font)] {
         let (mut fx, _, _, panel) = panel_of(3, 1.0, fixed(1, LegendEntryOrder::ColumnMajor));
-        fx.panel_mut(panel).align = PanelLocation::NorthWest;
-        fx.legend_mut(panel).boxed = boxed;
+        fx.panel_mut(panel).location = PanelLocation::NorthWest;
+        fx.legend_mut(panel).frame.visible = boxed;
         let scene = compile_figure(&fx.build());
         let (block, area) = (
             block(&panel_entries(&scene, panel)),
@@ -810,7 +810,7 @@ fn an_unboxed_panel_draws_no_border() {
     let (mut fx, [left, _], panel) = two_axes_and_a_panel();
     fx.named_line(left, "Named", |_| {});
     fx.legend_in(left, panel);
-    fx.legend_mut(panel).boxed = false;
+    fx.legend_mut(panel).frame.visible = false;
     let scene = compile_figure(&fx.build());
     assert_eq!(panel_entries(&scene, panel).len(), 1);
     assert!(border(&scene, panel).is_none());
@@ -834,7 +834,7 @@ fn entries_keep_a_gap_from_the_border_at_every_alignment() {
         PanelLocation::SouthEast,
     ] {
         let (mut fx, _, _, panel) = panel_of(3, 1.0, fixed(1, LegendEntryOrder::ColumnMajor));
-        fx.panel_mut(panel).align = align;
+        fx.panel_mut(panel).location = align;
         let scene = compile_figure(&fx.build());
         let border = border(&scene, panel).expect("a panel is boxed by default");
         let half = border.path().unwrap().stroke.as_ref().unwrap().width / 2.0;

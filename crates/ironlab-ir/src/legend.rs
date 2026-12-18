@@ -6,7 +6,9 @@ use serde::{Deserialize, Serialize};
 
 use crate::flat;
 use crate::ids::NodeId;
-use crate::style::{Colour, ColourSpec, FillStyle, LineStyle, MarkerShape, MarkerStyle};
+use crate::style::{
+    Colour, ColourSpec, FillStyle, Frame, LineStyle, MarkerShape, MarkerStyle, is_shown, shown,
+};
 use crate::text::Text;
 
 /// The legend of an axes, which lists the artists of the axes that have a label.
@@ -39,10 +41,16 @@ impl Default for Legend {
 /// A legend drawn inside the plot area of its axes.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 pub struct InsideLegend {
+    /// Whether the legend is drawn. A hidden legend keeps its properties and its entries,
+    /// and the axes is drawn exactly as an axes without a legend is.
+    ///
+    /// The property is omitted from JSON when it is true, and is true when JSON omits it.
+    #[serde(default = "shown", skip_serializing_if = "is_shown")]
+    pub visible: bool,
     /// Where the legend is placed inside the plot area.
     pub location: LegendLocation,
-    /// Whether the legend is drawn with a background and outline.
-    pub boxed: bool,
+    /// The frame of the legend: its background and outline.
+    pub frame: Frame,
     /// How the entries are arranged in columns.
     pub layout: LegendEntryLayout,
     /// Which entries the legend lists, and in what order: the labelled artists of its axes
@@ -55,11 +63,13 @@ pub struct InsideLegend {
 }
 
 impl Default for InsideLegend {
-    /// Returns a boxed legend in the top-right corner, with its entries in one column.
+    /// Returns a visible, framed legend in the top-right corner, with its entries in one
+    /// column.
     fn default() -> Self {
         Self {
+            visible: true,
             location: LegendLocation::NorthEast,
-            boxed: true,
+            frame: Frame::default(),
             layout: LegendEntryLayout::default(),
             entries: LegendEntries::Auto,
         }
@@ -73,11 +83,11 @@ impl Default for InsideLegend {
 /// [`Panel`](crate::Panel); a legend content says only what is listed and how.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 pub struct PanelLegend {
-    /// Whether the area of the panel is outlined by a border drawn as the box of an
-    /// axes is drawn. The area of a panel is aligned with the plot areas of the axes in
-    /// its rows and columns, so the border continues the edges of their boxes. The
-    /// border has no background, and the entries are kept inset from it.
-    pub boxed: bool,
+    /// The frame of the legend: a border that outlines the area of the panel, drawn as
+    /// the frame of an axes is drawn. The area of a panel is aligned with the plot areas
+    /// of the axes in its rows and columns, so the border continues the edges of their
+    /// frames. The border has no background, and the entries are kept inset from it.
+    pub frame: Frame,
     /// How the entries are arranged in columns.
     pub layout: LegendEntryLayout,
     /// Which entries the panel lists, and in what order: the labelled artists of every
@@ -91,11 +101,11 @@ pub struct PanelLegend {
 }
 
 impl Default for PanelLegend {
-    /// Returns a boxed legend whose entries are arranged in as few columns as fit the
+    /// Returns a framed legend whose entries are arranged in as few columns as fit the
     /// panel.
     fn default() -> Self {
         Self {
-            boxed: true,
+            frame: Frame::default(),
             layout: LegendEntryLayout {
                 columns: LegendEntryColumns::Auto,
                 order: LegendEntryOrder::ColumnMajor,

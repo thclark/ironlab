@@ -1600,7 +1600,7 @@ fn the_top_rim_of_cylindrical_axes_is_drawn_only_with_the_box() {
         radius: 0.5,
     };
     for box_ in [true, false] {
-        let (scene, ax, lens, _) = decorated_cylinder(|axes| axes.box_ = box_);
+        let (scene, ax, lens, _) = decorated_cylinder(|axes| axes.frame.visible = box_);
         let pieces = pieces_on(&decoration_pieces(&scene, ax), &lens, top);
         assert_eq!(
             covers_the_turn(&pieces, &lens, top),
@@ -1662,7 +1662,7 @@ fn with_the_box_on_cylindrical_axes_draw_the_silhouette_lines_of_the_wall() {
                     |_, _| 0.0,
                     |_| {},
                 );
-                fx.ax(ax).box_ = box_;
+                fx.ax(ax).frame.visible = box_;
                 fx.ax(ax).z.side = side;
                 let scene = compile_clean(fx);
                 let lens = Lens::cylinder(&scene, ax, view, [1.0; 3]);
@@ -1701,7 +1701,7 @@ fn a_partial_sector_draws_only_the_silhouette_lines_within_it() {
         c.theta = AxisSpec::linear(0.0, 180.0);
         let (mut fx, ax) = cylinder_axes(&c, view);
         fx.surface(ax, &[0.0, 90.0, 180.0], &[0.0, 2.0], |_, _| 0.0, |_| {});
-        fx.ax(ax).box_ = box_;
+        fx.ax(ax).frame.visible = box_;
         fx.ax(ax).z.side = AxisSide::Centre;
         let scene = compile_clean(fx);
         let lens = Lens::cylinder(&scene, ax, view, [1.0; 3]);
@@ -1895,7 +1895,8 @@ fn a_z_axis_on_a_wall_draws_no_line_up_the_centre() {
     );
     for side in [AxisSide::Low, AxisSide::High] {
         for box_ in [true, false] {
-            let (scene, ax) = sided_cylinder(View3d::default(), side, |axes| axes.box_ = box_);
+            let (scene, ax) =
+                sided_cylinder(View3d::default(), side, |axes| axes.frame.visible = box_);
             let (left, right) = rim_extent(&scene, ax);
             let (pole, width) = (0.5 * (left + right), right - left);
             assert!(

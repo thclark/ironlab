@@ -122,7 +122,7 @@ impl PanelColourbarMut<'_> {
 /// [`AxesMut::colourbar`](crate::AxesMut::colourbar), through which its length and the
 /// placement of its scale's title are set.
 ///
-/// The bar lies along one edge of the plot area, on a boxed backdrop as an inside legend
+/// The bar lies along one edge of the plot area, on a framed backdrop as an inside legend
 /// does, over the artists. It takes no margin, so the plot area keeps its size whether or
 /// not the bar is shown; a bar that needs room of its own belongs in a panel.
 ///

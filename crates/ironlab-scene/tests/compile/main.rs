@@ -27,6 +27,7 @@ mod depth;
 mod direction;
 mod embolden;
 mod fitted_tracks;
+mod frames_keys_visibility;
 mod images;
 mod layout;
 mod legend;
