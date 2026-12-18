@@ -45,7 +45,7 @@ fn gallery_like() -> ironlab_ir::Figure {
     ax.legend = Some(Legend::default());
     ax.x.label = text("$x$ (m)");
     ax.y.label = text("$y$");
-    ax.x.grid = true;
+    ax.x.grid.visible = true;
 
     let g = linspace(-1.5, 1.5, 15);
     let field = |a: f64, b: f64| (a * a - b * b).sin();
@@ -445,8 +445,8 @@ fn polar_like() -> ironlab_ir::Figure {
         |_| {},
     );
     let ax = fx.ax(lines);
-    ax.x.grid = true;
-    ax.y.grid = true;
+    ax.x.grid.visible = true;
+    ax.y.grid.visible = true;
     ax.title = text("Full turn");
 
     let fields = fx.axes_in(cell(0, 1, 1, 1), polar(90.0, 0.25));

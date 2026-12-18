@@ -32,11 +32,12 @@ use std::cell::Cell;
 use std::collections::BTreeMap;
 
 use ironlab_ir::{
-    Axis, CategoricalColourScale, Cell as IrCell, CellGap, Choice, Colour, ColourScaleOutOfRange,
-    ContinuousColourScale, DiscreteColourScale, FigureSize, FillStyle, ImagePlacement,
-    IndexedColourScale, InsideLegend, LegendEntryLayout, LineStyle, MarkerStyle, NodeId,
-    OutOfRange, PanelLegend, Parameter, PixelRange, PolarView, PropertyPath, SphericalView, Text,
-    TileLayout, TrackSize, Value, ValueType, View3d, choices,
+    Axis, AxisLine, CategoricalColourScale, Cell as IrCell, CellGap, Choice, Colour,
+    ColourScaleOutOfRange, ContinuousColourScale, DiscreteColourScale, FigureSize, FillStyle,
+    GridLines, ImagePlacement, IndexedColourScale, InsideLegend, LegendEntryLayout, LineStyle,
+    MarkerStyle, NodeId, OutOfRange, PanelLegend, Parameter, PixelRange, PolarView, PropertyPath,
+    SphericalView, Text, TickLabels, TickMarks, TileLayout, TrackSize, Value, ValueType, View3d,
+    choices,
 };
 
 use crate::widgets::{
@@ -912,6 +913,10 @@ fn default_value(value_type: ValueType) -> Option<Value> {
             Some(Value::LegendEntryLayout(LegendEntryLayout::default()))
         }
         ValueType::PanelLegend => Some(Value::PanelLegend(PanelLegend::default())),
+        ValueType::AxisLine => Some(Value::AxisLine(AxisLine::default())),
+        ValueType::TickMarks => Some(Value::TickMarks(TickMarks::default())),
+        ValueType::TickLabels => Some(Value::TickLabels(TickLabels::default())),
+        ValueType::GridLines => Some(Value::GridLines(GridLines::default())),
         ValueType::LineStyle => Some(Value::LineStyle(LineStyle::default())),
         ValueType::FillStyle => Some(Value::FillStyle(FillStyle::default())),
         ValueType::MarkerStyle => Some(Value::MarkerStyle(MarkerStyle::default())),
@@ -945,7 +950,7 @@ fn default_value(value_type: ValueType) -> Option<Value> {
         | ValueType::AxisSide
         | ValueType::Limits
         | ValueType::Ticks
-        | ValueType::TickLabels
+        | ValueType::TickLabelText
         | ValueType::Aspect
         | ValueType::AspectAdjust
         | ValueType::TitleAlign

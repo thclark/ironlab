@@ -15,7 +15,7 @@ use ironlab_canvas::{DATATIP_RING_POINTS, FigureCanvas, MAX_TILE_SIDE, Tool};
 use ironlab_ir::{
     Artist, Axes, Axis, Bar, BarWidth, Binning, Bins, CategoricalColourScale, CellEdges, CellGap,
     Cells, Colour, ColourCategory, ColourScale, ColourScaleKind, DataArray, Figure, FigureSize,
-    HistNorm, Limits, NdArray, NodeId, PerBar, Series, Text, TickLabels, Ticks,
+    HistNorm, Limits, NdArray, NodeId, PerBar, Series, Text, TickLabelText, Ticks,
 };
 use ironlab_scene::display::Point;
 use ironlab_scene::hit::AxesHitKind;
@@ -496,14 +496,16 @@ fn hovering_a_cell_gives_a_datatip_outlining_the_cell_and_naming_its_category_ro
     });
     let axes = &mut figure.axes[0];
     axes.x.ticks = Ticks::Values(vec![2.5, 5.5, 8.5]);
-    axes.x.tick_labels = TickLabels::Text(
-        ["case_a", "case_b", "case_c"]
+    axes.x.tick_labels.text = TickLabelText::Custom {
+        labels: ["case_a", "case_b", "case_c"]
             .into_iter()
             .map(Text::plain)
             .collect(),
-    );
+    };
     axes.y.ticks = Ticks::Values(vec![2.5]);
-    axes.y.tick_labels = TickLabels::Text(vec![Text::plain("psilin")]);
+    axes.y.tick_labels.text = TickLabelText::Custom {
+        labels: vec![Text::plain("psilin")],
+    };
     axes.artists = vec![Artist::Cells(Cells {
         id: NodeId(3),
         label: Some(Text::plain("Branches")),

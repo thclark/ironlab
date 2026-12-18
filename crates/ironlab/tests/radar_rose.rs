@@ -36,7 +36,7 @@ use common::{
 use ironlab::IssueKind;
 use ironlab::ir::{
     Artist, Binning, ColourSpec, Limits, MarkerShape, PolarView, Projection, StairsData,
-    TickLabels, Ticks,
+    TickLabelText, Ticks,
 };
 use ironlab::prelude::*;
 
@@ -168,13 +168,13 @@ fn spokes_make_polar_axes_of_one_unit_per_spoke_labelled_north_and_clockwise() {
     assert!(a.x.reverse, "the spokes run clockwise");
     assert_eq!(a.x.limits, Limits::Manual { min: 0.0, max: 5.0 });
     assert_eq!(a.x.ticks, Ticks::Values(vec![0.0, 1.0, 2.0, 3.0, 4.0]));
-    let TickLabels::Text(labels) = &a.x.tick_labels else {
+    let TickLabelText::Custom { labels } = &a.x.tick_labels.text else {
         panic!("the spokes are labelled with text: {:?}", a.x.tick_labels);
     };
     let labels: Vec<&str> = labels.iter().map(|t| t.content.as_str()).collect();
     assert_eq!(labels, CRITERIA);
-    assert!(a.x.grid, "the spokes are drawn");
-    assert!(a.y.grid, "the rings are drawn");
+    assert!(a.x.grid.visible, "the spokes are drawn");
+    assert!(a.y.grid.visible, "the rings are drawn");
     assert!(fig.validate().is_valid(), "{:?}", fig.validate());
 }
 

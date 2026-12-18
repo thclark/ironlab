@@ -255,22 +255,46 @@ proto_file! {
         enum Scale scale = 2;
         /// The range of data values shown along the axis.
         message Limits limits = 3;
-        /// Whether grid lines are drawn at the major ticks of this axis.
-        optional bool grid = 4;
+        /// The numbers of the grid flag, the tick labels that had a kind of their own and
+        /// the angle of the tick labels, which the parts of the axis replaced.
+        reserved 4, 7, 9, tick_label_angle;
         /// Whether the axis runs from its upper limit to its lower limit: from left to
         /// right for a horizontal axis, and from bottom to top for a vertical axis.
         optional bool reverse = 5;
         /// Where the major ticks of the axis are placed.
         message Ticks ticks = 6;
-        /// What is written at the major ticks of the axis.
-        message TickLabels tick_labels = 7;
         /// Whether the axis is drawn; absent means visible.
         optional bool visible = 8;
-        /// The angle of every tick label in degrees anticlockwise from horizontal; absent
-        /// means 0.
-        optional double tick_label_angle = 9;
         /// The side of the plot on which the axis is drawn; unspecified means low.
         enum AxisSide side = 10;
+        /// The line of the axis; absent means a visible line.
+        message AxisLine line = 11;
+        /// The marks drawn at the major ticks of the axis; absent means visible marks.
+        message TickMarks tick_marks = 12;
+        /// The labels written at the major ticks of the axis; absent means visible, level
+        /// labels that state the value of each tick.
+        message TickLabels tick_labels = 13;
+        /// The grid lines drawn at the major ticks of the axis; absent means hidden grid
+        /// lines.
+        message GridLines grid = 14;
+    }
+
+    /// The line of an axis, along which its tick marks stand.
+    message AxisLine {
+        /// Whether the line is drawn; absent means visible.
+        optional bool visible = 1;
+    }
+
+    /// The marks drawn at the major ticks of an axis.
+    message TickMarks {
+        /// Whether the marks are drawn; absent means visible.
+        optional bool visible = 1;
+    }
+
+    /// The grid lines drawn across the plot at the major ticks of an axis.
+    message GridLines {
+        /// Whether the grid lines are drawn; absent means hidden.
+        optional bool visible = 1;
     }
 
     /// The side of the plot on which an axis draws its line, tick marks, tick labels and
@@ -317,27 +341,34 @@ proto_file! {
         repeated double values = 1;
     }
 
-    /// What is written at the major ticks of an axis.
+    /// The labels written at the major ticks of an axis, or at the ticks of a colourbar
+    /// that shows a colour scale.
     message TickLabels {
-        /// The kind of labels; unset means the default of the context.
-        oneof kind: TickLabelsKind {
+        /// Whether the labels are drawn; absent means visible.
+        optional bool visible = 1;
+        /// What the labels say; absent means the value of each tick.
+        message TickLabelText text = 2;
+        /// The angle of every label in degrees anticlockwise from horizontal; absent
+        /// means 0.
+        optional double angle_deg = 3;
+    }
+
+    /// What the tick labels of an axis say.
+    message TickLabelText {
+        /// The kind of text; unset means the default of the context.
+        oneof kind: TickLabelTextKind {
             /// Each tick is labelled with its value.
-            Auto(TickLabelsAuto) automatic = 1;
-            /// The ticks are drawn without labels.
-            Hidden(TickLabelsHidden) hidden = 2;
+            Auto(TickLabelTextAuto) automatic = 1;
             /// Each tick is labelled with the text at the same position in the list.
-            Text(TickLabelsText) text = 3;
+            Custom(TickLabelTextCustom) custom = 2;
         }
     }
 
     /// Each tick is labelled with its value.
-    message TickLabelsAuto {}
-
-    /// The ticks are drawn without labels.
-    message TickLabelsHidden {}
+    message TickLabelTextAuto {}
 
     /// Each tick is labelled with the text at the same position in the list.
-    message TickLabelsText {
+    message TickLabelTextCustom {
         /// One label per tick value.
         repeated message Text labels = 1;
     }

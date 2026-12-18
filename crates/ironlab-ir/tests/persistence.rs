@@ -64,10 +64,11 @@ fn decay_figure() -> Figure {
                     step: 0.5,
                     origin: 0.0,
                 },
-                tick_labels: TickLabels::Auto,
-                grid: false,
+                tick_labels: TickLabels::default(),
+                grid: GridLines { visible: false },
                 visible: true,
-                tick_label_angle: 0.0,
+                line: AxisLine::default(),
+                tick_marks: TickMarks::default(),
                 side: AxisSide::Low,
             },
             y: Axis {
@@ -76,14 +77,16 @@ fn decay_figure() -> Figure {
                 limits: Limits::Manual { min: 0.1, max: 1.0 },
                 reverse: true,
                 ticks: Ticks::Values(vec![0.1, 0.3, 1.0]),
-                tick_labels: TickLabels::Text(vec![
-                    Text::plain("low"),
-                    Text::new("$0.3$"),
-                    Text::plain("high"),
-                ]),
-                grid: true,
+                tick_labels: TickLabels {
+                    text: TickLabelText::Custom {
+                        labels: vec![Text::plain("low"), Text::new("$0.3$"), Text::plain("high")],
+                    },
+                    ..TickLabels::default()
+                },
+                grid: GridLines { visible: true },
                 visible: true,
-                tick_label_angle: 0.0,
+                line: AxisLine::default(),
+                tick_marks: TickMarks::default(),
                 side: AxisSide::Low,
             },
             z: Axis::default(),
@@ -426,7 +429,7 @@ fn image_artists_are_written_in_the_documented_json_form() {
                     label: None,
                 },
                 ticks: Ticks::Auto,
-                tick_labels: TickLabels::Auto,
+                tick_labels: TickLabels::default(),
             }),
             non_finite: ColourScaleOutOfRange {
                 policy: OutOfRange::Transparent,

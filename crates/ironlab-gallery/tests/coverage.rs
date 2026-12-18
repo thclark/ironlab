@@ -9,7 +9,7 @@ use ironlab::ir::{
     AngleUnits, Artist, Axes, AxisSide, Bar, BarOffset, ColourScale, ColourScaleKind,
     ColourScaleLevels, ColourScaleNorm, ColourSpec, ContourPlacement, Dimension, Figure, Grid,
     ImagePlacement, ImagePlane, Interpreter, Limits, NodeId, Orientation, OutOfRange, PerBar,
-    PolarView, Projection, Scale, TickLabels,
+    PolarView, Projection, Scale, TickLabelText,
 };
 use ironlab_gallery::{all, find};
 
@@ -321,13 +321,14 @@ fn every_required_chart_type_is_present() {
                 matches!(artist, Artist::Cells(_))
                     && !axes.x.visible
                     && axes.y.reverse
-                    && matches!(axes.y.tick_labels, TickLabels::Text(_))
+                    && matches!(axes.y.tick_labels.text, TickLabelText::Custom { .. })
             },
         ),
         // WHY: turned tick labels change how the layout reserves space beneath an axes, which level labels never
         // exercise.
         ("turned tick labels", |_, axes, _| {
-            is_2d(axes) && (axes.x.tick_label_angle != 0.0 || axes.y.tick_label_angle != 0.0)
+            is_2d(axes)
+                && (axes.x.tick_labels.angle_deg != 0.0 || axes.y.tick_labels.angle_deg != 0.0)
         }),
     ];
 
@@ -436,7 +437,7 @@ fn radar_charts_polar_histograms_and_wind_roses_are_covered() {
     let requirements: [(&str, Predicate); 4] = [
         ("radar chart filled down to its base", |_, axes, artist| {
             polar_view(axes).is_some_and(|view| matches!(view.angle_units, AngleUnits::PerTurn(_)))
-                && matches!(axes.x.tick_labels, TickLabels::Text(_))
+                && matches!(axes.x.tick_labels.text, TickLabelText::Custom { .. })
                 && matches!(artist, Artist::Series(s)
                     if s.base.is_some() && s.fill.visible && s.draws_markers())
         }),

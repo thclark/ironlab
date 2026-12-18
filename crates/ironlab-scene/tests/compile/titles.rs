@@ -1,7 +1,7 @@
 //! The alignment of axes titles with their plot areas, and the warning raised for text that extends beyond the page.
 
 use ironlab_ir::{
-    Aspect, AspectAdjust, FigureSize, NodeId, Text, TickLabels, Ticks, TileLayout, TitleAlign,
+    Aspect, AspectAdjust, FigureSize, NodeId, Text, TickLabelText, Ticks, TileLayout, TitleAlign,
 };
 use ironlab_scene::{Scene, SceneWarningKind};
 
@@ -164,7 +164,9 @@ fn a_tick_label_beyond_the_page_is_reported() {
     let (mut fx, ax) = narrow();
     let label = "an extremely long name for the last category of the strip chart";
     fx.ax(ax).x.ticks = Ticks::Values(vec![0.0, 1.0]);
-    fx.ax(ax).x.tick_labels = TickLabels::Text(vec![Text::plain("first"), Text::plain(label)]);
+    fx.ax(ax).x.tick_labels.text = TickLabelText::Custom {
+        labels: vec![Text::plain("first"), Text::plain(label)],
+    };
     let scene = compile_figure(&fx.fig);
     assert!(
         off_page(&scene).contains(&(Some(ax), label.to_owned())),

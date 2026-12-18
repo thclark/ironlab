@@ -174,7 +174,7 @@ fn weighted_rows_share_the_height_that_a_fitted_row_leaves() {
 fn equal_weight_rows_with_hidden_tick_labels_above_a_fitted_key_have_equal_plot_areas() {
     let (mut fx, axes, _, panel) = stack_over_fitted_row(4, &names("Level ", 9), AUTO, true);
     for &ax in &axes[..3] {
-        fx.ax(ax).x.tick_labels = ironlab_ir::TickLabels::Hidden;
+        fx.ax(ax).x.tick_labels.visible = false;
     }
     fx.ax(axes[3]).x.label = Some(ironlab_ir::Text::new("Angle of attack"));
     let scene = compile_figure(&fx.build());

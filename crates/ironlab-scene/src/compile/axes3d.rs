@@ -208,10 +208,10 @@ pub(super) fn emit(
     hits.images.extend(drawn.images);
     let mut prims = drawn.prims;
     // An axis through the middle draws its own line through the box, among the artists, so that the artists in front
-    // of it hide it.
-    let shown = [axes.x.visible, axes.y.visible, axes.z.visible];
+    // of it hide it. It is the only line of an axis in a 3D axes: the edges of the box follow the box alone.
+    let lined = [&axes.x, &axes.y, &axes.z].map(|axis| axis.visible && axis.line.visible);
     for &(dim, at) in &labelled {
-        if drawn_side(axes, dim) == AxisSide::Centre && shown[dim] {
+        if drawn_side(axes, dim) == AxisSide::Centre && lined[dim] {
             let (mut lo, mut hi) = (at, at);
             lo[dim] = -0.5;
             hi[dim] = 0.5;
@@ -303,7 +303,7 @@ fn normalised_along(
 /// Draws the grid lines of each axis with its grid enabled on the two back planes that contain its direction.
 fn draw_grid(input: &AxesInput, projector: &Projector, back: &[(usize, f64)], out: &mut Vec<Item>) {
     let axes = input.axes;
-    let grids = [axes.x.grid, axes.y.grid, axes.z.grid];
+    let grids = [&axes.x, &axes.y, &axes.z].map(|axis| axis.grid.visible);
     let mut b = PathBuilder::new();
     for dim in (0..3).filter(|d| grids[*d]) {
         for tick in &input.decor.ticks[dim].major {
@@ -478,8 +478,9 @@ pub(super) fn crowds(a: Rect, b: Rect, clearance: f64) -> bool {
 
 /// Draws tick marks, tick labels, common exponent labels, axis labels and the title of a 3D axes.
 ///
-/// Each labelled edge carries a tick mark at every major tick, pointing away from the box, and each label lies beyond
-/// its tick mark. Labels are placed axis by axis in x, y, z order, and a label that would come closer than
+/// Each labelled edge carries a tick mark at every major tick of an axis that is visible and whose tick marks are
+/// visible, pointing away from the box, and each label lies beyond the place of its tick mark, whether or not the mark
+/// is drawn. Labels are placed axis by axis in x, y, z order, and a label that would come closer than
 /// [`LABEL_CLEARANCE`] font sizes to a label already placed (of any axis) is left out, so where rows of labels meet at
 /// a corner of the box the earlier axis keeps its label.
 fn draw_labels(ctx: &mut Ctx, input: &AxesInput, projector: &Projector, out: &mut Vec<Item>) {
@@ -497,10 +498,12 @@ fn draw_labels(ctx: &mut Ctx, input: &AxesInput, projector: &Projector, out: &mu
             continue;
         };
         let ticks = &decor.ticks[dim];
+        let axis = [&input.axes.x, &input.axes.y, &input.axes.z][dim];
+        let marked = axis.visible && axis.tick_marks.visible;
         let d = edge.outward;
         let first_box = placed.len();
         let mut last_centre = None;
-        for (value, label) in ticks.major.iter().zip(&ticks.labels) {
+        for (k, value) in ticks.major.iter().enumerate() {
             let Some(u) = normalised_along(projector, input, dim, *value) else {
                 continue;
             };
@@ -509,13 +512,18 @@ fn draw_labels(ctx: &mut Ctx, input: &AxesInput, projector: &Projector, out: &mu
             let Some((q, _)) = projector.project(at) else {
                 continue;
             };
-            marks.polyline(
-                &[
-                    q,
-                    Point::new(q.x + d.x * tick_length, q.y + d.y * tick_length),
-                ],
-                false,
-            );
+            if marked {
+                marks.polyline(
+                    &[
+                        q,
+                        Point::new(q.x + d.x * tick_length, q.y + d.y * tick_length),
+                    ],
+                    false,
+                );
+            }
+            let Some(label) = ticks.labels.get(k) else {
+                continue;
+            };
             let offset = pad + half_extent(d, label.width(), label.total_height());
             let centre = Point::new(q.x + d.x * offset, q.y + d.y * offset);
             let origin = label.origin_for_centre(centre);

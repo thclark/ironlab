@@ -3777,7 +3777,12 @@ fn explicit_tick_values_that_cannot_be_placed_are_errors_on_the_axes() {
 // a tick, and the pairing the author meant cannot be recovered; both are errors.
 #[test]
 fn explicit_tick_labels_must_name_explicit_tick_values_one_by_one() {
-    let names = || TickLabels::Text(vec![Text::plain("first"), Text::plain("second")]);
+    let names = || TickLabels {
+        text: TickLabelText::Custom {
+            labels: vec![Text::plain("first"), Text::plain("second")],
+        },
+        ..TickLabels::default()
+    };
     let bad = [
         Ticks::Auto,
         Ticks::Step {
@@ -3802,7 +3807,11 @@ fn explicit_tick_labels_must_name_explicit_tick_values_one_by_one() {
     fig.axes[0].y.tick_labels = names();
     assert_eq!(fig.validate().errors, vec![]);
     // Hidden and automatic labels suit every kind of ticks.
-    for labels in [TickLabels::Hidden, TickLabels::Auto] {
+    let hidden = TickLabels {
+        visible: false,
+        ..TickLabels::default()
+    };
+    for labels in [hidden, TickLabels::default()] {
         let (mut fig, _, _) = single_line_figure();
         fig.axes[0].x.ticks = Ticks::Step {
             step: 0.5,
@@ -3820,7 +3829,9 @@ fn explicit_tick_labels_must_name_explicit_tick_values_one_by_one() {
 fn z_ticks_are_checked_only_in_three_dimensional_axes() {
     let (mut fig, axes, _) = single_line_figure();
     fig.axes[0].z.ticks = Ticks::Values(vec![f64::NAN]);
-    fig.axes[0].z.tick_labels = TickLabels::Text(vec![Text::plain("a"), Text::plain("b")]);
+    fig.axes[0].z.tick_labels.text = TickLabelText::Custom {
+        labels: vec![Text::plain("a"), Text::plain("b")],
+    };
     assert_eq!(fig.validate().errors, vec![]);
 
     fig.axes[0].projection = Projection::ThreeD {

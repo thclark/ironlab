@@ -1198,16 +1198,18 @@ fn the_bar_stairs_and_cells_messages_are_declared_where_clients_read_them() {
     }
 }
 
-// Why: the visibility, the tick label angle and the side of an axis were added to a message
-// that clients in other languages already read, so they must continue its numbering after
-// its last field (7, the tick labels), leaving every existing number with its meaning. The
-// visibility and the angle must have presence, because an absent visibility must mean
-// visible (a file written before the field existed shows every axis) and an absent angle
-// must mean 0, neither of which a reader could tell from proto3's zero for a field without
-// presence. The side is an enumeration, whose zero is "unspecified" and is read as the low
-// side, so it needs no presence.
+// Why: clients in other languages read an axis by its field numbers, so the line, the tick
+// marks, the tick labels and the grid lines, which replaced the grid flag, the tick labels
+// that had a kind of their own and the angle of the tick labels, must take new numbers after
+// the last field, leaving every remaining number with its meaning, and the numbers they
+// replaced must be reserved so that no later field reuses them. Every visibility and the
+// angle must have presence, because an absent visibility must mean the default of the part
+// (visible, or hidden for grid lines) and an absent angle must mean 0, neither of which a
+// reader could tell from proto3's zero for a field without presence. The side is an
+// enumeration, whose zero is "unspecified" and is read as the low side, so it needs no
+// presence.
 #[test]
-fn the_axis_message_declares_its_visibility_tick_label_angle_and_side_after_its_existing_fields() {
+fn the_axis_message_declares_its_parts_after_its_existing_fields_and_reserves_what_they_replaced() {
     let pool = compile();
     assert_eq!(
         declared_fields(&pool, "Axis"),
@@ -1215,25 +1217,61 @@ fn the_axis_message_declares_its_visibility_tick_label_angle_and_side_after_its_
             (1, "label", "Text"),
             (2, "scale", "Scale"),
             (3, "limits", "Limits"),
-            (4, "grid", "bool"),
             (5, "reverse", "bool"),
             (6, "ticks", "Ticks"),
-            (7, "tick_labels", "TickLabels"),
             (8, "visible", "bool"),
-            (9, "tick_label_angle", "double"),
             (10, "side", "AxisSide"),
+            (11, "line", "AxisLine"),
+            (12, "tick_marks", "TickMarks"),
+            (13, "tick_labels", "TickLabels"),
+            (14, "grid", "GridLines"),
         ]
         .map(|(number, field, kind)| (number, field.to_owned(), kind.to_owned()))
     );
-    let axis = pool
-        .get_message_by_name("ironlab.ir.v0.Axis")
-        .expect("the package declares Axis");
-    for field in ["visible", "tick_label_angle"] {
-        let field = axis
+    assert_reserved(&pool, "Axis", &[4, 7, 9], &["tick_label_angle"]);
+    assert_eq!(
+        declared_fields(&pool, "TickLabels"),
+        [
+            (1, "visible", "bool"),
+            (2, "text", "TickLabelText"),
+            (3, "angle_deg", "double"),
+        ]
+        .map(|(number, field, kind)| (number, field.to_owned(), kind.to_owned()))
+    );
+    for (message, field) in [
+        ("Axis", "visible"),
+        ("AxisLine", "visible"),
+        ("TickMarks", "visible"),
+        ("TickLabels", "visible"),
+        ("TickLabels", "angle_deg"),
+        ("GridLines", "visible"),
+    ] {
+        let descriptor = pool
+            .get_message_by_name(&format!("ironlab.ir.v0.{message}"))
+            .unwrap_or_else(|| panic!("the package declares {message}"));
+        let field = descriptor
             .get_field_by_name(field)
-            .unwrap_or_else(|| panic!("Axis declares {field}"));
-        assert!(field.supports_presence(), "Axis.{}", field.name());
+            .unwrap_or_else(|| panic!("{message} declares {field}"));
+        assert!(field.supports_presence(), "{message}.{}", field.name());
     }
+    // The tick labels of a colour scale changed with those of an axis, so each kind of scale
+    // reserves the number its tick labels had.
+    for (message, number, reserved) in [
+        ("ContinuousColourScale", 8, 7),
+        ("DiscreteColourScale", 8, 7),
+        ("IndexedColourScale", 5, 4),
+    ] {
+        assert!(
+            declared_fields(&pool, message).contains(&(
+                number,
+                "tick_labels".to_owned(),
+                "TickLabels".to_owned()
+            )),
+            "{message}"
+        );
+        assert_reserved(&pool, message, &[reserved], &[]);
+    }
+    assert_reserved(&pool, "Value", &[48], &[]);
 }
 
 // Why: proto3 decodes an absent enum as its zero value, so the zero value must mean

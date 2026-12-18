@@ -212,8 +212,6 @@ proto_file! {
             NodeId(ValueNodeId) node_id_value = 46;
             /// Where the major ticks of an axis are placed.
             Ticks(ValueTicks) ticks_value = 47;
-            /// What is written at the major ticks of an axis.
-            TickLabels(ValueTickLabels) tick_labels_value = 48;
             /// A list of texts.
             Texts(ValueTexts) texts_value = 49;
             /// How the values of one dimension of a series are placed.
@@ -302,6 +300,16 @@ proto_file! {
             AxisSide(ValueAxisSide) axis_side_value = 95;
             /// A filled area.
             FillStyle(ValueFillStyle) fill_style_value = 96;
+            /// The labels written at the major ticks of an axis.
+            TickLabels(ValueTickLabels) tick_labels_value = 97;
+            /// What the tick labels of an axis say.
+            TickLabelText(ValueTickLabelText) tick_label_text_value = 98;
+            /// The line of an axis.
+            AxisLine(ValueAxisLine) axis_line_value = 99;
+            /// The marks drawn at the major ticks of an axis.
+            TickMarks(ValueTickMarks) tick_marks_value = 100;
+            /// The grid lines drawn at the major ticks of an axis.
+            GridLines(ValueGridLines) grid_lines_value = 101;
         }
         /// The number and name of the reference to a data array, which is now a
         /// reference to a node.
@@ -314,6 +322,8 @@ proto_file! {
         /// of the facade.
         reserved 73, 74, 75, 76, bar_base_value, bar_slot_value, bar_group_value,
             bar_layout_value;
+        /// The number of the tick labels that had a kind of their own.
+        reserved 48;
     }
 
     /// A list of sizes of the rows or columns of the tile layout.
@@ -587,6 +597,30 @@ proto_file! {
     message ValueTickLabels {
         /// The tick labels; it must be present.
         message TickLabels value = 1;
+    }
+
+    /// A tick label text value.
+    message ValueTickLabelText {
+        /// What the tick labels say; it must be present.
+        message TickLabelText value = 1;
+    }
+
+    /// An axis line value.
+    message ValueAxisLine {
+        /// The axis line; it must be present.
+        message AxisLine value = 1;
+    }
+
+    /// A tick marks value.
+    message ValueTickMarks {
+        /// The tick marks; it must be present.
+        message TickMarks value = 1;
+    }
+
+    /// A grid lines value.
+    message ValueGridLines {
+        /// The grid lines; it must be present.
+        message GridLines value = 1;
     }
 
     /// A colour specification value.

@@ -64,7 +64,7 @@ use ironlab_canvas::{DATATIP_RADIUS_POINTS, FigureState};
 
 use ironlab_ir::{
     Artist, Bar, BarOffset, BarWidth, Binning, Bins, Figure, HistNorm, Limits, NdArray, NodeId,
-    Orientation, PerBar, Series, Stairs, StairsData, StepAt, Text, TickLabels, Ticks,
+    Orientation, PerBar, Series, Stairs, StairsData, StepAt, Text, TickLabelText, Ticks,
 };
 use ironlab_scene::display::Point;
 use ironlab_scene::hit::{AxesHitKind, HitMap};
@@ -268,11 +268,13 @@ fn a_bar_on_a_labelled_tick_of_its_category_axis_carries_the_name_of_its_categor
     );
     let axes = &mut figure.axes[0];
     axes.x.ticks = Ticks::Values(vec![2.0, 5.0, 8.0]);
-    axes.x.tick_labels = TickLabels::Text(vec![
-        Text::plain("North"),
-        Text::plain("South"),
-        Text::plain("East"),
-    ]);
+    axes.x.tick_labels.text = TickLabelText::Custom {
+        labels: vec![
+            Text::plain("North"),
+            Text::plain("South"),
+            Text::plain("East"),
+        ],
+    };
     let (state, hit) = compiled(figure);
     match state.tip_at(&hit, at_data(&hit, 5.0, 0.5)) {
         Some(Tip::Bar(tip)) => assert_eq!(tip.tick_label.as_deref(), Some("South")),
@@ -298,11 +300,13 @@ fn a_bar_on_a_labelled_tick_of_its_category_axis_carries_the_name_of_its_categor
     );
     let axes = &mut figure.axes[0];
     axes.x.ticks = Ticks::Values(vec![2.0, 5.0, 8.0]);
-    axes.x.tick_labels = TickLabels::Text(vec![
-        Text::plain("North"),
-        Text::plain("South"),
-        Text::plain("East"),
-    ]);
+    axes.x.tick_labels.text = TickLabelText::Custom {
+        labels: vec![
+            Text::plain("North"),
+            Text::plain("South"),
+            Text::plain("East"),
+        ],
+    };
     let (state, hit) = compiled(figure);
     // The pitch is 3, so the bar at 5 is 1.2 wide and centred at 6.2.
     match state.tip_at(&hit, at_data(&hit, 6.2, 0.5)) {
@@ -326,7 +330,9 @@ fn a_bar_on_a_labelled_tick_of_its_category_axis_carries_the_name_of_its_categor
     );
     let axes = &mut figure.axes[0];
     axes.y.ticks = Ticks::Values(vec![1.0, 3.0]);
-    axes.y.tick_labels = TickLabels::Text(vec![Text::plain("Wing"), Text::plain("Fuselage")]);
+    axes.y.tick_labels.text = TickLabelText::Custom {
+        labels: vec![Text::plain("Wing"), Text::plain("Fuselage")],
+    };
     let (state, hit) = compiled(figure);
     match state.tip_at(&hit, at_data(&hit, 1.0, 3.0)) {
         Some(Tip::Bar(tip)) => {

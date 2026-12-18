@@ -172,11 +172,11 @@ fn grid_switches_every_axis() {
     let mut fig = Figure::new();
     let id = fig.axes(0, 0).grid(true).id();
     let a = axes(&fig, id);
-    assert!(a.x.grid && a.y.grid && a.z.grid);
+    assert!(a.x.grid.visible && a.y.grid.visible && a.z.grid.visible);
 
     fig.axes(0, 0).grid(false);
     let a = axes(&fig, id);
-    assert!(!a.x.grid && !a.y.grid && !a.z.grid);
+    assert!(!a.x.grid.visible && !a.y.grid.visible && !a.z.grid.visible);
 }
 
 // WHY: legend() is what makes display names visible and enables click-to-toggle in the

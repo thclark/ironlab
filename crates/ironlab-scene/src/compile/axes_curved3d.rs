@@ -13,7 +13,7 @@
 
 use std::f64::consts::{FRAC_PI_2, FRAC_PI_4, TAU};
 
-use ironlab_ir::{AxisSide, PolarView, Projection, View3d};
+use ironlab_ir::{Axis, AxisSide, PolarView, Projection, View3d};
 
 use crate::display::{Depth, Item, ItemKind, Point, Rect};
 use crate::hit::{AxesHit, AxesHitKind, HitMap};
@@ -429,13 +429,24 @@ impl<'a> Frame<'a> {
         unit(Point::new(q.x - p.x, q.y - p.y), away)
     }
 
-    /// Draws a tick label for the point `at` of the box: with a tick mark from its projection along the page direction
-    /// `d` and the label beyond it when `mark` is true, or centred on the projection when `d` is zero. A label that
-    /// would crowd one already drawn is left out. The tick mark is painted behind the artists when the point lies
-    /// behind the centre of the box. The label is painted behind them only when, besides, its box lies wholly inside
-    /// the silhouette of the frame, where an artist may cover all of it; a label that reaches outside the silhouette is
-    /// painted in front, so that no artist cuts it in part. `always_in_front` paints both in front. Returns the box of
-    /// the label when it is drawn.
+    /// Draws a tick mark for the point `at` of the box, from its projection along the page direction `d`. The mark is
+    /// painted behind the artists when the point lies behind the centre of the box, unless `always_in_front`.
+    fn mark(&mut self, at: Vec3, d: Point, always_in_front: bool) {
+        let Some((q, depth)) = self.page(at) else {
+            return;
+        };
+        let behind = depth < 0.0 && !always_in_front;
+        let end = Point::new(q.x + d.x * self.tick_length, q.y + d.y * self.tick_length);
+        self.marks.side(behind).polyline(&[q, end], false);
+    }
+
+    /// Draws a tick label for the point `at` of the box: beyond the place of a tick mark drawn from its projection
+    /// along the page direction `d` when `mark` is true, whether or not the mark is drawn, or centred on the
+    /// projection when `d` is zero. A label that would crowd one already drawn is left out. The label is painted
+    /// behind the artists only when the point lies behind the centre of the box and, besides, the box of the label
+    /// lies wholly inside the silhouette of the frame, where an artist may cover all of it; a label that reaches
+    /// outside the silhouette is painted in front, so that no artist cuts it in part. `always_in_front` paints it in
+    /// front. Returns the box of the label when it is drawn.
     fn tick(
         &mut self,
         ctx: &mut Ctx,
@@ -446,10 +457,6 @@ impl<'a> Frame<'a> {
     ) -> Option<Rect> {
         let (q, depth) = self.page(at)?;
         let behind = depth < 0.0 && !always_in_front;
-        if mark {
-            let end = Point::new(q.x + d.x * self.tick_length, q.y + d.y * self.tick_length);
-            self.marks.side(behind).polyline(&[q, end], false);
-        }
         let offset = if d.x == 0.0 && d.y == 0.0 {
             0.0
         } else if mark {
@@ -651,6 +658,11 @@ pub(super) fn emit(
     });
 }
 
+/// Returns whether an axis draws its tick marks: it is visible and so are its tick marks.
+fn marked(axis: &Axis) -> bool {
+    axis.visible && axis.tick_marks.visible
+}
+
 /// Returns the room, across and down, that the tick labels placed outside the frame circles take beyond the
 /// circumscribing sphere on each side: the pad between a circle and its labels and the widest or tallest of those
 /// labels. They are the angle labels of a cylinder, and the azimuth and polar-angle labels of a sphere, and the z
@@ -738,7 +750,7 @@ fn cylinder(
     let floor_layering = Layering::Interior;
 
     // The grid on the floor and on the wall.
-    if axes.x.grid {
+    if axes.x.grid.visible {
         for &theta in &xt.major {
             let a = phi(theta);
             let inside = full || (a - a0 > 1e-9 && a1 - a > 1e-9);
@@ -752,7 +764,7 @@ fn cylinder(
             }
         }
     }
-    if axes.y.grid {
+    if axes.y.grid.visible {
         for &r in &yt.major {
             let q = rho(r);
             if q > c.hole + 1e-6 && q < 1.0 - 1e-6 {
@@ -767,7 +779,7 @@ fn cylinder(
             }
         }
     }
-    if axes.z.grid {
+    if axes.z.grid.visible {
         for &z in &zt.major {
             let h = height(z);
             if (h - floor).abs() > 1e-9 && (h - top).abs() > 1e-9 {
@@ -855,7 +867,7 @@ fn cylinder(
             f.segment(Kind::Lines, at(a, q, floor), at(a, q, top), Layering::Split);
         }
     }
-    if z_wall.is_none() {
+    if z_wall.is_none() && axes.z.line.visible {
         f.segment(
             Kind::Lines,
             [0.0, 0.0, -0.5],
@@ -864,12 +876,17 @@ fn cylinder(
         );
     }
 
-    // Angular tick labels outside the rim.
-    for (&theta, label) in xt.major.iter().zip(&xt.labels) {
+    // Angular tick marks and labels outside the rim.
+    for (k, &theta) in xt.major.iter().enumerate() {
         let a = phi(theta);
         let point = at(a, 1.0, floor);
         let d = f.outward(point, radial(a));
-        f.tick(ctx, label, point, (d, true), false);
+        if marked(&axes.x) {
+            f.mark(point, d, false);
+        }
+        if let Some(label) = xt.labels.get(k) {
+            f.tick(ctx, label, point, (d, true), false);
+        }
     }
 
     // The z axis: tick marks and labels on the line that carries it, to its left (on the high side, to its right).
@@ -895,8 +912,14 @@ fn cylinder(
                 leftward
             };
             let mut last = None;
-            for (&z, label) in zt.major.iter().zip(&zt.labels) {
+            for (k, &z) in zt.major.iter().enumerate() {
                 let point = base(height(z));
+                if marked(&axes.z) {
+                    f.mark(point, outward, true);
+                }
+                let Some(label) = zt.labels.get(k) else {
+                    continue;
+                };
                 if let Some(bounds) = f.tick(ctx, label, point, (outward, true), true) {
                     z_boxes.push(bounds);
                     last = Some((bounds, point));
@@ -1057,7 +1080,7 @@ fn sphere(ctx: &mut Ctx, input: &AxesInput, f: &mut Frame, axis_labels: &mut Vec
     let on_meridian = |e: f64, q: f64| [0.5 * q * e.cos(), 0.0, 0.5 * q * e.sin()];
     let whole = (0.0, TAU);
 
-    if axes.x.grid {
+    if axes.x.grid.visible {
         for &x in &xt.major {
             f.segment(
                 Kind::Grid,
@@ -1070,7 +1093,7 @@ fn sphere(ctx: &mut Ctx, input: &AxesInput, f: &mut Frame, axis_labels: &mut Vec
     // The point of the meridian at elevation `e` on the half at azimuth 180°, or `None` at a pole, where both halves
     // meet in the point of the half at azimuth 0.
     let mirrored = |e: f64| (e.cos().abs() > 1e-9).then(|| [-0.5 * e.cos(), 0.0, 0.5 * e.sin()]);
-    if axes.y.grid {
+    if axes.y.grid.visible {
         for &y in &yt.major {
             let e = eps(y);
             f.segment(
@@ -1084,7 +1107,7 @@ fn sphere(ctx: &mut Ctx, input: &AxesInput, f: &mut Frame, axis_labels: &mut Vec
             }
         }
     }
-    if axes.z.grid {
+    if axes.z.grid.visible {
         for &r in &zt.major {
             let q = rho(r);
             if q > 1e-6 && q < 1.0 - 1e-6 {
@@ -1109,27 +1132,44 @@ fn sphere(ctx: &mut Ctx, input: &AxesInput, f: &mut Frame, axis_labels: &mut Vec
     }
     f.circle(Kind::Lines, [0.0; 3], equator, 0.5, whole, Layering::Split);
     f.circle(Kind::Lines, [0.0; 3], meridian, 0.5, whole, Layering::Split);
-    f.segment(Kind::Lines, [0.0; 3], [0.5, 0.0, 0.0], Layering::Interior);
+    if axes.z.line.visible {
+        f.segment(Kind::Lines, [0.0; 3], [0.5, 0.0, 0.0], Layering::Interior);
+    }
 
-    for (&x, label) in xt.major.iter().zip(&xt.labels) {
+    for (k, &x) in xt.major.iter().enumerate() {
         let a = phi(x);
         let point = on_equator(a, 1.0);
         let d = f.outward(point, [a.cos(), a.sin(), 0.0]);
-        f.tick(ctx, label, point, (d, true), false);
+        if marked(&axes.x) {
+            f.mark(point, d, false);
+        }
+        if let Some(label) = xt.labels.get(k) {
+            f.tick(ctx, label, point, (d, true), false);
+        }
     }
-    for (&y, label) in yt.major.iter().zip(&yt.labels) {
+    for (k, &y) in yt.major.iter().enumerate() {
         let e = eps(y);
         let point = on_meridian(e, 1.0);
         let d = f.outward(point, [e.cos(), 0.0, e.sin()]);
-        f.tick(ctx, label, point, (d, true), false);
+        if marked(&axes.y) {
+            f.mark(point, d, false);
+        }
+        if let Some(label) = yt.labels.get(k) {
+            f.tick(ctx, label, point, (d, true), false);
+        }
     }
     // The same polar angles on the half at azimuth 180°, after those at azimuth 0, which keep their labels where the
     // two would crowd each other.
-    for (&y, label) in yt.major.iter().zip(&yt.labels) {
+    for (k, &y) in yt.major.iter().enumerate() {
         let e = eps(y);
         let Some(point) = mirrored(e) else { continue };
         let d = f.outward(point, [-e.cos(), 0.0, e.sin()]);
-        f.tick(ctx, label, point, (d, true), false);
+        if marked(&axes.y) {
+            f.mark(point, d, false);
+        }
+        if let Some(label) = yt.labels.get(k) {
+            f.tick(ctx, label, point, (d, true), false);
+        }
     }
     // The radial labels hang below their axis, on the side of it away from the top of the page.
     let (origin, end) = (f.page([0.0; 3]), f.page([0.5, 0.0, 0.0]));
@@ -1145,12 +1185,18 @@ fn sphere(ctx: &mut Ctx, input: &AxesInput, f: &mut Frame, axis_labels: &mut Vec
     }
     let mut last = None;
     let mut radial_boxes = Vec::new();
-    for (&r, label) in zt.major.iter().zip(&zt.labels) {
+    for (k, &r) in zt.major.iter().enumerate() {
         let q = rho(r);
         if q < 1e-6 {
             continue;
         }
         let point = [0.5 * q, 0.0, 0.0];
+        if marked(&axes.z) {
+            f.mark(point, down, false);
+        }
+        let Some(label) = zt.labels.get(k) else {
+            continue;
+        };
         if let Some(bounds) = f.tick(ctx, label, point, (down, true), false) {
             last = Some((bounds, point));
             radial_boxes.push(bounds);

@@ -24,7 +24,7 @@ mod common;
 use common::{axes, data};
 use ironlab::ir::{Artist, Interpreter};
 use ironlab::prelude::*;
-use ironlab::{TickLabels, Ticks};
+use ironlab::{TickLabelText, Ticks};
 use ironlab_scene::hit::AxesHitKind;
 use ironlab_text::TextEngine;
 
@@ -44,7 +44,7 @@ fn ticks_of(axis: &ironlab::ir::Axis) -> (Vec<f64>, Vec<Text>) {
     let Ticks::Values(values) = &axis.ticks else {
         panic!("the axis has explicit ticks, not {:?}", axis.ticks);
     };
-    let TickLabels::Text(labels) = &axis.tick_labels else {
+    let TickLabelText::Custom { labels } = &axis.tick_labels.text else {
         panic!("the axis is labelled with text, not {:?}", axis.tick_labels);
     };
     (values.clone(), labels.clone())

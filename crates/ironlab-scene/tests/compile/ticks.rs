@@ -1,7 +1,7 @@
 //! Tick placement and tick labels: automatic ticks on short axes, regular steps, explicit values, explicit labels and
 //! hidden labels, and the space the layout reserves for them.
 
-use ironlab_ir::{Limits, NodeId, Scale, Text, TickLabels, Ticks, TrackSize};
+use ironlab_ir::{Limits, NodeId, Scale, Text, TickLabelText, TickLabels, Ticks, TrackSize};
 use ironlab_scene::Scene;
 use ironlab_scene::display::Rect;
 use ironlab_text::FontId;
@@ -187,7 +187,7 @@ fn explicit_tick_values_are_drawn_where_they_lie_within_the_limits() {
 fn grid_lines_follow_explicit_ticks() {
     let (mut fx, ax) = unit_axes();
     fx.ax(ax).x.ticks = Ticks::Values(vec![0.1, 0.7]);
-    fx.ax(ax).x.grid = true;
+    fx.ax(ax).x.grid.visible = true;
     let scene = compile_figure(&fx.build());
     let (x, _) = axis_maps(&scene, ax);
     let plot = axes_hit(&scene, ax).plot_rect;
@@ -222,7 +222,9 @@ fn explicit_tick_labels_are_drawn_at_their_values_and_read_top_down_on_a_reverse
     };
     axes.y.reverse = true;
     axes.y.ticks = Ticks::Values(vec![0.0, 1.0, 2.0]);
-    axes.y.tick_labels = TickLabels::Text(names.iter().map(|n| Text::plain(*n)).collect());
+    axes.y.tick_labels.text = TickLabelText::Custom {
+        labels: names.iter().map(|n| Text::plain(*n)).collect(),
+    };
     let scene = compile_figure(&fx.build());
     let (_, y) = axis_maps(&scene, ax);
     let plot = axes_hit(&scene, ax).plot_rect;
@@ -245,8 +247,8 @@ fn hidden_tick_labels_keep_the_ticks_and_give_their_space_to_the_plot() {
     let (fx, ax) = unit_axes();
     let shown = compile_figure(&fx.fig.clone());
     let mut hidden = fx.build();
-    hidden.axes[0].x.tick_labels = TickLabels::Hidden;
-    hidden.axes[0].y.tick_labels = TickLabels::Hidden;
+    hidden.axes[0].x.tick_labels.visible = false;
+    hidden.axes[0].y.tick_labels.visible = false;
     let hidden = compile_figure(&hidden);
     let (sp, hp) = (
         axes_hit(&shown, ax).plot_rect,
@@ -276,7 +278,7 @@ fn an_axis_label_moves_in_beside_the_plot_when_the_tick_labels_are_hidden() {
     let (mut fx, ax) = unit_axes();
     fx.ax(ax).y.label = Some(Text::plain("thickness"));
     let shown = compile_figure(&fx.fig.clone());
-    fx.ax(ax).y.tick_labels = TickLabels::Hidden;
+    fx.ax(ax).y.tick_labels.visible = false;
     let hidden = compile_figure(&fx.build());
     let gap = |scene: &Scene| {
         let label = text_bbox(&leaves(scene), "thickness").expect("the label is drawn");
@@ -299,7 +301,7 @@ fn hidden_tick_labels_draw_no_common_exponent() {
     let ax = fx.axes2d(0, 0);
     fx.line(ax, &[0.0, 1.0], &[1e5, 3e5], None, |_| {});
     let shown = compile_figure(&fx.fig.clone());
-    fx.ax(ax).y.tick_labels = TickLabels::Hidden;
+    fx.ax(ax).y.tick_labels.visible = false;
     let hidden = compile_figure(&fx.build());
     let math = |scene: &Scene| {
         glyph_runs(&leaves(scene))
@@ -316,7 +318,7 @@ fn hidden_tick_labels_draw_no_common_exponent() {
 #[test]
 fn an_empty_list_of_tick_values_draws_no_ticks_and_reserves_no_space() {
     let (mut fx, ax) = unit_axes();
-    fx.ax(ax).y.grid = true;
+    fx.ax(ax).y.grid.visible = true;
     let shown = compile_figure(&fx.fig.clone());
     fx.ax(ax).y.ticks = Ticks::Values(vec![]);
     let empty = compile_figure(&fx.build());
@@ -347,11 +349,13 @@ fn explicit_tick_labels_follow_their_values_in_any_order() {
         max: 2.5,
     };
     axes.y.ticks = Ticks::Values(vec![2.0, 0.0, 1.0]);
-    axes.y.tick_labels = TickLabels::Text(vec![
-        Text::plain("row two"),
-        Text::plain("row zero"),
-        Text::plain("row one"),
-    ]);
+    axes.y.tick_labels.text = TickLabelText::Custom {
+        labels: vec![
+            Text::plain("row two"),
+            Text::plain("row zero"),
+            Text::plain("row one"),
+        ],
+    };
     let scene = compile_figure(&fx.build());
     let (_, y) = axis_maps(&scene, ax);
     for (value, name) in [(0.0, "row zero"), (1.0, "row one"), (2.0, "row two")] {
@@ -458,9 +462,20 @@ fn strip_chart_pair() -> (Fx, NodeId, NodeId, Vec<&'static str>) {
     for (ax, labels) in [
         (
             left,
-            TickLabels::Text(names.iter().map(|n| Text::plain(*n)).collect()),
+            TickLabels {
+                text: TickLabelText::Custom {
+                    labels: names.iter().map(|n| Text::plain(*n)).collect(),
+                },
+                ..TickLabels::default()
+            },
         ),
-        (right, TickLabels::Hidden),
+        (
+            right,
+            TickLabels {
+                visible: false,
+                ..TickLabels::default()
+            },
+        ),
     ] {
         fx.scatter(ax, &[0.1, 0.5, 0.9], &[0.0, 1.0, 2.0], None, |_, _| {});
         let axes = fx.ax(ax);
@@ -516,7 +531,7 @@ fn stacked_rows_have_plot_areas_of_equal_height_when_only_the_bottom_shows_x_lab
     for (k, ax) in rows.iter().enumerate() {
         fx.line(*ax, &[0.0, 1.0], &[0.0, 1.0], None, |_| {});
         if k < 2 {
-            fx.ax(*ax).x.tick_labels = TickLabels::Hidden;
+            fx.ax(*ax).x.tick_labels.visible = false;
         } else {
             fx.ax(*ax).x.label = Some(Text::plain("chordwise position"));
         }

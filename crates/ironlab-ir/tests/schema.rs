@@ -486,27 +486,35 @@ fn the_bar_stairs_and_cells_types_are_defined_in_the_artist_module_with_their_va
 // chosen have none of these properties, so the schema must not require them, or every
 // existing file would fail validation against the schema while IronLAB still reads it.
 #[test]
-fn the_axis_definition_does_not_require_its_visibility_tick_label_angle_or_side() {
+fn the_axis_definition_does_not_require_its_visibility_or_side_nor_tick_labels_their_angle() {
     let schema = ironlab_ir::json_schema();
     let axis = schema
         .pointer("/$defs/Axis")
         .expect("the schema defines Axis");
-    for property in ["visible", "tick_label_angle", "side"] {
-        assert!(
-            axis.pointer(&format!("/properties/{property}")).is_some(),
-            "Axis has no {property} property"
-        );
-    }
-    let required: Vec<&str> = axis
-        .get("required")
-        .and_then(Value::as_array)
-        .map(|items| items.iter().filter_map(Value::as_str).collect())
-        .unwrap_or_default();
-    for property in ["visible", "tick_label_angle", "side"] {
-        assert!(
-            !required.contains(&property),
-            "{property} is required, so files written before it would not validate: {required:?}"
-        );
+    let labels = schema
+        .pointer("/$defs/TickLabels")
+        .expect("the schema defines TickLabels");
+    for (name, definition, properties) in [
+        ("Axis", axis, &["visible", "side"][..]),
+        ("TickLabels", labels, &["visible", "angle_deg"][..]),
+    ] {
+        let required: Vec<&str> = definition
+            .get("required")
+            .and_then(Value::as_array)
+            .map(|items| items.iter().filter_map(Value::as_str).collect())
+            .unwrap_or_default();
+        for property in properties {
+            assert!(
+                definition
+                    .pointer(&format!("/properties/{property}"))
+                    .is_some(),
+                "{name} has no {property} property"
+            );
+            assert!(
+                !required.contains(property),
+                "{name}.{property} is required, so files written without it would not validate: {required:?}"
+            );
+        }
     }
 }
 

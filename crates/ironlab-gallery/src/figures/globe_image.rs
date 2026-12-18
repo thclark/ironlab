@@ -118,6 +118,7 @@ pub fn figure() -> Figure {
         .line_width(1.5);
     ax.zlim(0.0, 1.0)
         .ztick_labels_hidden()
+        .ztick_marks_visible(false)
         .xlabel("Longitude")
         .ylabel("Latitude")
         .view(160.0, 25.0);

@@ -169,17 +169,39 @@ fn wire_axis(
         label: label.and_then(|l| wire_text(l, wire::Interpreter::Latex)),
         scale: scale as i32,
         limits,
-        grid: Some(grid),
+        grid: Some(wire::GridLines {
+            visible: Some(grid),
+        }),
+        line: Some(wire::AxisLine {
+            visible: Some(true),
+        }),
+        tick_marks: Some(wire::TickMarks {
+            visible: Some(true),
+        }),
         reverse: Some(false),
         ticks: Some(wire::Ticks {
             kind: Some(wire::TicksKind::Auto(wire::TicksAuto {})),
         }),
-        tick_labels: Some(wire::TickLabels {
-            kind: Some(wire::TickLabelsKind::Auto(wire::TickLabelsAuto {})),
-        }),
+        tick_labels: wire_tick_labels(
+            true,
+            wire::TickLabelTextKind::Auto(wire::TickLabelTextAuto {}),
+            0.0,
+        ),
         visible: Some(true),
-        tick_label_angle: Some(0.0),
         side: wire::AxisSide::Low as i32,
+    })
+}
+
+/// The wire form of tick labels of the given visibility, text and angle.
+fn wire_tick_labels(
+    visible: bool,
+    text: wire::TickLabelTextKind,
+    angle_deg: f64,
+) -> Option<wire::TickLabels> {
+    Some(wire::TickLabels {
+        visible: Some(visible),
+        text: Some(wire::TickLabelText { kind: Some(text) }),
+        angle_deg: Some(angle_deg),
     })
 }
 
@@ -751,7 +773,8 @@ fn each_wire_field_decodes_into_the_domain_field_that_it_names() {
         }
     };
     let wire_ticks = |kind: wire::TicksKind| Some(wire::Ticks { kind: Some(kind) });
-    let wire_labels = |kind: wire::TickLabelsKind| Some(wire::TickLabels { kind: Some(kind) });
+    let wire_labels =
+        |visible: bool, kind: wire::TickLabelTextKind| wire_tick_labels(visible, kind, 0.0);
     let wire_named = |name: wire::ColourmapName, reverse: bool| {
         Some(wire::Colourmap {
             kind: Some(wire::ColourmapKind::Named(wire::ColourmapNamed {
@@ -801,9 +824,10 @@ fn each_wire_field_decodes_into_the_domain_field_that_it_names() {
                         step: Some(0.5),
                         origin: Some(5.25),
                     })),
-                    tick_labels: wire_labels(wire::TickLabelsKind::Hidden(
-                        wire::TickLabelsHidden {},
-                    )),
+                    tick_labels: wire_labels(
+                        false,
+                        wire::TickLabelTextKind::Auto(wire::TickLabelTextAuto {}),
+                    ),
                 }),
             }),
             wire_category(
@@ -830,7 +854,10 @@ fn each_wire_field_decodes_into_the_domain_field_that_it_names() {
                     below: wire_category(wire_clamp(), true, None),
                     above: wire_category(wire_strict(), false, None),
                     ticks: wire_ticks(wire::TicksKind::Auto(wire::TicksAuto {})),
-                    tick_labels: wire_labels(wire::TickLabelsKind::Auto(wire::TickLabelsAuto {})),
+                    tick_labels: wire_labels(
+                        true,
+                        wire::TickLabelTextKind::Auto(wire::TickLabelTextAuto {}),
+                    ),
                 }),
             }),
             wire_category(wire_strict(), false, None),
@@ -861,12 +888,15 @@ fn each_wire_field_decodes_into_the_domain_field_that_it_names() {
                     ticks: wire_ticks(wire::TicksKind::Values(wire::TicksValues {
                         values: vec![1.0, 4.0],
                     })),
-                    tick_labels: wire_labels(wire::TickLabelsKind::Text(wire::TickLabelsText {
-                        labels: vec![
-                            wire_text("one", wire::Interpreter::None).unwrap(),
-                            wire_text("$4$", wire::Interpreter::Latex).unwrap(),
-                        ],
-                    })),
+                    tick_labels: wire_labels(
+                        true,
+                        wire::TickLabelTextKind::Custom(wire::TickLabelTextCustom {
+                            labels: vec![
+                                wire_text("one", wire::Interpreter::None).unwrap(),
+                                wire_text("$4$", wire::Interpreter::Latex).unwrap(),
+                            ],
+                        }),
+                    ),
                 }),
             }),
             wire_category(wire_transparent(), false, None),
@@ -888,7 +918,10 @@ fn each_wire_field_decodes_into_the_domain_field_that_it_names() {
                     ticks: wire_ticks(wire::TicksKind::Values(wire::TicksValues {
                         values: vec![0.0, 1.0],
                     })),
-                    tick_labels: wire_labels(wire::TickLabelsKind::Auto(wire::TickLabelsAuto {})),
+                    tick_labels: wire_labels(
+                        true,
+                        wire::TickLabelTextKind::Auto(wire::TickLabelTextAuto {}),
+                    ),
                 }),
             }),
             wire_category(wire_clamp(), false, None),
@@ -966,7 +999,6 @@ fn each_wire_field_decodes_into_the_domain_field_that_it_names() {
                 .map(|axis| wire::Axis {
                     reverse: Some(true),
                     visible: Some(false),
-                    tick_label_angle: Some(30.0),
                     side: wire::AxisSide::High as i32,
                     ticks: Some(wire::Ticks {
                         kind: Some(wire::TicksKind::Step(wire::TicksStep {
@@ -974,9 +1006,11 @@ fn each_wire_field_decodes_into_the_domain_field_that_it_names() {
                             origin: Some(1.125),
                         })),
                     }),
-                    tick_labels: Some(wire::TickLabels {
-                        kind: Some(wire::TickLabelsKind::Hidden(wire::TickLabelsHidden {})),
-                    }),
+                    tick_labels: wire_tick_labels(
+                        false,
+                        wire::TickLabelTextKind::Auto(wire::TickLabelTextAuto {}),
+                        30.0,
+                    ),
                     ..axis
                 }),
                 y: wire_axis(
@@ -986,21 +1020,22 @@ fn each_wire_field_decodes_into_the_domain_field_that_it_names() {
                     false,
                 )
                 .map(|axis| wire::Axis {
-                    tick_label_angle: Some(-60.0),
                     side: wire::AxisSide::Centre as i32,
                     ticks: Some(wire::Ticks {
                         kind: Some(wire::TicksKind::Values(wire::TicksValues {
                             values: vec![3.0, 3.5],
                         })),
                     }),
-                    tick_labels: Some(wire::TickLabels {
-                        kind: Some(wire::TickLabelsKind::Text(wire::TickLabelsText {
+                    tick_labels: wire_tick_labels(
+                        true,
+                        wire::TickLabelTextKind::Custom(wire::TickLabelTextCustom {
                             labels: vec![
                                 wire_text("low", wire::Interpreter::None).unwrap(),
                                 wire_text("$h$", wire::Interpreter::Latex).unwrap(),
                             ],
-                        })),
-                    }),
+                        }),
+                        -60.0,
+                    ),
                     ..axis
                 }),
                 z: wire_axis(None, wire::Scale::Log, wire_auto_limits(), true),
@@ -1447,10 +1482,11 @@ fn each_wire_field_decodes_into_the_domain_field_that_it_names() {
         limits: Limits::Auto,
         reverse: false,
         ticks: Ticks::Auto,
-        tick_labels: TickLabels::Auto,
-        grid: false,
+        tick_labels: TickLabels::default(),
+        grid: GridLines { visible: false },
         visible: true,
-        tick_label_angle: 0.0,
+        line: AxisLine::default(),
+        tick_marks: TickMarks::default(),
         side: AxisSide::Low,
     };
     let category =
@@ -1494,7 +1530,10 @@ fn each_wire_field_decodes_into_the_domain_field_that_it_names() {
                     step: 0.5,
                     origin: 5.25,
                 },
-                tick_labels: TickLabels::Hidden,
+                tick_labels: TickLabels {
+                    visible: false,
+                    ..TickLabels::default()
+                },
             }),
             non_finite: category(
                 OutOfRange::Rgba {
@@ -1520,7 +1559,7 @@ fn each_wire_field_decodes_into_the_domain_field_that_it_names() {
                 below: category(OutOfRange::Clamp, true, None),
                 above: category(OutOfRange::Strict, false, None),
                 ticks: Ticks::Auto,
-                tick_labels: TickLabels::Auto,
+                tick_labels: TickLabels::default(),
             }),
             non_finite: category(OutOfRange::Strict, false, None),
         },
@@ -1547,7 +1586,12 @@ fn each_wire_field_decodes_into_the_domain_field_that_it_names() {
                     None,
                 ),
                 ticks: Ticks::Values(vec![1.0, 4.0]),
-                tick_labels: TickLabels::Text(vec![Text::plain("one"), Text::new("$4$")]),
+                tick_labels: TickLabels {
+                    text: TickLabelText::Custom {
+                        labels: vec![Text::plain("one"), Text::new("$4$")],
+                    },
+                    ..TickLabels::default()
+                },
             }),
             non_finite: category(OutOfRange::Transparent, false, None),
         },
@@ -1561,7 +1605,7 @@ fn each_wire_field_decodes_into_the_domain_field_that_it_names() {
                 ],
                 outside: category(OutOfRange::Clamp, true, text("out", Interpreter::None)),
                 ticks: Ticks::Values(vec![0.0, 1.0]),
-                tick_labels: TickLabels::Auto,
+                tick_labels: TickLabels::default(),
             }),
             non_finite: category(OutOfRange::Clamp, false, None),
         },
@@ -1655,10 +1699,15 @@ fn each_wire_field_decodes_into_the_domain_field_that_it_names() {
                         step: 0.25,
                         origin: 1.125,
                     },
-                    tick_labels: TickLabels::Hidden,
-                    grid: true,
+                    tick_labels: TickLabels {
+                        visible: false,
+                        angle_deg: 30.0,
+                        ..TickLabels::default()
+                    },
+                    grid: GridLines { visible: true },
                     visible: false,
-                    tick_label_angle: 30.0,
+                    line: AxisLine::default(),
+                    tick_marks: TickMarks::default(),
                     side: AxisSide::High,
                 },
                 y: Axis {
@@ -1667,10 +1716,17 @@ fn each_wire_field_decodes_into_the_domain_field_that_it_names() {
                     limits: Limits::Manual { min: 3.0, max: 4.0 },
                     reverse: false,
                     ticks: Ticks::Values(vec![3.0, 3.5]),
-                    tick_labels: TickLabels::Text(vec![Text::plain("low"), Text::new("$h$")]),
-                    grid: false,
+                    tick_labels: TickLabels {
+                        text: TickLabelText::Custom {
+                            labels: vec![Text::plain("low"), Text::new("$h$")],
+                        },
+                        angle_deg: -60.0,
+                        ..TickLabels::default()
+                    },
+                    grid: GridLines { visible: false },
                     visible: true,
-                    tick_label_angle: -60.0,
+                    line: AxisLine::default(),
+                    tick_marks: TickMarks::default(),
                     side: AxisSide::Centre,
                 },
                 z: Axis {
@@ -1679,10 +1735,11 @@ fn each_wire_field_decodes_into_the_domain_field_that_it_names() {
                     limits: Limits::Auto,
                     reverse: false,
                     ticks: Ticks::Auto,
-                    tick_labels: TickLabels::Auto,
-                    grid: true,
+                    tick_labels: TickLabels::default(),
+                    grid: GridLines { visible: true },
                     visible: true,
-                    tick_label_angle: 0.0,
+                    line: AxisLine::default(),
+                    tick_marks: TickMarks::default(),
                     side: AxisSide::Low,
                 },
                 colourbar: None,
@@ -4367,7 +4424,7 @@ fn hand_encoded_bytes() -> Vec<u8> {
             label.map_or(vec![], |l| length_delimited(1, &l)),
             varint_field(2, scale),
             length_delimited(3, &limits),
-            varint_field(4, u64::from(grid)),
+            length_delimited(14, &varint_field(1, u64::from(grid))),
         ]
         .concat()
     };
@@ -4999,14 +5056,14 @@ fn bytes_encoded_by_hand_from_the_schema_field_numbers_decode_to_the_described_f
                     label: Some(Text::new("$t$ (s)")),
                     scale: Scale::Linear,
                     limits: Limits::Auto,
-                    grid: false,
+                    grid: GridLines { visible: false },
                     ..Axis::default()
                 },
                 y: Axis {
                     label: None,
                     scale: Scale::Log,
                     limits: Limits::Manual { min: 0.1, max: 1.0 },
-                    grid: true,
+                    grid: GridLines { visible: true },
                     ..Axis::default()
                 },
                 z: Axis {
@@ -5016,7 +5073,7 @@ fn bytes_encoded_by_hand_from_the_schema_field_numbers_decode_to_the_described_f
                         min: -1.0,
                         max: 2.0,
                     },
-                    grid: false,
+                    grid: GridLines { visible: false },
                     ..Axis::default()
                 },
                 colourbar: None,

@@ -43,11 +43,11 @@ fn axis_mut(axes: &mut Axes, dimension: Dimension) -> &mut Axis {
 fn an_axis_is_visible_with_level_tick_labels_by_default() {
     let axis = Axis::default();
     assert!(axis.visible);
-    assert_eq!(axis.tick_label_angle, 0.0);
+    assert_eq!(axis.tick_labels.angle_deg, 0.0);
     let axes = Axes::default();
     for axis in [&axes.x, &axes.y, &axes.z] {
         assert!(axis.visible);
-        assert_eq!(axis.tick_label_angle, 0.0);
+        assert_eq!(axis.tick_labels.angle_deg, 0.0);
     }
 }
 
@@ -63,9 +63,10 @@ fn a_visible_level_axis_is_written_without_the_properties_and_reads_back_without
     for name in ["x", "y", "z"] {
         let axis = &value["axes"][0][name];
         assert!(axis.is_object(), "{name}: {axis}");
-        for key in ["visible", "tick_label_angle"] {
-            assert!(axis.get(key).is_none(), "{name}.{key} is written: {axis}");
-        }
+        assert!(axis.get("visible").is_none(), "{name}: {axis}");
+        let labels = &axis["tick_labels"];
+        assert!(labels.is_object(), "{name}: {axis}");
+        assert!(labels.get("angle_deg").is_none(), "{name}: {axis}");
     }
     let restored = Figure::from_json(&text).expect("a file without the properties loads");
     for axis in [
@@ -74,7 +75,7 @@ fn a_visible_level_axis_is_written_without_the_properties_and_reads_back_without
         &restored.axes[0].z,
     ] {
         assert!(axis.visible);
-        assert_eq!(axis.tick_label_angle, 0.0);
+        assert_eq!(axis.tick_labels.angle_deg, 0.0);
     }
     assert_eq!(restored, fig);
 }
@@ -87,13 +88,17 @@ fn a_visible_level_axis_is_written_without_the_properties_and_reads_back_without
 fn a_hidden_or_rotated_axis_is_written_in_the_documented_json_form() {
     let (mut fig, _, _) = single_line_figure();
     fig.axes[0].x.visible = false;
-    fig.axes[0].y.tick_label_angle = 45.0;
+    fig.axes[0].y.tick_labels.angle_deg = 45.0;
     let text = fig.to_json();
     let value: JsonValue = serde_json::from_str(&text).unwrap();
     let axes = &value["axes"][0];
     assert_eq!(axes["x"]["visible"], json!(false));
-    assert!(axes["x"].get("tick_label_angle").is_none(), "{}", axes["x"]);
-    assert_eq!(axes["y"]["tick_label_angle"], json!(45.0));
+    assert!(
+        axes["x"]["tick_labels"].get("angle_deg").is_none(),
+        "{}",
+        axes["x"]
+    );
+    assert_eq!(axes["y"]["tick_labels"]["angle_deg"], json!(45.0));
     assert!(axes["y"].get("visible").is_none(), "{}", axes["y"]);
     assert_eq!(Figure::from_json(&text).expect("own output parses"), fig);
 }
@@ -108,14 +113,17 @@ fn an_absent_visibility_decodes_as_visible_and_an_absent_angle_as_level() {
     for dimension in [Dimension::X, Dimension::Y, Dimension::Z] {
         let axis = axis_mut(&mut fig.axes[0], dimension);
         axis.visible = true;
-        axis.tick_label_angle = 0.0;
+        axis.tick_labels.angle_deg = 0.0;
     }
     let mut wire_figure = wire::Figure::from(&fig);
     let axes = &mut wire_figure.axes[0];
     for axis in [&mut axes.x, &mut axes.y, &mut axes.z] {
         let axis = axis.as_mut().expect("the encoder writes every axis");
         axis.visible = None;
-        axis.tick_label_angle = None;
+        axis.tick_labels
+            .as_mut()
+            .expect("the encoder writes the tick labels")
+            .angle_deg = None;
     }
     let decoded = Figure::from_protobuf(&wire_figure.encode_to_vec()).unwrap();
     assert_eq!(decoded, fig);
@@ -129,16 +137,22 @@ fn an_absent_visibility_decodes_as_visible_and_an_absent_angle_as_level() {
 fn the_visibility_and_angle_of_each_axis_survive_the_binary_format() {
     let (mut fig, _, _) = single_line_figure();
     fig.axes[0].x.visible = false;
-    fig.axes[0].x.tick_label_angle = -0.0;
-    fig.axes[0].y.tick_label_angle = 90.0;
-    fig.axes[0].z.tick_label_angle = 12.5;
+    fig.axes[0].x.tick_labels.angle_deg = -0.0;
+    fig.axes[0].y.tick_labels.angle_deg = 90.0;
+    fig.axes[0].z.tick_labels.angle_deg = 12.5;
     let wire_figure = wire::Figure::from(&fig);
     let axes = &wire_figure.axes[0];
     let written: Vec<(Option<bool>, Option<f64>)> = [&axes.x, &axes.y, &axes.z]
         .into_iter()
         .map(|axis| {
             let axis = axis.as_ref().expect("the encoder writes every axis");
-            (axis.visible, axis.tick_label_angle)
+            let labels = axis.tick_labels.as_ref();
+            (
+                axis.visible,
+                labels
+                    .expect("the encoder writes the tick labels")
+                    .angle_deg,
+            )
         })
         .collect();
     assert_eq!(
@@ -152,7 +166,7 @@ fn the_visibility_and_angle_of_each_axis_survive_the_binary_format() {
     let decoded = Figure::from_protobuf(&fig.to_protobuf()).unwrap();
     assert_eq!(decoded, fig);
     assert!(
-        decoded.axes[0].x.tick_label_angle.is_sign_negative(),
+        decoded.axes[0].x.tick_labels.angle_deg.is_sign_negative(),
         "negative zero must reload as itself"
     );
 }
@@ -176,9 +190,15 @@ fn hidden_axes_and_finite_angles_in_two_dimensions_raise_no_issue() {
             axes.box_ = true;
             axes.y.visible = false;
         }),
-        ("vertical x labels", |axes| axes.x.tick_label_angle = 90.0),
-        ("negative y labels", |axes| axes.y.tick_label_angle = -45.0),
-        ("beyond a full turn", |axes| axes.x.tick_label_angle = 400.0),
+        ("vertical x labels", |axes| {
+            axes.x.tick_labels.angle_deg = 90.0
+        }),
+        ("negative y labels", |axes| {
+            axes.y.tick_labels.angle_deg = -45.0
+        }),
+        ("beyond a full turn", |axes| {
+            axes.x.tick_labels.angle_deg = 400.0
+        }),
     ];
     for (name, change) in cases {
         let (mut fig, _, _) = single_line_figure();
@@ -214,7 +234,7 @@ fn a_tick_label_angle_that_is_not_finite_is_an_error_on_the_axes() {
     for dimension in [Dimension::X, Dimension::Y] {
         for angle in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
             let (mut fig, axes, _) = single_line_figure();
-            axis_mut(&mut fig.axes[0], dimension).tick_label_angle = angle;
+            axis_mut(&mut fig.axes[0], dimension).tick_labels.angle_deg = angle;
             let report = fig.validate();
             assert!(
                 has_error(&report, IssueKind::InvalidTickLabelAngle, axes),
@@ -241,7 +261,7 @@ fn a_tick_label_angle_in_a_three_dimensional_axes_is_ignored_with_a_warning() {
         fig.axes[0].projection = Projection::ThreeD {
             view3d: View3d::default(),
         };
-        axis_mut(&mut fig.axes[0], dimension).tick_label_angle = 30.0;
+        axis_mut(&mut fig.axes[0], dimension).tick_labels.angle_deg = 30.0;
         let report = fig.validate();
         assert_eq!(report.errors, vec![], "{dimension:?}: {report:?}");
         assert!(
@@ -271,7 +291,7 @@ fn a_tick_label_angle_in_a_three_dimensional_axes_is_ignored_with_a_warning() {
 fn the_z_tick_label_angle_of_a_two_dimensional_axes_is_ignored() {
     for angle in [30.0, f64::NAN] {
         let (mut fig, _, _) = single_line_figure();
-        fig.axes[0].z.tick_label_angle = angle;
+        fig.axes[0].z.tick_labels.angle_deg = angle;
         let report = fig.validate();
         assert_eq!(report.errors, vec![], "z at {angle}: {report:?}");
         assert_eq!(report.warnings, vec![], "z at {angle}: {report:?}");

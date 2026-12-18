@@ -430,7 +430,7 @@ fn an_owner_set_of_an_unrelated_property_raises_no_conflict() {
     let mut overlay = Overlay::new();
     record(&mut overlay, f.a, "x.limits", limits(2.0, 3.0));
     let owner = tx([
-        set(f.a, "x.grid", Value::Bool(true)),
+        set(f.a, "x.grid.visible", Value::Bool(true)),
         set(f.a, "y.limits", limits(1.0, 2.0)),
         set(f.a, "title_align", Value::TitleAlign(TitleAlign::Left)),
         set(f.b, "x.limits", limits(1.0, 2.0)),

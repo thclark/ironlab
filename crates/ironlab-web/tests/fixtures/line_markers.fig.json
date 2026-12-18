@@ -393,10 +393,30 @@
       "title": null,
       "title_align": "centre",
       "x": {
+        "scale": "linear",
+        "limits": {
+          "type": "auto"
+        },
+        "reverse": false,
+        "ticks": {
+          "type": "auto"
+        },
+        "line": {},
+        "tick_marks": {},
+        "tick_labels": {
+          "text": {
+            "type": "auto"
+          }
+        },
+        "grid": {
+          "visible": true
+        },
         "label": {
           "content": "Time $t$ (s)",
           "interpreter": "latex"
-        },
+        }
+      },
+      "y": {
         "scale": "linear",
         "limits": {
           "type": "auto"
@@ -405,31 +425,22 @@
         "ticks": {
           "type": "auto"
         },
+        "line": {},
+        "tick_marks": {},
         "tick_labels": {
-          "type": "auto"
+          "text": {
+            "type": "auto"
+          }
         },
-        "grid": true
-      },
-      "y": {
+        "grid": {
+          "visible": true
+        },
         "label": {
           "content": "Displacement $x(t)$ (m)",
           "interpreter": "latex"
-        },
-        "scale": "linear",
-        "limits": {
-          "type": "auto"
-        },
-        "reverse": false,
-        "ticks": {
-          "type": "auto"
-        },
-        "tick_labels": {
-          "type": "auto"
-        },
-        "grid": true
+        }
       },
       "z": {
-        "label": null,
         "scale": "linear",
         "limits": {
           "type": "auto"
@@ -438,10 +449,17 @@
         "ticks": {
           "type": "auto"
         },
+        "line": {},
+        "tick_marks": {},
         "tick_labels": {
-          "type": "auto"
+          "text": {
+            "type": "auto"
+          }
         },
-        "grid": true
+        "grid": {
+          "visible": true
+        },
+        "label": null
       },
       "aspect": {
         "type": "auto"

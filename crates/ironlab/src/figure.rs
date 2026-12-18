@@ -541,7 +541,7 @@ impl Figure {
                 Projection::TwoD | Projection::ThreeD { .. } => [false; 3],
             };
             for (axis, on) in [&mut ir.x, &mut ir.y, &mut ir.z].into_iter().zip(grids) {
-                axis.grid |= on;
+                axis.grid.visible |= on;
             }
         }
         axes

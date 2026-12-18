@@ -36,9 +36,9 @@
 //!   size of 9 pt on a white background, and has a single-cell tile layout.
 //! - An axes is two-dimensional with a full box, an automatic aspect (kept, when it is
 //!   fixed, by shrinking the plot area), a title centred over the plot area and no
-//!   legend. Each of its axes is linear, has automatic limits, automatic ticks and
-//!   automatic tick labels, runs in the usual direction (left to right, bottom to top)
-//!   and has no grid lines.
+//!   legend. Each of its axes is linear, has automatic limits, automatic ticks, a visible
+//!   line, visible tick marks and visible, level, automatic tick labels, runs in the
+//!   usual direction (left to right, bottom to top) and has hidden grid lines.
 //! - A three-dimensional view has an azimuth of −37.5°, an elevation of 30°, a zoom
 //!   of 1 and no pan.
 //! - A line style is a visible, solid, opaque 0.75 pt line in the automatic colour, and a
@@ -94,9 +94,9 @@ pub use artist::{
     StepAt, Surface,
 };
 pub use axes::{
-    AngleUnits, Aspect, AspectAdjust, Axes, Axis, AxisSide, ColourmapName, InsideColourbar,
-    InsideColourbarSide, Limits, PolarAngle, PolarView, Projection, Scale, SphericalView,
-    TickLabels, Ticks, TitleAlign, View3d,
+    AngleUnits, Aspect, AspectAdjust, Axes, Axis, AxisLine, AxisSide, ColourmapName, GridLines,
+    InsideColourbar, InsideColourbarSide, Limits, PolarAngle, PolarView, Projection, Scale,
+    SphericalView, TickLabelText, TickLabels, TickMarks, Ticks, TitleAlign, View3d,
 };
 pub use colour_scale::{
     CategoricalColourScale, ColourCategory, ColourMapping, ColourScale, ColourScaleClass,

@@ -847,7 +847,7 @@ fn axes_fraction_coordinates_are_valid_in_polar_axes_only() {
 #[test]
 fn a_tick_label_angle_on_the_angular_axis_is_ignored_with_a_warning() {
     let (mut fig, axes, _) = line_in(polar(PolarView::default()));
-    fig.axes[0].x.tick_label_angle = 30.0;
+    fig.axes[0].x.tick_labels.angle_deg = 30.0;
     let report = fig.validate();
     assert_eq!(report.errors, vec![], "polar x");
     assert!(
@@ -856,7 +856,7 @@ fn a_tick_label_angle_on_the_angular_axis_is_ignored_with_a_warning() {
     );
 
     let (mut fig, _, _) = line_in(polar(PolarView::default()));
-    fig.axes[0].y.tick_label_angle = 30.0;
+    fig.axes[0].y.tick_labels.angle_deg = 30.0;
     assert_no_issues(&fig.validate(), "polar y");
 
     for (name, projection) in [
@@ -866,9 +866,9 @@ fn a_tick_label_angle_on_the_angular_axis_is_ignored_with_a_warning() {
         for dimension in [Dimension::X, Dimension::Y, Dimension::Z] {
             let (mut fig, axes, _) = line_in(projection);
             match dimension {
-                Dimension::X => fig.axes[0].x.tick_label_angle = 30.0,
-                Dimension::Y => fig.axes[0].y.tick_label_angle = 30.0,
-                Dimension::Z => fig.axes[0].z.tick_label_angle = 30.0,
+                Dimension::X => fig.axes[0].x.tick_labels.angle_deg = 30.0,
+                Dimension::Y => fig.axes[0].y.tick_labels.angle_deg = 30.0,
+                Dimension::Z => fig.axes[0].z.tick_labels.angle_deg = 30.0,
             }
             assert!(
                 has_warning(&fig.validate(), IssueKind::TickLabelAngleIgnored, axes),

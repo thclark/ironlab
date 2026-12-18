@@ -1014,7 +1014,10 @@ fn figure_with_centred_colourbar() -> ironlab_ir::Figure {
             id: BAR_SCALE,
             kind: ColourScaleKind::Continuous(ContinuousColourScale {
                 limits: manual(0.0, 10.0),
-                tick_labels: TickLabels::Hidden,
+                tick_labels: TickLabels {
+                    visible: false,
+                    ..TickLabels::default()
+                },
                 ..ContinuousColourScale::default()
             }),
             ..ColourScale::default()

@@ -55,8 +55,8 @@ fn polar_axes_creates_polar_axes_with_the_default_view_and_both_grids() {
     let id = fig.polar_axes(0, 0).id();
     assert_eq!(polar_view(&fig, id), PolarView::default());
     let a = axes(&fig, id);
-    assert!(a.x.grid, "the angular grid (spokes) is on");
-    assert!(a.y.grid, "the radial grid (circles) is on");
+    assert!(a.x.grid.visible, "the angular grid (spokes) is on");
+    assert!(a.y.grid.visible, "the radial grid (circles) is on");
     assert!(!a.x.reverse, "the default direction is anticlockwise");
     assert_eq!(
         a.aspect,
@@ -78,7 +78,7 @@ fn polar_axes_span_creates_polar_axes_over_several_tiles() {
     let id = fig.polar_axes_span(0, 0, 2, 1).id();
     assert_eq!(polar_view(&fig, id), PolarView::default());
     let a = axes(&fig, id);
-    assert!(a.x.grid && a.y.grid, "both grids are on");
+    assert!(a.x.grid.visible && a.y.grid.visible, "both grids are on");
     assert_eq!(
         fig.axes_span(0, 0, 2, 1).id(),
         id,

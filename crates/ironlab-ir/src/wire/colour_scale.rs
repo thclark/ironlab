@@ -117,8 +117,10 @@ proto_file! {
         message ColourScaleOutOfRange above = 5;
         /// Where the ticks of a colourbar that shows the scale are placed.
         message Ticks ticks = 6;
-        /// What is written at the ticks of a colourbar that shows the scale.
-        message TickLabels tick_labels = 7;
+        /// The number of the tick labels that had a kind of their own.
+        reserved 7;
+        /// The labels written at the ticks of a colourbar that shows the scale.
+        message TickLabels tick_labels = 8;
     }
 
     /// A discrete colour scale: bands between edges, each in one colour of a colourmap.
@@ -137,8 +139,10 @@ proto_file! {
         message ColourScaleOutOfRange above = 5;
         /// Where the ticks of a colourbar that shows the scale are placed.
         message Ticks ticks = 6;
-        /// What is written at the ticks of a colourbar that shows the scale.
-        message TickLabels tick_labels = 7;
+        /// The number of the tick labels that had a kind of their own.
+        reserved 7;
+        /// The labels written at the ticks of a colourbar that shows the scale.
+        message TickLabels tick_labels = 8;
     }
 
     /// The edges of the bands of a discrete colour scale.
@@ -175,8 +179,10 @@ proto_file! {
         message ColourScaleOutOfRange outside = 2;
         /// Where the ticks of a colourbar that shows the scale are placed.
         message Ticks ticks = 3;
-        /// What is written at the ticks of a colourbar that shows the scale.
-        message TickLabels tick_labels = 4;
+        /// The number of the tick labels that had a kind of their own.
+        reserved 4;
+        /// The labels written at the ticks of a colourbar that shows the scale.
+        message TickLabels tick_labels = 5;
     }
 
     /// A categorical colour scale: labelled categories of which a whole number `i` takes

@@ -23,9 +23,9 @@ use crate::artist::{
     StepAt, Surface,
 };
 use crate::axes::{
-    AngleUnits, Aspect, AspectAdjust, Axes, Axis, AxisSide, ColourmapName, InsideColourbar,
-    InsideColourbarSide, Limits, PolarAngle, PolarView, Projection, Scale, SphericalView,
-    TickLabels, Ticks, TitleAlign, View3d,
+    AngleUnits, Aspect, AspectAdjust, Axes, Axis, AxisLine, AxisSide, ColourmapName, GridLines,
+    InsideColourbar, InsideColourbarSide, Limits, PolarAngle, PolarView, Projection, Scale,
+    SphericalView, TickLabelText, TickLabels, TickMarks, Ticks, TitleAlign, View3d,
 };
 use crate::colour_scale::{
     CategoricalColourScale, ColourCategory, ColourScale, ColourScaleKind, ColourScaleLevels,
@@ -966,23 +966,47 @@ ir_value! {
     }
 
     Axis as Axis {
-        optional "label" => label: Text = "The axis label.";
+        plain "visible" => visible: bool =
+            "Whether the axis is drawn; a hidden axis draws no line, tick marks, tick labels or label and reserves no space for them, while its grid lines still follow their own visibility.";
+        plain "side" => side: AxisSide =
+            "The side of the plot on which the axis draws its line, tick marks, tick labels and label: low (left or bottom), centre (through the middle) or high (right or top); honoured by Cartesian axes and by the z axis of cylindrical axes.";
         plain "scale" => scale: Scale =
             "The mapping from data values to positions along the axis.";
         plain "limits" => limits: Limits = "The range of data values shown along the axis.";
         plain "reverse" => reverse: bool =
             "Whether the axis runs from its upper limit to its lower limit: from left to right for a horizontal axis, and from bottom to top for a vertical axis.";
         plain "ticks" => ticks: Ticks = "Where the major ticks of the axis are placed.";
+        plain "line" => line: AxisLine =
+            "The line of the axis: in two-dimensional Cartesian axes the edges of the plot box along the axis and its line through the middle of the plot, and in three-dimensional axes the line of an axis drawn through the middle.";
+        plain "tick_marks" => tick_marks: TickMarks =
+            "The marks drawn at the major ticks of the axis.";
         plain "tick_labels" => tick_labels: TickLabels =
-            "What is written at the major ticks of the axis.";
-        plain "grid" => grid: bool =
-            "Whether grid lines are drawn at the major ticks of this axis.";
+            "The labels written at the major ticks of the axis.";
+        plain "grid" => grid: GridLines =
+            "The grid lines drawn across the plot at the major ticks of the axis.";
+        optional "label" => label: Text = "The axis label.";
+    }
+
+    AxisLine as AxisLine {
         plain "visible" => visible: bool =
-            "Whether the axis is drawn; a hidden axis draws no spine, ticks, tick labels or label and reserves no space for them, while its grid lines still follow the grid setting.";
-        plain "tick_label_angle" => tick_label_angle: f64 =
-            "The angle of every tick label in degrees anticlockwise from horizontal, about the end of the label nearest its tick; ignored by three-dimensional axes.";
-        plain "side" => side: AxisSide =
-            "The side of the plot on which the axis draws its line, tick marks, tick labels and label: low (left or bottom), centre (through the middle) or high (right or top); honoured by Cartesian axes and by the z axis of cylindrical axes.";
+            "Whether the line of the axis is drawn; an axis that draws no line of its own, such as those of polar axes, ignores it.";
+    }
+
+    TickMarks as TickMarks {
+        plain "visible" => visible: bool =
+            "Whether the tick marks are drawn; an axis that draws no tick marks, such as those of polar axes, ignores it.";
+    }
+
+    TickLabels as TickLabels {
+        plain "visible" => visible: bool =
+            "Whether the tick labels are drawn; hidden labels keep their text and reserve no space.";
+        plain "text" => text: TickLabelText = "What the tick labels say.";
+        plain "angle_deg" => angle_deg: f64 =
+            "The angle of every tick label in degrees anticlockwise from horizontal, about the end of the label nearest its tick; ignored by three-dimensional axes and by colourbars.";
+    }
+
+    GridLines as GridLines {
+        plain "visible" => visible: bool = "Whether the grid lines are drawn.";
     }
 
     InsideLegend as InsideLegend {
@@ -1084,7 +1108,7 @@ ir_value! {
         plain "ticks" => ticks: Ticks =
             "Where the ticks of a colourbar that shows the scale are placed.";
         plain "tick_labels" => tick_labels: TickLabels =
-            "What is written at the ticks of a colourbar that shows the scale.";
+            "The labels written at the ticks of a colourbar that shows the scale.";
     }
 
     DiscreteColourScale as DiscreteColourScale {
@@ -1100,7 +1124,7 @@ ir_value! {
         plain "ticks" => ticks: Ticks =
             "Where the ticks of a colourbar that shows the scale are placed; automatic ticks are one per band edge.";
         plain "tick_labels" => tick_labels: TickLabels =
-            "What is written at the ticks of a colourbar that shows the scale.";
+            "The labels written at the ticks of a colourbar that shows the scale.";
     }
 
     IndexedColourScale as IndexedColourScale {
@@ -1111,7 +1135,7 @@ ir_value! {
         plain "ticks" => ticks: Ticks =
             "Where the ticks of a colourbar that shows the scale are placed, at the centres of the entries.";
         plain "tick_labels" => tick_labels: TickLabels =
-            "What is written at the ticks of a colourbar that shows the scale.";
+            "The labels written at the ticks of a colourbar that shows the scale.";
     }
 
     CategoricalColourScale as CategoricalColourScale {
@@ -1336,11 +1360,10 @@ ir_tagged! {
         }
     }
 
-    TickLabels as TickLabels {
+    TickLabelText as TickLabelText {
         Auto {}
-        Hidden {}
-        Text {
-            plain "labels" => 0: Vec<Text> =
+        Custom {
+            plain "labels" => labels: Vec<Text> =
                 "One label for each explicit tick value, in the order of the values.";
         }
     }
@@ -1350,7 +1373,6 @@ ir_tagged! {
         Rgba {
             plain "colour" => colour: Colour = "The colour to use.";
         }
-        None {}
         Colourmapped {}
     }
 

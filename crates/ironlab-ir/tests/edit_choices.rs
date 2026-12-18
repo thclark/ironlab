@@ -21,7 +21,7 @@ const WITH_CHOICES: [ValueType; 48] = [
     ValueType::Scale,
     ValueType::Limits,
     ValueType::Ticks,
-    ValueType::TickLabels,
+    ValueType::TickLabelText,
     ValueType::Aspect,
     ValueType::AspectAdjust,
     ValueType::TitleAlign,
@@ -557,11 +557,12 @@ fn the_choices_of_a_tagged_value_cover_every_variant_it_has() {
         ],
     );
     covered(
-        ValueType::TickLabels,
+        ValueType::TickLabelText,
         vec![
-            Value::TickLabels(TickLabels::Auto),
-            Value::TickLabels(TickLabels::Hidden),
-            Value::TickLabels(TickLabels::Text(vec![Text::plain("a")])),
+            Value::TickLabelText(TickLabelText::Auto),
+            Value::TickLabelText(TickLabelText::Custom {
+                labels: vec![Text::plain("a")],
+            }),
         ],
     );
     covered(
@@ -1411,16 +1412,18 @@ fn explicit_tick_labels_are_available_only_for_as_many_explicit_tick_values() {
     {
         let a = fig.axes_mut(axes).expect("the fixture has its axes");
         a.y.ticks = Ticks::Values(vec![0.0, 1.0]);
-        a.y.tick_labels = TickLabels::Text(vec![Text::plain("zero"), Text::plain("one")]);
+        a.y.tick_labels.text = TickLabelText::Custom {
+            labels: vec![Text::plain("zero"), Text::plain("one")],
+        };
     }
-    let offered = property_choices(&fig, axes, &path("y.tick_labels"));
-    assert_eq!(labels(&offered), ["Automatic", "Hidden", "Explicit text"]);
+    let offered = property_choices(&fig, axes, &path("y.tick_labels.text"));
+    assert_eq!(labels(&offered), ["Automatic", "Explicit text"]);
     assert!(offered.iter().all(Choice::available), "{offered:?}");
 
     // The x axis has automatic ticks, so explicit labels would name nothing.
-    let offered = property_choices(&fig, axes, &path("x.tick_labels"));
-    assert!(offered[0].available() && offered[1].available());
-    let reason = offered[2]
+    let offered = property_choices(&fig, axes, &path("x.tick_labels.text"));
+    assert!(offered[0].available());
+    let reason = offered[1]
         .unavailable
         .expect("explicit labels are unavailable without explicit values");
     assert!(reason.contains("explicit values"), "{reason}");

@@ -42,7 +42,7 @@ mod common;
 use common::has_error_at;
 use ironlab::ir::{
     Cell, ColourScale, ColourScaleKind, InsideColourbar, IssueKind, OutOfRange, Panel,
-    PanelColourbar, PanelContent, PanelLegend, TickLabels, Ticks,
+    PanelColourbar, PanelContent, PanelLegend, TickLabelText, TickLabels, Ticks,
 };
 use ironlab::prelude::*;
 
@@ -353,7 +353,7 @@ fn tick_setters_set_the_ticks_of_the_scale() {
     let c = fig.colour_scale().ticks([0.0, 0.5, 1.0]).id();
     assert_eq!(
         ticks_of(&fig, c),
-        (Ticks::Values(vec![0.0, 0.5, 1.0]), TickLabels::Auto)
+        (Ticks::Values(vec![0.0, 0.5, 1.0]), TickLabels::default())
     );
 
     let d = fig
@@ -376,7 +376,13 @@ fn tick_setters_set_the_ticks_of_the_scale() {
         .id();
     assert_eq!(
         ticks_of(&fig, i),
-        (Ticks::Values(vec![0.0, 2.0]), TickLabels::Hidden)
+        (
+            Ticks::Values(vec![0.0, 2.0]),
+            TickLabels {
+                visible: false,
+                ..TickLabels::default()
+            }
+        )
     );
 }
 
@@ -393,11 +399,12 @@ fn tick_labels_take_value_label_pairs_and_set_ticks_and_labels_together() {
         ticks_of(&fig, terrain),
         (
             Ticks::Values(vec![0.0, 128.0, 255.0]),
-            TickLabels::Text(vec![
-                Text::from("water"),
-                Text::from("land"),
-                Text::from("ice")
-            ])
+            TickLabels {
+                text: TickLabelText::Custom {
+                    labels: vec![Text::from("water"), Text::from("land"), Text::from("ice")]
+                },
+                ..TickLabels::default()
+            }
         )
     );
     assert!(fig.validate().is_valid(), "{:?}", fig.validate());

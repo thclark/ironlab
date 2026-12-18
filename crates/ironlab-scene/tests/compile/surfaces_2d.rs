@@ -3,7 +3,7 @@
 //! A 2D axes shows a surface from directly above, so the grid alone places the faces and the field only colours them.
 //! The marking of the faces as dense content, which a 2D axes shares with a 3D one, is pinned in `dense`.
 
-use ironlab_ir::{Artist, ColourSpec, Grid, Limits, NodeId, Scale, Surface, TickLabels};
+use ironlab_ir::{Artist, ColourSpec, Grid, Limits, NodeId, Scale, Surface};
 use ironlab_scene::Scene;
 use ironlab_scene::maths::colourmap::VIRIDIS;
 
@@ -526,7 +526,7 @@ fn exponent_surface_vertices(log: [bool; 2]) -> Vec<[f64; 2]> {
             min: lift(on, min),
             max: lift(on, max),
         };
-        axis.tick_labels = TickLabels::Hidden;
+        axis.tick_labels.visible = false;
         if on {
             axis.scale = Scale::Log;
         }

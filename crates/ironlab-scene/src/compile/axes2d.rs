@@ -1,6 +1,6 @@
 //! Two-dimensional axes: margins, grid, box, ticks, labels, title, artists and legend.
 
-use ironlab_ir::{Axes, AxisSide, NodeId, TitleAlign};
+use ironlab_ir::{Axes, Axis, AxisSide, NodeId, TitleAlign};
 
 use crate::display::{Item, ItemKind, Point, Rect, Stroke};
 use crate::hit::{AxesHit, AxesHitKind, AxisMap, HitMap};
@@ -469,7 +469,7 @@ fn draw_grid(input: &AxesInput, x: &AxisMap, y: &AxisMap, out: &mut Vec<Item>) {
     let (axes, plot) = (input.axes, input.plot);
     let mut b = PathBuilder::new();
     let interior = |v: f64, lo: f64, hi: f64| v > lo.min(hi) + 1e-6 && v < lo.max(hi) - 1e-6;
-    if axes.x.grid {
+    if axes.x.grid.visible {
         for tick in &input.decor.ticks[0].major {
             let fx = x.to_figure(*tick);
             if fx.is_finite() && interior(fx, plot.x, plot.right()) {
@@ -480,7 +480,7 @@ fn draw_grid(input: &AxesInput, x: &AxisMap, y: &AxisMap, out: &mut Vec<Item>) {
             }
         }
     }
-    if axes.y.grid {
+    if axes.y.grid.visible {
         for tick in &input.decor.ticks[1].major {
             let fy = y.to_figure(*tick);
             if fy.is_finite() && interior(fy, plot.y, plot.bottom()) {
@@ -501,19 +501,23 @@ fn draw_grid(input: &AxesInput, x: &AxisMap, y: &AxisMap, out: &mut Vec<Item>) {
 
 /// Draws the axes box (or the line of each axis) and inward tick marks.
 ///
-/// The box consists of the spines of the two axes: the bottom and top edges belong to the x axis, and the left and
+/// The box consists of the lines of the two axes: the bottom and top edges belong to the x axis, and the left and
 /// right edges to the y axis. With the box on, the whole frame is drawn and carries tick marks on every edge, and an
 /// axis through the middle adds its own line, with tick marks, across the plot area. With the box off, each axis draws
-/// only its own line, on its side, with its tick marks. A hidden axis draws neither its spines nor its tick marks, so
-/// hiding both axes removes the box. While both axes are shown on the low side the box is drawn as one rectangle (or
-/// one polyline without the box), exactly as before axes could be hidden or moved.
+/// only its own line, on its side, with its tick marks. An axis that is hidden, or whose line is hidden, draws none of
+/// its edges and no line through the middle, so hiding both removes the box; an axis that is hidden, or whose tick
+/// marks are hidden, draws no tick marks. The two are independent: the marks of a hidden line stand where they would
+/// with the line. While the lines of both axes are drawn on the low side the box is one rectangle (or one polyline
+/// without the box).
 ///
 /// Tick marks point into the plot area from an edge, and towards the high side from a line through the middle, whose
 /// labels lie on its low side.
 fn draw_box_and_ticks(ctx: &Ctx, input: &AxesInput, x: &AxisMap, y: &AxisMap, out: &mut Vec<Item>) {
     let (axes, plot) = (input.axes, input.plot);
     let (l, r, t, bt) = (plot.x, plot.right(), plot.y, plot.bottom());
-    let (x_shown, y_shown) = (axes.x.visible, axes.y.visible);
+    let lined = |axis: &Axis| axis.visible && axis.line.visible;
+    let marked = |axis: &Axis| axis.visible && axis.tick_marks.visible;
+    let (x_shown, y_shown) = (lined(&axes.x), lined(&axes.y));
     let (x_side, y_side) = (axes.x.side, axes.y.side);
     let (x_at, y_at) = (x_line(x_side, plot), y_line(y_side, plot));
     let both_low = x_side == AxisSide::Low && y_side == AxisSide::Low;
@@ -579,7 +583,7 @@ fn draw_box_and_ticks(ctx: &Ctx, input: &AxesInput, x: &AxisMap, y: &AxisMap, ou
             b.polyline(&[Point::new(fx, x_at), Point::new(fx, x_at - len)], false);
         }
     };
-    if x_shown {
+    if marked(&axes.x) {
         xt.major.iter().for_each(|v| vertical(*v, length));
         xt.minor.iter().for_each(|v| vertical(*v, 0.6 * length));
     }
@@ -600,7 +604,7 @@ fn draw_box_and_ticks(ctx: &Ctx, input: &AxesInput, x: &AxisMap, y: &AxisMap, ou
             b.polyline(&[Point::new(y_at, fy), Point::new(y_at + len, fy)], false);
         }
     };
-    if y_shown {
+    if marked(&axes.y) {
         yt.major.iter().for_each(|v| horizontal(*v, length));
         yt.minor.iter().for_each(|v| horizontal(*v, 0.6 * length));
     }

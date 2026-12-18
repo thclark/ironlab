@@ -252,7 +252,7 @@ fn grid_lines_of_a_reversed_axis_follow_its_ticks() {
     let (mut fx, ax, _) = sine_axes();
     let axes = fx.ax(ax);
     axes.y.reverse = true;
-    axes.y.grid = true;
+    axes.y.grid.visible = true;
     axes.y.limits = Limits::Manual {
         min: -1.0,
         max: 0.5,
@@ -336,8 +336,8 @@ fn tick_labels_of_a_reversed_three_dimensional_axis_are_mirrored_with_its_data()
         }
         axes.x.reverse = reverse;
         // Only x is labelled, so that no label of another axis can be mistaken for one of x.
-        axes.y.tick_labels = ironlab_ir::TickLabels::Hidden;
-        axes.z.tick_labels = ironlab_ir::TickLabels::Hidden;
+        axes.y.tick_labels.visible = false;
+        axes.z.tick_labels.visible = false;
         let scene = compile_figure(&fx.build());
         let b = crate::probe::text_bbox(&leaves(&scene), text)
             .unwrap_or_else(|| panic!("{text} is drawn"));

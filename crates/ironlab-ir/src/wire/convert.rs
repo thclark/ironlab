@@ -10,21 +10,22 @@ use std::collections::BTreeMap;
 use crate::error::{IrError, ProtobufError};
 use crate::wire as w;
 use crate::{
-    AngleUnits, Artist, Aspect, AspectAdjust, Axes, Axis, AxisLink, AxisSide, Bar, BarOffset,
-    BarWidth, BinRule, Binning, Binning2d, Bins, CategoricalColourScale, Cell, CellEdges, CellGap,
-    Cells, Colour, ColourCategory, ColourScale, ColourScaleKind, ColourScaleLevels,
-    ColourScaleNorm, ColourScaleOutOfRange, ColourSpec, ColourbarOrientation,
+    AngleUnits, Artist, Aspect, AspectAdjust, Axes, Axis, AxisLine, AxisLink, AxisSide, Bar,
+    BarOffset, BarWidth, BinRule, Binning, Binning2d, Bins, CategoricalColourScale, Cell,
+    CellEdges, CellGap, Cells, Colour, ColourCategory, ColourScale, ColourScaleKind,
+    ColourScaleLevels, ColourScaleNorm, ColourScaleOutOfRange, ColourSpec, ColourbarOrientation,
     ColourbarTitlePlacement, Colourmap, ColourmapName, ContinuousColourScale, Contour,
     ContourPlacement, Coords, DEFAULT_BAR_ROWS, DashStyle, DataArray, Dimension,
-    DiscreteColourScale, Edit, Embolden, Figure, FigureSize, FillStyle, FontSetId, Grid, HistNorm,
-    Image, ImagePlacement, ImagePlane, IndexedColourScale, InsideColourbar, InsideColourbarSide,
-    InsideLegend, Interpreter, Legend, LegendEntries, LegendEntryColumns, LegendEntryLayout,
-    LegendEntryOrder, LegendItem, LegendItemContent, LegendLocation, LegendSample, Levels, Limits,
-    LineStyle, MarkerShape, MarkerStyle, NdArray, NdArrayElement, Node, NodeId, Orientation,
-    OutOfRange, Panel, PanelColourbar, PanelContent, PanelLegend, PanelLocation, Parameter, PerBar,
-    PixelRange, PolarAngle, PolarView, Projection, Provenance, Quiver, QuiverScale, ScalarImage,
-    Scale, Series, SphericalView, Stairs, StairsData, StepAt, Surface, Text, TickLabels, Ticks,
-    TileLayout, TitleAlign, TrackSize, Transaction, Value, Values, View3d,
+    DiscreteColourScale, Edit, Embolden, Figure, FigureSize, FillStyle, FontSetId, Grid, GridLines,
+    HistNorm, Image, ImagePlacement, ImagePlane, IndexedColourScale, InsideColourbar,
+    InsideColourbarSide, InsideLegend, Interpreter, Legend, LegendEntries, LegendEntryColumns,
+    LegendEntryLayout, LegendEntryOrder, LegendItem, LegendItemContent, LegendLocation,
+    LegendSample, Levels, Limits, LineStyle, MarkerShape, MarkerStyle, NdArray, NdArrayElement,
+    Node, NodeId, Orientation, OutOfRange, Panel, PanelColourbar, PanelContent, PanelLegend,
+    PanelLocation, Parameter, PerBar, PixelRange, PolarAngle, PolarView, Projection, Provenance,
+    Quiver, QuiverScale, ScalarImage, Scale, Series, SphericalView, Stairs, StairsData, StepAt,
+    Surface, Text, TickLabelText, TickLabels, TickMarks, Ticks, TileLayout, TitleAlign, TrackSize,
+    Transaction, Value, Values, View3d,
 };
 
 type Result<T> = std::result::Result<T, ProtobufError>;
@@ -348,14 +349,41 @@ fn encode_ticks(ticks: &Ticks) -> w::Ticks {
 }
 
 fn encode_tick_labels(labels: &TickLabels) -> w::TickLabels {
-    let kind = match labels {
-        TickLabels::Auto => w::TickLabelsKind::Auto(w::TickLabelsAuto {}),
-        TickLabels::Hidden => w::TickLabelsKind::Hidden(w::TickLabelsHidden {}),
-        TickLabels::Text(texts) => w::TickLabelsKind::Text(w::TickLabelsText {
-            labels: texts.iter().map(encode_text).collect(),
-        }),
+    w::TickLabels {
+        visible: Some(labels.visible),
+        text: Some(encode_tick_label_text(&labels.text)),
+        angle_deg: Some(labels.angle_deg),
+    }
+}
+
+fn encode_tick_label_text(text: &TickLabelText) -> w::TickLabelText {
+    let kind = match text {
+        TickLabelText::Auto => w::TickLabelTextKind::Auto(w::TickLabelTextAuto {}),
+        TickLabelText::Custom { labels: texts } => {
+            w::TickLabelTextKind::Custom(w::TickLabelTextCustom {
+                labels: texts.iter().map(encode_text).collect(),
+            })
+        }
     };
-    w::TickLabels { kind: Some(kind) }
+    w::TickLabelText { kind: Some(kind) }
+}
+
+fn encode_axis_line(line: AxisLine) -> w::AxisLine {
+    w::AxisLine {
+        visible: Some(line.visible),
+    }
+}
+
+fn encode_tick_marks(marks: TickMarks) -> w::TickMarks {
+    w::TickMarks {
+        visible: Some(marks.visible),
+    }
+}
+
+fn encode_grid_lines(grid: GridLines) -> w::GridLines {
+    w::GridLines {
+        visible: Some(grid.visible),
+    }
 }
 
 fn encode_axis(axis: &Axis) -> w::Axis {
@@ -363,12 +391,13 @@ fn encode_axis(axis: &Axis) -> w::Axis {
         label: axis.label.as_ref().map(encode_text),
         scale: axis.scale.to_wire(),
         limits: Some(encode_limits(axis.limits)),
-        grid: Some(axis.grid),
+        grid: Some(encode_grid_lines(axis.grid)),
+        line: Some(encode_axis_line(axis.line)),
+        tick_marks: Some(encode_tick_marks(axis.tick_marks)),
         reverse: Some(axis.reverse),
         ticks: Some(encode_ticks(&axis.ticks)),
         tick_labels: Some(encode_tick_labels(&axis.tick_labels)),
         visible: Some(axis.visible),
-        tick_label_angle: Some(axis.tick_label_angle),
         side: axis.side.to_wire(),
     }
 }
@@ -1737,21 +1766,60 @@ fn decode_ticks(wire: Option<w::Ticks>, at: &str) -> Result<Ticks> {
 }
 
 fn decode_tick_labels(wire: Option<w::TickLabels>, at: &str) -> Result<TickLabels> {
+    let default = TickLabels::default();
+    let Some(wire) = wire else {
+        return Ok(default);
+    };
+    Ok(TickLabels {
+        visible: wire.visible.unwrap_or(default.visible),
+        text: decode_tick_label_text(wire.text, &join(at, "text"))?,
+        angle_deg: wire.angle_deg.unwrap_or(default.angle_deg),
+    })
+}
+
+fn decode_tick_label_text(wire: Option<w::TickLabelText>, at: &str) -> Result<TickLabelText> {
     Ok(match wire.and_then(|labels| labels.kind) {
-        None => TickLabels::default(),
-        Some(w::TickLabelsKind::Auto(_)) => TickLabels::Auto,
-        Some(w::TickLabelsKind::Hidden(_)) => TickLabels::Hidden,
-        Some(w::TickLabelsKind::Text(text)) => {
-            let at = join(at, "text");
-            TickLabels::Text(
-                text.labels
+        None => TickLabelText::default(),
+        Some(w::TickLabelTextKind::Auto(_)) => TickLabelText::Auto,
+        Some(w::TickLabelTextKind::Custom(text)) => {
+            let at = join(at, "custom");
+            TickLabelText::Custom {
+                labels: text
+                    .labels
                     .into_iter()
                     .enumerate()
                     .map(|(i, label)| decode_text(label, &join(&at, &format!("labels[{i}]"))))
                     .collect::<Result<Vec<Text>>>()?,
-            )
+            }
         }
     })
+}
+
+fn decode_axis_line(wire: Option<w::AxisLine>) -> AxisLine {
+    let default = AxisLine::default();
+    AxisLine {
+        visible: wire
+            .and_then(|line| line.visible)
+            .unwrap_or(default.visible),
+    }
+}
+
+fn decode_tick_marks(wire: Option<w::TickMarks>) -> TickMarks {
+    let default = TickMarks::default();
+    TickMarks {
+        visible: wire
+            .and_then(|marks| marks.visible)
+            .unwrap_or(default.visible),
+    }
+}
+
+fn decode_grid_lines(wire: Option<w::GridLines>) -> GridLines {
+    let default = GridLines::default();
+    GridLines {
+        visible: wire
+            .and_then(|grid| grid.visible)
+            .unwrap_or(default.visible),
+    }
 }
 
 fn decode_axis(wire: Option<w::Axis>, at: &str) -> Result<Axis> {
@@ -1767,9 +1835,10 @@ fn decode_axis(wire: Option<w::Axis>, at: &str) -> Result<Axis> {
         reverse: wire.reverse.unwrap_or(default.reverse),
         ticks: decode_ticks(wire.ticks, &join(at, "ticks"))?,
         tick_labels: decode_tick_labels(wire.tick_labels, &join(at, "tick_labels"))?,
-        grid: wire.grid.unwrap_or(default.grid),
+        grid: decode_grid_lines(wire.grid),
+        line: decode_axis_line(wire.line),
+        tick_marks: decode_tick_marks(wire.tick_marks),
         visible: wire.visible.unwrap_or(default.visible),
-        tick_label_angle: wire.tick_label_angle.unwrap_or(default.tick_label_angle),
         side: decode_enum(wire.side, Some(default.side), at, "side")?,
     })
 }
@@ -2775,6 +2844,18 @@ fn encode_value(value: &Value) -> w::Value {
         Value::TickLabels(v) => w::ValueKind::TickLabels(w::ValueTickLabels {
             value: Some(encode_tick_labels(v)),
         }),
+        Value::TickLabelText(v) => w::ValueKind::TickLabelText(w::ValueTickLabelText {
+            value: Some(encode_tick_label_text(v)),
+        }),
+        Value::AxisLine(v) => w::ValueKind::AxisLine(w::ValueAxisLine {
+            value: Some(encode_axis_line(*v)),
+        }),
+        Value::TickMarks(v) => w::ValueKind::TickMarks(w::ValueTickMarks {
+            value: Some(encode_tick_marks(*v)),
+        }),
+        Value::GridLines(v) => w::ValueKind::GridLines(w::ValueGridLines {
+            value: Some(encode_grid_lines(*v)),
+        }),
         Value::ColourSpec(v) => w::ValueKind::ColourSpec(w::ValueColourSpec {
             value: Some(encode_colour_spec(*v)),
         }),
@@ -3216,6 +3297,22 @@ fn decode_value(wire: w::Value, at: &str) -> Result<Value> {
         w::ValueKind::TickLabels(v) => {
             let (labels, at) = value_message(v.value, at, "tick_labels_value")?;
             Value::TickLabels(decode_tick_labels(Some(labels), &at)?)
+        }
+        w::ValueKind::TickLabelText(v) => {
+            let (text, at) = value_message(v.value, at, "tick_label_text_value")?;
+            Value::TickLabelText(decode_tick_label_text(Some(text), &at)?)
+        }
+        w::ValueKind::AxisLine(v) => {
+            let (line, _) = value_message(v.value, at, "axis_line_value")?;
+            Value::AxisLine(decode_axis_line(Some(line)))
+        }
+        w::ValueKind::TickMarks(v) => {
+            let (marks, _) = value_message(v.value, at, "tick_marks_value")?;
+            Value::TickMarks(decode_tick_marks(Some(marks)))
+        }
+        w::ValueKind::GridLines(v) => {
+            let (grid, _) = value_message(v.value, at, "grid_lines_value")?;
+            Value::GridLines(decode_grid_lines(Some(grid)))
         }
         w::ValueKind::ColourSpec(v) => {
             let (spec, _) = value_message(v.value, at, "colour_spec_value")?;

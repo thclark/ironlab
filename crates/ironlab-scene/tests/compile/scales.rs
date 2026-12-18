@@ -555,8 +555,8 @@ fn grid_lines_are_drawn_at_major_ticks_only_when_enabled() {
     let off = compile_figure(&fx.fig);
     assert!(full_height_verticals(&leaves(&off), &off, ax).is_empty());
 
-    fx.ax(ax).x.grid = true;
-    fx.ax(ax).y.grid = true;
+    fx.ax(ax).x.grid.visible = true;
+    fx.ax(ax).y.grid.visible = true;
     let on = compile_figure(&fx.build());
     let plot = axes_hit(&on, ax).plot_rect;
     let leaves = leaves(&on);
