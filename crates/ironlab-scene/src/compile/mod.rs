@@ -282,8 +282,8 @@ fn arrange(
 ///   series is read at the source index of what it colours: a marker and an end of a gradient segment at the index
 ///   of its point, and a segment coloured by one value per segment at the index of the first source segment it
 ///   replaces, the one leaving its first point.
-/// - **Series.** A series draws its line unless its dash or its line colour is `none`, and its markers unless their
-///   shape is `none`. With one colour value per point, a colour-mapped line strokes each segment as a gradient: a
+/// - **Series.** A series draws its line when the line is visible, faded by the opacity of the line, and its markers
+///   unless their shape is `none`. With one colour value per point, a colour-mapped line strokes each segment as a gradient: a
 ///   run of pieces of one colour, laid end to end, of equal length, as many as the segment needs for no piece to be
 ///   longer than 1 pt but at most 256, so that their number depends only on the segment's length on the page; each
 ///   piece takes the colour that the straight sRGB interpolation between the colours of the segment's two points
@@ -319,7 +319,9 @@ fn arrange(
 /// - **Colour order.** Automatic colours are taken from the Okabe–Ito palette without black, starting at orange:
 ///   `#E69F00`, `#56B4E9`, `#009E73`, `#F0E442`, `#0072B2`, `#D55E00`, `#CC79A7`, after which the order repeats.
 ///   Within each axes, every series and quiver whose primary colour, its `line.colour`, is `ColourSpec::Auto` takes
-///   the next entry, in the order in which the axes lists its artists and including hidden artists. Artists with an
+///   the next entry, in the order in which the axes lists its artists and including hidden artists and hidden lines.
+///   Bars take one entry when their visible face or edge is automatic, and stairs when their visible line or fill is;
+///   a hidden part takes none. Artists with an
 ///   explicit or colourmapped primary colour, and contour and surface artists, take no entry, with one exception: a
 ///   series whose line is colour-mapped by one value per segment and that draws markers with an automatic face or
 ///   edge takes the next entry as its own colour, in which those markers are drawn. A marker face or edge set to
@@ -341,9 +343,10 @@ fn arrange(
 ///   means `ColourSpec::Colourmapped`. A quiver whose colour is colourmapped, and the colourmapped line of a series
 ///   without colour data, has no number to map, so it takes the middle colour of viridis whatever scales the axes
 ///   uses; so does
-///   a colourmapped contour or surface colour of an artist that names no usable scale. The isolines of a filled
-///   contour are drawn only when their colour is an explicit colour, because colourmapped isolines would coincide
-///   with the band colours.
+///   a colourmapped contour or surface colour of an artist that names no usable scale.
+/// - **Parts.** A line, edge, face or fill is drawn only when it is visible, whatever its style, and its opacity
+///   multiplies the alpha of its colour in the plot and in the legend. The opacity of a line does not fade the markers
+///   that follow its colour.
 /// - **Contour levels.** A contour without levels of its own takes them from its colour scale: the band edges of a
 ///   discrete scale, so that the contour agrees with the bands of the scale; the half-integers 0.5, 1.5, …, n − 1.5
 ///   between the n entries of an indexed or categorical scale, so that each band holds one whole number and takes

@@ -277,7 +277,8 @@ fn compilation_is_deterministic() {
         &g,
         |a, b| a * a - b * b,
         |c| {
-            c.fill = true;
+            c.fill.visible = true;
+            c.line.visible = false;
             c.levels = Some(Levels::Auto { count: 6 });
         },
     );

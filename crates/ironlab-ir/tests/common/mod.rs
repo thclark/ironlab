@@ -12,6 +12,24 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use ironlab_ir::*;
 
+/// Returns `default` shown in the given colour, or hidden in its own colour for `None`.
+pub fn fill_in(colour: Option<ColourSpec>, default: FillStyle) -> FillStyle {
+    FillStyle {
+        visible: colour.is_some(),
+        colour: colour.unwrap_or(default.colour),
+        ..default
+    }
+}
+
+/// Returns `default` shown in the given colour, or hidden in its own colour for `None`.
+pub fn line_in(colour: Option<ColourSpec>, default: LineStyle) -> LineStyle {
+    LineStyle {
+        visible: colour.is_some(),
+        colour: colour.unwrap_or(default.colour),
+        ..default
+    }
+}
+
 /// The fields of the wire schema whose IR values may be absent (an optional title, label,
 /// legend, inside colourbar, label, name of a data array, coordinate array, colour or alpha array, colour
 /// scale reference, the base of a series, contour levels, pixel range or plane offset, the colour data and
@@ -532,8 +550,15 @@ pub fn colour_scale_variants_figure() -> Figure {
             grid: Grid::Rectilinear { x: gx, y: gy },
             z: ramp,
             levels: None,
-            fill: true,
+            fill: FillStyle {
+                visible: true,
+                ..Contour::default().fill
+            },
             colour_scale: Some(bands),
+            line: LineStyle {
+                visible: false,
+                ..Contour::default().line
+            },
             ..Contour::default()
         }),
     );
@@ -559,8 +584,8 @@ pub fn colour_scale_variants_figure() -> Figure {
             x: px,
             y: px,
             line: LineStyle {
+                visible: false,
                 colour: ColourSpec::Colourmapped,
-                dash: DashStyle::None,
                 ..LineStyle::default()
             },
             marker: MarkerStyle {
@@ -580,8 +605,14 @@ pub fn colour_scale_variants_figure() -> Figure {
             id,
             grid: Grid::Rectilinear { x: gx, y: gy },
             z: positive,
-            face: ColourSpec::Colourmapped,
-            edge: ColourSpec::Colourmapped,
+            face: FillStyle {
+                colour: ColourSpec::Colourmapped,
+                ..Surface::default().face
+            },
+            edge: LineStyle {
+                colour: ColourSpec::Colourmapped,
+                ..Surface::default().edge
+            },
             colour_scale: Some(listed_log),
             ..Surface::default()
         }),
@@ -1210,8 +1241,9 @@ pub fn kitchen_sink_figure() -> Figure {
         DashStyle::Dashed,
         DashStyle::Dotted,
         DashStyle::DashDot,
-        DashStyle::None,
     ];
+    // The lines of two series in every twenty are hidden, one of them with markers alone.
+    let hidden_line = |k: usize| k % 5 == 4 || k % 4 == 2;
     let colour_specs = [
         ColourSpec::Auto,
         ColourSpec::Rgba {
@@ -1270,9 +1302,14 @@ pub fn kitchen_sink_figure() -> Figure {
                 y: t_nan,
                 z: None,
                 line: LineStyle {
-                    colour: colour_specs[k % colour_specs.len()],
+                    visible: !hidden_line(k),
+                    colour: match colour_specs[k % colour_specs.len()] {
+                        ColourSpec::None => ColourSpec::Auto,
+                        colour => colour,
+                    },
                     width_pt: 0.25 * (k + 1) as f64,
                     dash: dashes[k % dashes.len()],
+                    opacity: if k == 3 { 0.625 } else { 1.0 },
                 },
                 marker: MarkerStyle {
                     shape,
@@ -1289,15 +1326,18 @@ pub fn kitchen_sink_figure() -> Figure {
                 // One series is filled down to a positive base (the y axis is
                 // logarithmic), so that every fill property is written and read.
                 base: (k == 1).then_some(0.5),
-                fill: if k == 1 {
-                    ColourSpec::Rgba {
-                        // Eight-bit channels, which JSON writes exactly.
-                        colour: Colour::rgb(64.0 / 255.0, 128.0 / 255.0, 192.0 / 255.0),
-                    }
-                } else {
-                    ColourSpec::None
+                fill: FillStyle {
+                    visible: k == 1,
+                    colour: if k == 1 {
+                        ColourSpec::Rgba {
+                            // Eight-bit channels, which JSON writes exactly.
+                            colour: Colour::rgb(64.0 / 255.0, 128.0 / 255.0, 192.0 / 255.0),
+                        }
+                    } else {
+                        ColourSpec::Auto
+                    },
+                    opacity: if k == 1 { 0.375 } else { 1.0 },
                 },
-                fill_opacity: if k == 1 { 0.375 } else { 1.0 },
             }),
         );
     }
@@ -1323,10 +1363,10 @@ pub fn kitchen_sink_figure() -> Figure {
             y: t,
             z: None,
             line: LineStyle {
+                visible: false,
                 colour: ColourSpec::Rgba {
                     colour: Colour::BLACK,
                 },
-                dash: DashStyle::None,
                 ..LineStyle::default()
             },
             marker: MarkerStyle {
@@ -1351,8 +1391,8 @@ pub fn kitchen_sink_figure() -> Figure {
             x: t,
             y: t_nan,
             line: LineStyle {
+                visible: false,
                 colour: ColourSpec::Colourmapped,
-                dash: DashStyle::None,
                 ..LineStyle::default()
             },
             marker: MarkerStyle {
@@ -1381,7 +1421,10 @@ pub fn kitchen_sink_figure() -> Figure {
             grid: Grid::Rectilinear { x: gx, y: gy },
             z: field,
             levels: Some(Levels::Auto { count: 7 }),
-            fill: false,
+            fill: FillStyle {
+                visible: false,
+                ..Contour::default().fill
+            },
             placement: ContourPlacement::Plane { z: None },
             colour_scale: Some(contour_scale),
             ..Contour::default()
@@ -1397,11 +1440,18 @@ pub fn kitchen_sink_figure() -> Figure {
             levels: Some(Levels::Explicit {
                 values: vec![1.0, 2.5, 4.0],
             }),
-            fill: true,
+            fill: FillStyle {
+                visible: true,
+                opacity: 0.75,
+                ..Contour::default().fill
+            },
             placement: ContourPlacement::Plane { z: Some(-1.5) },
             colour_scale: Some(contour_scale),
-            line_opacity: 0.5,
-            fill_opacity: 0.75,
+            line: LineStyle {
+                visible: false,
+                opacity: 0.5,
+                ..Contour::default().line
+            },
             ..Contour::default()
         }),
     );
@@ -1497,7 +1547,7 @@ pub fn kitchen_sink_figure() -> Figure {
             y: t,
             z: Some(t),
             line: LineStyle {
-                dash: DashStyle::None,
+                visible: false,
                 ..LineStyle::default()
             },
             marker: MarkerStyle {
@@ -1566,17 +1616,23 @@ pub fn kitchen_sink_figure() -> Figure {
             grid: Grid::Curvilinear { x: cx, y: cy },
             z: field,
             colour: None,
-            face: ColourSpec::Rgba {
-                colour: Colour::WHITE,
+            face: FillStyle {
+                colour: ColourSpec::Rgba {
+                    colour: Colour::WHITE,
+                },
+                opacity: 0.25,
+                ..Surface::default().face
             },
-            edge: ColourSpec::Colourmapped,
-            edge_width_pt: 0.3,
+            edge: LineStyle {
+                colour: ColourSpec::Colourmapped,
+                width_pt: 0.3,
+                opacity: 0.75,
+                ..Surface::default().edge
+            },
             colour_scale: Some(surface_scale),
             // One array is shared by the faces and the edges, as the IR allows.
             face_alpha: Some(cx),
             edge_alpha: Some(cx),
-            face_opacity: 0.25,
-            edge_opacity: 0.75,
         }),
     );
     // Images on the walls of the 3D axes: a hidden true-colour image of floating-point
@@ -1823,9 +1879,10 @@ pub fn kitchen_sink_figure() -> Figure {
                     LegendItem::custom(
                         LegendSample::Line {
                             line: LineStyle {
-                                colour: ColourSpec::None,
+                                visible: false,
                                 width_pt: 1.25,
-                                dash: DashStyle::None,
+                                opacity: 1.0,
+                                ..LineStyle::default()
                             },
                             marker: MarkerStyle {
                                 shape: MarkerShape::TriangleUp,
@@ -2017,9 +2074,9 @@ fn add_bars_stairs_and_cells(b: &mut FigureBuilder, axes: NodeId, bytes: NodeId,
     let codes = b.vector(&[0.0, 1.0, 2.0, 3.0]);
 
     for (k, (values, face, colour)) in [
-        (first, ColourSpec::Auto, None),
-        (second, ColourSpec::Colourmapped, Some(codes)),
-        (gappy, ColourSpec::None, None),
+        (first, Some(ColourSpec::Auto), None),
+        (second, Some(ColourSpec::Colourmapped), Some(codes)),
+        (gappy, None, None),
     ]
     .into_iter()
     .enumerate()
@@ -2034,17 +2091,17 @@ fn add_bars_stairs_and_cells(b: &mut FigureBuilder, axes: NodeId, bytes: NodeId,
                 values,
                 width: BarWidth::Pitch(0.8 / 3.0),
                 offset: BarOffset::Widths(k as f64 - 1.0),
-                face,
+                face: fill_in(face, Bar::default().face),
                 colour,
                 colour_scale: colour.map(|_| palette),
-                edge: LineStyle {
-                    colour: match k {
-                        1 => ColourSpec::Colourmapped,
-                        2 => ColourSpec::Auto,
-                        _ => ColourSpec::None,
+                edge: line_in(
+                    match k {
+                        1 => Some(ColourSpec::Colourmapped),
+                        2 => Some(ColourSpec::Auto),
+                        _ => None,
                     },
-                    ..Bar::default().edge
-                },
+                    Bar::default().edge,
+                ),
                 ..Bar::default()
             }),
         );
@@ -2065,13 +2122,17 @@ fn add_bars_stairs_and_cells(b: &mut FigureBuilder, axes: NodeId, bytes: NodeId,
                 width: BarWidth::Constant(0.6),
                 offset: BarOffset::Absolute(0.1),
                 edge: LineStyle {
+                    visible: true,
                     colour: ColourSpec::Rgba { colour: red },
                     width_pt: 0.25,
                     dash: DashStyle::Dashed,
+                    opacity: 0.75,
                 },
-                face_opacity: 0.5,
-                edge_opacity: 0.75,
                 margin: 0.1,
+                face: FillStyle {
+                    opacity: 0.5,
+                    ..Bar::default().face
+                },
                 ..Bar::default()
             }),
         );
@@ -2128,10 +2189,10 @@ fn add_bars_stairs_and_cells(b: &mut FigureBuilder, axes: NodeId, bytes: NodeId,
             second,
             StepAt::Pre,
             Some(0.0),
-            ColourSpec::Rgba { colour: blue },
+            Some(ColourSpec::Rgba { colour: blue }),
         ),
-        (gappy, StepAt::Mid, Some(-1.0), ColourSpec::Auto),
-        (signed, StepAt::Post, None, ColourSpec::None),
+        (gappy, StepAt::Mid, Some(-1.0), Some(ColourSpec::Auto)),
+        (signed, StepAt::Post, None, None),
     ] {
         let id = b.node();
         b.push(
@@ -2151,11 +2212,13 @@ fn add_bars_stairs_and_cells(b: &mut FigureBuilder, axes: NodeId, bytes: NodeId,
                 base,
                 line: LineStyle {
                     dash: DashStyle::Dotted,
+                    opacity: 0.5,
                     ..LineStyle::default()
                 },
-                fill,
-                line_opacity: 0.5,
-                fill_opacity: if base.is_some() { 0.25 } else { 1.0 },
+                fill: FillStyle {
+                    opacity: if base.is_some() { 0.25 } else { 1.0 },
+                    ..fill_in(fill, Stairs::default().fill)
+                },
                 ..Stairs::default()
             }),
         );
@@ -2179,16 +2242,16 @@ fn add_bars_stairs_and_cells(b: &mut FigureBuilder, axes: NodeId, bytes: NodeId,
             rows: CellEdges::Unit,
             gap: CellGap { x: 0.1, y: 0.25 },
             edge: LineStyle {
+                visible: true,
                 colour: ColourSpec::Rgba {
                     colour: Colour::WHITE,
                 },
                 width_pt: 1.0,
                 dash: DashStyle::Solid,
+                opacity: 0.6,
             },
             colour_scale: Some(scale),
             alpha: Some(alpha),
-            face_opacity: 0.8,
-            edge_opacity: 0.6,
             binning: Some(Binning2d {
                 x_bins: Bins::Count(3),
                 y_bins: Bins::Width(0.5),
@@ -2202,6 +2265,10 @@ fn add_bars_stairs_and_cells(b: &mut FigureBuilder, axes: NodeId, bytes: NodeId,
                 excluded_non_finite: 2,
                 excluded_out_of_range: 0,
             }),
+            face: FillStyle {
+                opacity: 0.8,
+                ..Cells::default().face
+            },
             ..Cells::default()
         }),
     );
@@ -2520,7 +2587,8 @@ pub fn visit_floats_mut(fig: &mut Figure, visit: &mut dyn FnMut(String, &mut f64
                     if let Some(base) = &mut series.base {
                         visit(at("base"), base);
                     }
-                    visit(at("fill_opacity"), &mut series.fill_opacity);
+                    visit(at("line.opacity"), &mut series.line.opacity);
+                    visit(at("fill.opacity"), &mut series.fill.opacity);
                 }
                 Artist::Contour(contour) => {
                     if let Some(Levels::Explicit { values }) = &mut contour.levels {
@@ -2532,16 +2600,21 @@ pub fn visit_floats_mut(fig: &mut Figure, visit: &mut dyn FnMut(String, &mut f64
                         visit(at("placement.z"), z);
                     }
                     visit(at("line.width_pt"), &mut contour.line.width_pt);
+                    visit(at("line.opacity"), &mut contour.line.opacity);
+                    visit(at("fill.opacity"), &mut contour.fill.opacity);
                 }
                 Artist::Quiver(quiver) => {
                     if let QuiverScale::Factor { value } = &mut quiver.scale {
                         visit(at("scale.value"), value);
                     }
                     visit(at("line.width_pt"), &mut quiver.line.width_pt);
+                    visit(at("line.opacity"), &mut quiver.line.opacity);
                     visit(at("head_fraction"), &mut quiver.head_fraction);
                 }
                 Artist::Surface(surface) => {
-                    visit(at("edge_width_pt"), &mut surface.edge_width_pt);
+                    visit(at("edge.width_pt"), &mut surface.edge.width_pt);
+                    visit(at("face.opacity"), &mut surface.face.opacity);
+                    visit(at("edge.opacity"), &mut surface.edge.opacity);
                 }
                 Artist::Image(image) => visit_placement(visit, &at, &mut image.placement),
                 Artist::ScalarImage(image) => visit_placement(visit, &at, &mut image.placement),
@@ -2559,8 +2632,8 @@ pub fn visit_floats_mut(fig: &mut Figure, visit: &mut dyn FnMut(String, &mut f64
                         BarOffset::Absolute(offset) => visit(at("offset.absolute"), offset),
                     }
                     visit(at("edge.width_pt"), &mut bar.edge.width_pt);
-                    visit(at("face_opacity"), &mut bar.face_opacity);
-                    visit(at("edge_opacity"), &mut bar.edge_opacity);
+                    visit(at("face.opacity"), &mut bar.face.opacity);
+                    visit(at("edge.opacity"), &mut bar.edge.opacity);
                     visit(at("margin"), &mut bar.margin);
                     if let Some(binning) = &mut bar.binning {
                         visit_binning(visit, &at("binning"), binning);
@@ -2571,8 +2644,8 @@ pub fn visit_floats_mut(fig: &mut Figure, visit: &mut dyn FnMut(String, &mut f64
                         visit(at("base"), base);
                     }
                     visit(at("line.width_pt"), &mut stairs.line.width_pt);
-                    visit(at("line_opacity"), &mut stairs.line_opacity);
-                    visit(at("fill_opacity"), &mut stairs.fill_opacity);
+                    visit(at("line.opacity"), &mut stairs.line.opacity);
+                    visit(at("fill.opacity"), &mut stairs.fill.opacity);
                     if let Some(binning) = &mut stairs.binning {
                         visit_binning(visit, &at("binning"), binning);
                     }
@@ -2581,8 +2654,8 @@ pub fn visit_floats_mut(fig: &mut Figure, visit: &mut dyn FnMut(String, &mut f64
                     visit(at("gap.x"), &mut cells.gap.x);
                     visit(at("gap.y"), &mut cells.gap.y);
                     visit(at("edge.width_pt"), &mut cells.edge.width_pt);
-                    visit(at("face_opacity"), &mut cells.face_opacity);
-                    visit(at("edge_opacity"), &mut cells.edge_opacity);
+                    visit(at("face.opacity"), &mut cells.face.opacity);
+                    visit(at("edge.opacity"), &mut cells.edge.opacity);
                     if let Some(binning) = &mut cells.binning {
                         let at = at("binning");
                         visit_bins(visit, &format!("{at}.x_bins"), &mut binning.x_bins);

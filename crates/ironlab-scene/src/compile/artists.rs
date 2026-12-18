@@ -9,7 +9,7 @@ use std::sync::Arc;
 
 use ironlab_ir::{
     Artist, Axes, ColourScaleNorm, ColourSpec, Contour, ContourPlacement, Coords as ArtistCoords,
-    DashStyle, Levels, NodeId, Quiver, Series, Surface, View3d,
+    DashStyle, Levels, LineStyle, NodeId, Quiver, Series, Surface, View3d,
 };
 
 use crate::display::{
@@ -32,6 +32,7 @@ use super::image;
 use super::limits::Range;
 use super::paths::{self, PathBuilder};
 use super::plane::{Plane, Warp};
+use super::rects::faded;
 use super::style::{self, ColourScales, Paint, ResolvedScale};
 
 /// Everything needed to draw one axes.
@@ -863,15 +864,17 @@ fn thin_markers(samples: Vec<Sample>, target: usize, size_pt: f64, clip: Rect) -
     decimate::bin(&samples, side)
 }
 
-/// Returns the stroke for a line style and colour, or `None` when no line is drawn.
-fn line_stroke(
-    style: &ironlab_ir::LineStyle,
-    colour: Option<Rgba>,
-) -> Option<crate::display::Stroke> {
-    let colour = colour?;
+/// Returns the stroke for a line style and its resolved colour, faded by the opacity of the line, or `None` when no
+/// line is drawn: when it is hidden, has no colour or has an opacity of 0.
+fn line_stroke(style: &LineStyle, colour: Option<Rgba>) -> Option<Stroke> {
+    let shown = style.visible && style::unit_opacity(style.opacity) > 0.0;
+    let colour = faded(colour.filter(|_| shown), style.opacity)?;
     let width = style::width_or(style.width_pt, 0.75);
-    let dash = style::dash_array(style.dash, width)?;
-    Some(paths::stroke(colour, width, dash))
+    Some(paths::stroke(
+        colour,
+        width,
+        style::dash_array(style.dash, width),
+    ))
 }
 
 /// The longest a piece of a gradient segment may be, in points, unless the segment has [`MAX_GRADIENT_PIECES`]
@@ -1053,7 +1056,7 @@ fn draw_segments(
 /// scale draws nothing for (a non-finite value under the default transparent policy) is not drawn: it has no marker,
 /// and it breaks the line, so neither segment that meets it is drawn. A series that draws a line strokes its marker
 /// edges at its line width held to 0.5–1.5 pt, and one that draws no line at 0.5 pt, as the line and the scatter that
-/// a series replaced did.
+/// a series replaced did. The opacity of the line fades the line alone, and not the markers that follow its colour.
 fn draw_series(
     draw: &mut Draw,
     series: &Series,
@@ -1098,15 +1101,13 @@ fn draw_series(
     };
 
     if let Some(base) = series.fill_base() {
-        let fill = match series.fill {
-            ColourSpec::Rgba { colour } => Some(style::ir_colour(colour)),
+        let fill = match style::resolve(series.fill.shown_colour(), Paint::Fixed(own)) {
+            Paint::Fixed(colour) => colour,
             // A colourmapped fill is invalid, because the area under the line has no value to look a colour up by;
             // it is drawn as an automatic one, in the colour of the series.
-            ColourSpec::Auto | ColourSpec::Colourmapped => own,
-            ColourSpec::None => None,
+            Paint::Colourmapped => own,
         };
-        let fill =
-            fill.map(|c| c.with_alpha_factor(style::unit_opacity(series.fill_opacity) as f32));
+        let fill = faded(fill, series.fill.opacity);
         if let (Some(fill), Space::TwoD(plane)) = (fill, &draw.space) {
             let runs = fill_runs(plane, &points, at, base, draw.target, draw.clip);
             let runs = follow_fraction_angle(&draw.space, series, &points, runs);
@@ -1138,11 +1139,9 @@ fn draw_series(
     }
 
     let mut drawn: Vec<Sample> = Vec::new();
-    let template = series
-        .draws_line()
-        .then(|| line_stroke(&series.line, Some(Rgba::BLACK)))
-        .flatten();
-    if let Some(template) = template {
+    // The width and dashes of the line, whose colours follow.
+    if let Some(template) = line_stroke(&series.line, Some(Rgba::BLACK)) {
+        let fade = |colour: Option<Rgba>| faded(colour, series.line.opacity);
         let clip = expand(draw.clip, template.width);
         let runs: Vec<Vec<Sample>> = mapped_runs(&draw.space, (0..points.len()).map(at))
             .into_iter()
@@ -1151,7 +1150,7 @@ fn draw_series(
         drawn.extend(runs.iter().flatten().copied());
         let runs = follow_fraction_angle(&draw.space, series, &points, runs);
         let solid = |colour: Option<Rgba>| {
-            colour.map(|colour| SegmentPaint {
+            fade(colour).map(|colour| SegmentPaint {
                 from: colour,
                 to: colour,
                 gradient: false,
@@ -1161,8 +1160,8 @@ fn draw_series(
             (Some(colours), _) if mapped_line => {
                 draw_segments(draw, series.id, &runs, &template, |a, b| {
                     Some(SegmentPaint {
-                        from: colours[a.source_index]?,
-                        to: colours[b.source_index]?,
+                        from: fade(colours[a.source_index])?,
+                        to: fade(colours[b.source_index])?,
                         gradient: true,
                     })
                 });
@@ -1176,7 +1175,7 @@ fn draw_series(
                 draw_segments(draw, series.id, &runs, &template, |_, _| solid(own));
             }
             _ => {
-                if let Some(colour) = own {
+                if let Some(colour) = fade(own) {
                     let mut b = PathBuilder::new();
                     for run in &runs {
                         b.polyline(&positions(run), false);
@@ -1389,8 +1388,8 @@ pub(super) fn contour_levels(
 /// The number of automatic levels of a contour without levels of its own whose colour scale offers none.
 const AUTOMATIC_CONTOUR_LEVELS: u32 = 10;
 
-/// Draws the filled bands and isolines of a contour, the bands faded by its fill opacity and the isolines by its
-/// line opacity; an opacity of 0 draws nothing.
+/// Draws the bands and isolines of a contour, each when it is visible and faded by its own opacity; an opacity of 0
+/// draws nothing.
 ///
 /// A contour without levels of its own takes them from its colour scale (see [`ResolvedScale::contour_levels`]), and
 /// otherwise draws ten automatic levels, which a scale with a logarithmic norm spaces logarithmically over the positive
@@ -1402,8 +1401,10 @@ fn draw_contour(draw: &mut Draw, c: &Contour, grid: &GridRef) {
     let Some((zmin, zmax)) = field_range(grid.z) else {
         return;
     };
-    let fill_opacity = style::unit_opacity(c.fill_opacity);
-    let line_opacity = style::unit_opacity(c.line_opacity);
+    let fill_opacity = style::unit_opacity(c.fill.opacity);
+    // A fixed colour on the bands is invalid, because each takes the colour of its level; it is drawn as a
+    // colourmapped one.
+    let filled = style::resolve(c.fill.shown_colour(), Paint::Colourmapped) != Paint::Fixed(None);
     let scale: Option<&ResolvedScale> = c.colour_scale.and_then(|id| draw.scales.get(id));
     let from_scale = match &c.levels {
         Some(_) => None,
@@ -1439,7 +1440,7 @@ fn draw_contour(draw: &mut Draw, c: &Contour, grid: &GridRef) {
         ContourPlacement::Plane { z: Some(z) } => z,
         _ => draw.low[2],
     };
-    if c.fill && fill_opacity > 0.0 {
+    if filled && fill_opacity > 0.0 {
         for (lo, hi) in contour::band_edges(&levels, zmin, zmax) {
             let (low, high) = (lo.max(zmin), hi.min(zmax));
             // Under a logarithmic norm a band of positive values is coloured by its geometric middle, which is the
@@ -1472,17 +1473,10 @@ fn draw_contour(draw: &mut Draw, c: &Contour, grid: &GridRef) {
             });
         }
     }
-    let line_colour = |level: f64| {
-        let value = if between_entries { level - 0.5 } else { level };
-        let colour = match c.line.colour {
-            ColourSpec::Rgba { colour } => Some(style::ir_colour(colour)),
-            ColourSpec::None => None,
-            ColourSpec::Auto | ColourSpec::Colourmapped if !c.fill => mapped(value),
-            ColourSpec::Auto | ColourSpec::Colourmapped => None,
-        };
-        colour
-            .filter(|_| line_opacity > 0.0)
-            .map(|colour| colour.with_alpha_factor(line_opacity as f32))
+    let line_paint = style::resolve(c.line.shown_colour(), Paint::Colourmapped);
+    let line_colour = |level: f64| match line_paint {
+        Paint::Fixed(colour) => colour,
+        Paint::Colourmapped => mapped(if between_entries { level - 0.5 } else { level }),
     };
     for level in levels {
         let Some(stroke) = line_stroke(&c.line, line_colour(level)) else {
@@ -1526,11 +1520,8 @@ fn draw_quiver(
     primary: Paint,
 ) {
     let colour = primary.single(style::viridis_middle());
-    let style = ironlab_ir::LineStyle {
-        dash: match q.line.dash {
-            DashStyle::None => DashStyle::None,
-            _ => DashStyle::Solid,
-        },
+    let style = LineStyle {
+        dash: DashStyle::Solid,
         ..q.line
     };
     let Some(stroke) = line_stroke(&style, colour) else {
@@ -1620,9 +1611,10 @@ fn corner_alpha(alpha: Option<&[f64]>, corners: [usize; 4]) -> f64 {
 /// Draws one flat face per grid cell of a surface, and records how many faces it drew.
 ///
 /// The alpha of the fill of a face is the alpha of its colour multiplied by its face alpha (see [`corner_alpha`])
-/// and by the face opacity, and the alpha of its edge likewise by its edge alpha and the edge opacity. A fill or an
-/// edge whose alpha and opacity multiply to 0 is not drawn, and a face with neither is not drawn at all; a surface
-/// without alpha arrays and with both opacities 1 is drawn in exactly the colours it names.
+/// and by the opacity of the face, and the alpha of its edge likewise by its edge alpha and the opacity of the edge. A
+/// fill or an edge that is hidden, or whose alpha and opacity multiply to 0, is not drawn, and a face with neither is
+/// not drawn at all; a surface without alpha arrays and with both opacities 1 is drawn in exactly the colours it names.
+/// Edges are drawn solid, whatever their dash pattern.
 ///
 /// In a 2D axes a face is one item carrying its fill and its edge. In a 3D axes the two are separate items, the
 /// fill and then the edge, both on the plane fitted to the projected corners of the face pushed back by
@@ -1642,9 +1634,9 @@ fn draw_surface(
     let values = colours.unwrap_or(grid.z);
     let scale: Option<&ResolvedScale> = s.colour_scale.and_then(|id| draw.scales.get(id));
     let first_corner = scale.is_some_and(ResolvedScale::is_index_mapped);
-    let width = style::width_or(s.edge_width_pt, 0.5);
-    let face_opacity = style::unit_opacity(s.face_opacity);
-    let edge_opacity = style::unit_opacity(s.edge_opacity);
+    let width = style::width_or(s.edge.width_pt, 0.5);
+    let face_opacity = style::unit_opacity(s.face.opacity);
+    let edge_opacity = style::unit_opacity(s.edge.opacity);
     let mut faces: u64 = 0;
     for j in 0..grid.ny - 1 {
         for i in 0..grid.nx - 1 {
@@ -1672,7 +1664,8 @@ fn draw_surface(
                 })
                 .collect();
             let Some(mapped) = mapped else { continue };
-            let paint = |spec: ColourSpec| match style::resolve(spec, Paint::Colourmapped) {
+            let paint = |shown: Option<ColourSpec>| match style::resolve(shown, Paint::Colourmapped)
+            {
                 Paint::Fixed(c) => c,
                 Paint::Colourmapped => match scale {
                     Some(scale) => scale.colour(value),
@@ -1682,10 +1675,10 @@ fn draw_surface(
             let nodes = corners.map(index);
             let face_factor = corner_alpha(alpha.face, nodes) * face_opacity;
             let edge_factor = corner_alpha(alpha.edge, nodes) * edge_opacity;
-            let fill = paint(s.face)
+            let fill = paint(s.face.shown_colour())
                 .filter(|_| face_factor > 0.0)
                 .map(|c| paths::fill(c.with_alpha_factor(face_factor as f32)));
-            let stroke = paint(s.edge)
+            let stroke = paint(s.edge.shown_colour())
                 .filter(|_| edge_factor > 0.0)
                 .map(|c| paths::stroke(c.with_alpha_factor(edge_factor as f32), width, Vec::new()));
             let mut b = PathBuilder::new();

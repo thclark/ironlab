@@ -381,7 +381,8 @@ fn gridded_data_takes_tight_limits_and_linked_axes_share_their_union() {
         |_| {},
     );
     fx.contour(b, &[0.0, 1.0, 3.1], &[0.2, 0.5, 0.9], field, |c| {
-        c.fill = true
+        c.fill.visible = true;
+        c.line.visible = false;
     });
     fx.fig.links.push(AxisLink {
         dimension: Dimension::X,

@@ -150,7 +150,7 @@ fn a_bar_series_is_keyed_by_a_swatch_filled_with_its_face_and_outlined_by_its_ed
         });
         fx.bar(ax, &[0.0, 1.0], &[1.0, 2.0], |b, _| {
             b.label = text("Red on green");
-            b.face = ColourSpec::Rgba { colour: RED };
+            b.face.colour = ColourSpec::Rgba { colour: RED };
             b.edge.colour = ColourSpec::Rgba { colour: GREEN };
         });
     });
@@ -188,7 +188,7 @@ fn bars_coloured_by_data_are_keyed_by_a_sweep_of_their_scale() {
         }));
         fx.bar(ax, &[0.0, 1.0], &[1.0, 2.0], |b, fx| {
             b.label = text("Mapped");
-            b.face = ColourSpec::Colourmapped;
+            b.face.colour = ColourSpec::Colourmapped;
             b.colour = Some(fx.vector(&[0.0, 1.0]));
             b.colour_scale = Some(scale);
         });
@@ -231,11 +231,11 @@ fn bar_entries_of_one_name_merge_when_they_look_alike_and_not_otherwise() {
         fx.legend_in(right, panel);
         let a = fx.bar(left, &[0.0], &[1.0], |b, _| {
             b.label = Some(Text::plain("Model A"));
-            b.face = ColourSpec::Rgba { colour: RED };
+            b.face.colour = ColourSpec::Rgba { colour: RED };
         });
         let b = fx.bar(right, &[0.0], &[1.0], |b, _| {
             b.label = Some(Text::plain("Model A"));
-            b.face = ColourSpec::Rgba {
+            b.face.colour = ColourSpec::Rgba {
                 colour: second_face,
             };
         });
@@ -282,13 +282,13 @@ fn bar_entries_of_one_name_and_face_merge_whatever_their_widths_offsets_and_base
     fx.legend_in(right, panel);
     let a = fx.bar(left, &[0.0, 1.0], &[1.0, 2.0], |b, _| {
         b.label = Some(Text::plain("Model A"));
-        b.face = ColourSpec::Rgba { colour: RED };
+        b.face.colour = ColourSpec::Rgba { colour: RED };
         b.width = BarWidth::Pitch(0.4);
         b.offset = BarOffset::Widths(-0.5);
     });
     let b = fx.bar(right, &[0.0, 1.0], &[1.0, 2.0], |b, _| {
         b.label = Some(Text::plain("Model A"));
-        b.face = ColourSpec::Rgba { colour: RED };
+        b.face.colour = ColourSpec::Rgba { colour: RED };
         b.width = BarWidth::Constant(0.2);
         b.offset = BarOffset::Absolute(0.3);
         b.base = PerBar::Constant(1.0);
@@ -339,7 +339,8 @@ fn filled_stairs_are_keyed_by_a_patch_in_their_fill_outlined_by_their_line() {
         fx.stairs(ax, &[0.0, 1.0, 2.0], &[1.0, 2.0], |s| {
             s.label = text("Filled");
             s.base = Some(0.0);
-            s.fill = ColourSpec::Rgba { colour: BLUE };
+            s.fill.visible = true;
+            s.fill.colour = ColourSpec::Rgba { colour: BLUE };
             s.line.colour = ColourSpec::Rgba { colour: RED };
         });
     });

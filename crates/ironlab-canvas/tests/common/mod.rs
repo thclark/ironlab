@@ -207,7 +207,7 @@ pub fn figure_with_artists() -> Figure {
                 x,
                 y,
                 line: ironlab_ir::LineStyle {
-                    dash: ironlab_ir::DashStyle::None,
+                    visible: false,
                     ..ironlab_ir::LineStyle::default()
                 },
                 marker: ironlab_ir::MarkerStyle {
@@ -505,7 +505,7 @@ pub fn figure_with_dense_scatter(n: usize) -> Figure {
                 x: xi,
                 y: yi,
                 line: ironlab_ir::LineStyle {
-                    dash: ironlab_ir::DashStyle::None,
+                    visible: false,
                     ..ironlab_ir::LineStyle::default()
                 },
                 marker: ironlab_ir::MarkerStyle {

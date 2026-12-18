@@ -307,8 +307,8 @@ pub fn representative_figures() -> Vec<Figure> {
                 }
                 Artist::Surface(a) => {
                     a.label.get_or_insert_with(|| Text::new("surface"));
-                    a.face = fixed;
-                    a.edge = fixed;
+                    a.face.colour = fixed;
+                    a.edge.colour = fixed;
                 }
                 Artist::Image(a) => {
                     a.label.get_or_insert_with(|| Text::new("image"));
@@ -320,7 +320,7 @@ pub fn representative_figures() -> Vec<Figure> {
                 }
                 Artist::Bar(a) => {
                     a.label.get_or_insert_with(|| Text::new("bar"));
-                    a.face = fixed;
+                    a.face.colour = fixed;
                     a.edge.colour = fixed;
                 }
                 // A fill needs a base, so every stairs gains one before it is filled.
@@ -328,10 +328,14 @@ pub fn representative_figures() -> Vec<Figure> {
                     a.label.get_or_insert_with(|| Text::new("stairs"));
                     a.line.colour = fixed;
                     a.base.get_or_insert(0.0);
-                    a.fill = fixed;
+                    a.fill = FillStyle {
+                        colour: fixed,
+                        ..FillStyle::default()
+                    };
                 }
                 Artist::Cells(a) => {
                     a.label.get_or_insert_with(|| Text::new("cells"));
+                    a.edge.visible = true;
                     a.edge.colour = fixed;
                 }
             }
@@ -834,6 +838,10 @@ pub fn perturb(value: &Value) -> Value {
             width_pt: style.width_pt + 0.5,
             ..*style
         }),
+        Value::FillStyle(style) => Value::FillStyle(FillStyle {
+            opacity: if style.opacity > 0.5 { 0.25 } else { 0.75 },
+            ..*style
+        }),
         Value::DashStyle(DashStyle::Solid) => Value::DashStyle(DashStyle::Dashed),
         Value::DashStyle(_) => Value::DashStyle(DashStyle::Solid),
         Value::MarkerStyle(style) => Value::MarkerStyle(MarkerStyle {
@@ -1006,7 +1014,7 @@ fn other_orientation(orientation: ColourbarOrientation) -> ColourbarOrientation 
 ///
 /// There is no `Value::DataId`: a reference to a data array is a [`Value::NodeId`] like
 /// any other reference to a node.
-pub const VALUE_VARIANTS: usize = 88;
+pub const VALUE_VARIANTS: usize = 89;
 
 /// Returns a distinct index from zero for each variant of [`Value`].
 ///
@@ -1103,6 +1111,7 @@ pub fn value_variant(value: &Value) -> usize {
         Value::AngleUnits(_) => 85,
         Value::PolarAngle(_) => 86,
         Value::AxisSide(_) => 87,
+        Value::FillStyle(_) => 88,
     }
 }
 
@@ -1249,9 +1258,16 @@ pub fn sample_values() -> Vec<Value> {
         Value::NodeId(NodeId((1 << 53) + 3)),
         Value::ColourSpec(ColourSpec::Rgba { colour: blue }),
         Value::LineStyle(LineStyle {
+            visible: true,
             colour: ColourSpec::Colourmapped,
             width_pt: 1.25,
             dash: DashStyle::DashDot,
+            opacity: 0.625,
+        }),
+        Value::FillStyle(FillStyle {
+            visible: false,
+            colour: ColourSpec::Rgba { colour: blue },
+            opacity: 0.375,
         }),
         Value::DashStyle(DashStyle::DashDotDot),
         Value::MarkerStyle(MarkerStyle {

@@ -431,9 +431,15 @@ fn every_mapped_artist(
             id: ids[2],
             grid: Grid::Rectilinear { x: gx, y: gy },
             z: field,
-            face: ColourSpec::Colourmapped,
-            edge: ColourSpec::Rgba {
-                colour: Colour::BLACK,
+            face: FillStyle {
+                colour: ColourSpec::Colourmapped,
+                ..Surface::default().face
+            },
+            edge: LineStyle {
+                colour: ColourSpec::Rgba {
+                    colour: Colour::BLACK,
+                },
+                ..Surface::default().edge
             },
             colour_scale,
             ..Surface::default()
@@ -443,8 +449,8 @@ fn every_mapped_artist(
             x: points,
             y: points,
             line: LineStyle {
+                visible: false,
                 colour: ColourSpec::Colourmapped,
-                dash: DashStyle::None,
                 ..LineStyle::default()
             },
             marker: MarkerStyle {
@@ -481,7 +487,8 @@ fn a_colour_mapped_artist_that_names_no_scale_is_missing_colour_scale() {
     // A filled contour maps its bands even when its isolines have a fixed colour.
     let (fig, ids) = every_mapped_artist(None, false, |artist| {
         if let Artist::Contour(c) = artist {
-            c.fill = true;
+            c.fill.visible = true;
+            c.line.visible = false;
             c.line.colour = ColourSpec::Rgba {
                 colour: Colour::BLACK,
             };
@@ -496,10 +503,10 @@ fn a_colour_mapped_artist_that_names_no_scale_is_missing_colour_scale() {
     // Colour-mapped edges on a surface with fixed faces still need a scale.
     let (fig, ids) = every_mapped_artist(None, false, |artist| {
         if let Artist::Surface(s) = artist {
-            s.face = ColourSpec::Rgba {
+            s.face.colour = ColourSpec::Rgba {
                 colour: Colour::WHITE,
             };
-            s.edge = ColourSpec::Colourmapped;
+            s.edge.colour = ColourSpec::Colourmapped;
         }
     });
     assert!(has(
@@ -517,12 +524,12 @@ fn an_automatic_isoline_face_or_edge_colour_is_colour_mapped() {
     };
     let (fig, ids) = every_mapped_artist(None, false, |artist| match artist {
         Artist::Contour(c) => {
-            c.fill = false;
+            c.fill.visible = false;
             c.line.colour = ColourSpec::Auto;
         }
         Artist::Surface(s) => {
-            s.face = ColourSpec::Auto;
-            s.edge = fixed;
+            s.face.colour = ColourSpec::Auto;
+            s.edge.colour = fixed;
         }
         _ => {}
     });
@@ -537,8 +544,8 @@ fn an_automatic_isoline_face_or_edge_colour_is_colour_mapped() {
     // Automatic surface edges over fixed faces are colour-mapped too.
     let (fig, ids) = every_mapped_artist(None, false, |artist| {
         if let Artist::Surface(s) = artist {
-            s.face = fixed;
-            s.edge = ColourSpec::Auto;
+            s.face.colour = fixed;
+            s.edge.colour = ColourSpec::Auto;
         }
     });
     assert!(has(
@@ -571,12 +578,12 @@ fn an_artist_drawn_in_fixed_colours_needs_no_scale() {
     };
     let (fig, ids) = every_mapped_artist(None, false, |artist| match artist {
         Artist::Contour(c) => {
-            c.fill = false;
+            c.fill.visible = false;
             c.line.colour = fixed;
         }
         Artist::Surface(s) => {
-            s.face = fixed;
-            s.edge = fixed;
+            s.face.colour = fixed;
+            s.edge.colour = fixed;
         }
         // A series drawn in fixed colours has no colour data.
         Artist::Series(s) => {
@@ -727,7 +734,7 @@ fn a_colourmapped_quiver_or_series_without_colour_data_needs_no_scale() {
             x: points,
             y: points,
             line: LineStyle {
-                dash: DashStyle::None,
+                visible: false,
                 ..LineStyle::default()
             },
             marker: MarkerStyle {
@@ -1039,7 +1046,8 @@ fn index_mapped_validation_checks_the_data_values_not_derived_ones() {
         let (mut fig, ids) = every_mapped_artist(Some(NodeId(400)), true, |artist| {
             if let Artist::Contour(c) = artist {
                 c.levels = None;
-                c.fill = true;
+                c.fill.visible = true;
+                c.line.visible = false;
             }
         });
         scale_mut(&mut fig, NodeId(400)).kind = kind.clone();
@@ -1390,7 +1398,7 @@ fn colourmapped_is_available_exactly_when_the_artist_names_a_scale_and_has_value
             with_scale,
             "contour isolines with a scale: {with_scale}"
         );
-        for at in ["face", "edge"] {
+        for at in ["face.colour", "edge.colour"] {
             assert_eq!(
                 colourmapped_available(&fig, ids[2], at),
                 with_scale,

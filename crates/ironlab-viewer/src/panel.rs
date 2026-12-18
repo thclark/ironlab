@@ -33,10 +33,10 @@ use std::collections::BTreeMap;
 
 use ironlab_ir::{
     Axis, CategoricalColourScale, Cell as IrCell, CellGap, Choice, Colour, ColourScaleOutOfRange,
-    ContinuousColourScale, DiscreteColourScale, FigureSize, ImagePlacement, IndexedColourScale,
-    InsideLegend, LegendEntryLayout, LineStyle, MarkerStyle, NodeId, OutOfRange, PanelLegend,
-    Parameter, PixelRange, PolarView, PropertyPath, SphericalView, Text, TileLayout, TrackSize,
-    Value, ValueType, View3d, choices,
+    ContinuousColourScale, DiscreteColourScale, FigureSize, FillStyle, ImagePlacement,
+    IndexedColourScale, InsideLegend, LegendEntryLayout, LineStyle, MarkerStyle, NodeId,
+    OutOfRange, PanelLegend, Parameter, PixelRange, PolarView, PropertyPath, SphericalView, Text,
+    TileLayout, TrackSize, Value, ValueType, View3d, choices,
 };
 
 use crate::widgets::{
@@ -913,6 +913,7 @@ fn default_value(value_type: ValueType) -> Option<Value> {
         }
         ValueType::PanelLegend => Some(Value::PanelLegend(PanelLegend::default())),
         ValueType::LineStyle => Some(Value::LineStyle(LineStyle::default())),
+        ValueType::FillStyle => Some(Value::FillStyle(FillStyle::default())),
         ValueType::MarkerStyle => Some(Value::MarkerStyle(MarkerStyle::default())),
         ValueType::ImagePlacement => Some(Value::ImagePlacement(ImagePlacement::default())),
         ValueType::PixelRange => Some(Value::PixelRange(PixelRange::default())),

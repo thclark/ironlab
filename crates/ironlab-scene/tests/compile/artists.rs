@@ -251,7 +251,7 @@ fn every_stroked_dash_style_draws_its_own_pattern() {
     );
 }
 
-// Why: `DashStyle::None` with a marker is MATLAB's markers-only plot; it must draw one marker at each
+// Why: a hidden line with a marker is MATLAB's markers-only plot; it must draw one marker at each
 // finite point and no connecting polyline.
 #[test]
 fn markers_only_line_draws_one_marker_per_finite_point() {
@@ -263,7 +263,7 @@ fn markers_only_line_draws_one_marker_per_finite_point() {
         &[0.0, 1.0, f64::NAN, 3.0, 4.0],
         None,
         |l| {
-            l.line.dash = DashStyle::None;
+            l.line.visible = false;
             l.marker.shape = MarkerShape::Circle;
             l.marker.size_pt = 6.0;
         },
@@ -411,7 +411,8 @@ fn filled_contour_bands_tile_the_data_domain() {
     let g = linspace(-1.0, 1.0, 21);
     let field = |x: f64, y: f64| x * x + y * y;
     let contour = fx.contour(ax, &g, &g, field, |c| {
-        c.fill = true;
+        c.fill.visible = true;
+        c.line.visible = false;
         c.levels = Some(Levels::Explicit {
             values: vec![0.5, 1.0, 1.5],
         });

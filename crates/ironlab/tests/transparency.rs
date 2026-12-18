@@ -37,17 +37,17 @@ fn opacity_setters_reach_their_ir_fields_and_default_to_opaque() {
         .id();
 
     let s = surface(&fig, untouched);
-    assert_eq!((s.face_opacity, s.edge_opacity), (1.0, 1.0));
+    assert_eq!((s.face.opacity, s.edge.opacity), (1.0, 1.0));
     let s = surface(&fig, faded);
-    assert_eq!((s.face_opacity, s.edge_opacity), (0.25, 0.75));
+    assert_eq!((s.face.opacity, s.edge.opacity), (0.25, 0.75));
     assert_eq!(image(&fig, true_colour).opacity, 0.5);
     assert_eq!(scalar_image(&fig, indexed).opacity, 0.125);
     assert_eq!(scalar_image(&fig, mapped).opacity, 0.0);
     assert_eq!(scalar_image(&fig, plain).opacity, 1.0);
     let c = contour(&fig, plain_contour);
-    assert_eq!((c.line_opacity, c.fill_opacity), (1.0, 1.0));
+    assert_eq!((c.line.opacity, c.fill.opacity), (1.0, 1.0));
     let c = contour(&fig, faded_contour);
-    assert_eq!((c.line_opacity, c.fill_opacity), (0.0, 0.5));
+    assert_eq!((c.line.opacity, c.fill.opacity), (0.0, 0.5));
 }
 
 // WHY: alpha data is stored in the figure's data table like any other array, so the

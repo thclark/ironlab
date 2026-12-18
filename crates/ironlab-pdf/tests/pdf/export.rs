@@ -4,9 +4,9 @@
 //! implemented; tests of `PdfOptions::for_figure` do not.
 
 use ironlab_ir::{
-    Artist, Axes, Axis, Colour, ColourScale, ColourSpec, DataArray, Figure, FigureSize, Grid,
-    Image, ImagePlacement, Limits, NdArray, NodeId, PixelRange, Provenance, Scale, Series, Surface,
-    Text,
+    Artist, Axes, Axis, Colour, ColourScale, ColourSpec, DataArray, Figure, FigureSize, FillStyle,
+    Grid, Image, ImagePlacement, Limits, LineStyle, NdArray, NodeId, PixelRange, Provenance, Scale,
+    Series, Surface, Text,
 };
 use ironlab_pdf::{PdfError, PdfOptions, export_pdf, write_pdf};
 
@@ -49,6 +49,14 @@ fn damped_oscillation() -> Figure {
         ..Axes::default()
     });
     figure
+}
+
+/// The edges of a surface that draws its faces alone.
+fn hidden_edge() -> LineStyle {
+    LineStyle {
+        visible: false,
+        ..Surface::default().edge
+    }
 }
 
 #[test]
@@ -362,11 +370,14 @@ fn half_opaque_surface_and_image() -> Figure {
                         y: NodeId(10),
                     },
                     z: NodeId(11),
-                    face: ColourSpec::Rgba {
-                        colour: Colour::rgb(1.0, 0.0, 0.0),
+                    face: FillStyle {
+                        colour: ColourSpec::Rgba {
+                            colour: Colour::rgb(1.0, 0.0, 0.0),
+                        },
+                        opacity: 0.5,
+                        ..FillStyle::default()
                     },
-                    edge: ColourSpec::None,
-                    face_opacity: 0.5,
+                    edge: hidden_edge(),
                     ..Surface::default()
                 }),
                 Artist::Image(Image {
@@ -463,7 +474,7 @@ fn surface_on_a_logarithmic_axis() -> Figure {
             id: surface_id,
             grid: Grid::Rectilinear { x, y },
             z,
-            edge: ColourSpec::None,
+            edge: hidden_edge(),
             colour_scale: Some(scale_id),
             ..Surface::default()
         })],

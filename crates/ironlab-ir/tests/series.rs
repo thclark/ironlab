@@ -13,7 +13,7 @@
 //!     pub x: NodeId,
 //!     pub y: NodeId,
 //!     pub z: Option<NodeId>,
-//!     pub line: LineStyle,               // dash None or colour None: no line is drawn
+//!     pub line: LineStyle,               // not visible: no line is drawn
 //!     pub marker: MarkerStyle,           // shape None: no marker is drawn
 //!     pub size_pt: Option<NodeId>,     // the diameter of each marker in points, n values
 //!     pub colour: Option<NodeId>,    // n values (per point) or n − 1 (per segment)
@@ -22,8 +22,7 @@
 //!     pub y_coords: Coords,
 //!     pub clip: bool,
 //!     pub base: Option<f64>,             // the fill and its base are tested in `series_fill`
-//!     pub fill: ColourSpec,
-//!     pub fill_opacity: f64,
+//!     pub fill: FillStyle,
 //! }
 //! ```
 //!
@@ -189,9 +188,11 @@ fn a_series_with_every_property_set_or_absent_round_trips_through_json_and_proto
             y,
             z: Some(z),
             line: LineStyle {
+                visible: true,
                 colour: ColourSpec::Colourmapped,
                 width_pt: 1.25,
                 dash: DashStyle::DashDot,
+                opacity: 1.0,
             },
             marker: MarkerStyle {
                 shape: MarkerShape::Diamond,
@@ -279,13 +280,13 @@ fn the_json_forms_of_the_removed_line_and_scatter_are_refused() {
 // Why: one colour value per point is the ordinary case (#44): each marker and each end of each segment has its own value, so it must be valid with a line, with markers, and with both.
 #[test]
 fn colour_data_of_one_value_per_point_is_valid_with_a_line_markers_or_both() {
-    for (what, dash, shape) in [
-        ("line and markers", DashStyle::Solid, MarkerShape::Circle),
-        ("line alone", DashStyle::Solid, MarkerShape::None),
-        ("markers alone", DashStyle::None, MarkerShape::Circle),
+    for (what, lined, shape) in [
+        ("line and markers", true, MarkerShape::Circle),
+        ("line alone", true, MarkerShape::None),
+        ("markers alone", false, MarkerShape::Circle),
     ] {
         let (fig, _) = coloured(4, 4, |s| {
-            s.line.dash = dash;
+            s.line.visible = lined;
             s.marker.shape = shape;
         });
         assert_eq!(fig.validate().errors, vec![], "{what}");
@@ -315,10 +316,8 @@ fn colour_data_of_one_value_per_segment_is_valid_when_the_series_draws_a_line() 
 fn colour_data_of_one_value_per_segment_is_refused_when_the_series_draws_no_line() {
     type Edit = fn(&mut Series);
     let edits: [(&str, Edit); 2] = [
-        ("a dash of none", |s| s.line.dash = DashStyle::None),
-        ("a line colour of none", |s| {
-            s.line.colour = ColourSpec::None
-        }),
+        ("a dash of none", |s| s.line.visible = false),
+        ("a line colour of none", |s| s.line.visible = false),
     ];
     for (what, edit) in edits {
         let (fig, id) = coloured(4, 3, |s| {

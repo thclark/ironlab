@@ -6,7 +6,10 @@ use serde::{Deserialize, Serialize};
 use crate::flat;
 use crate::ids::NodeId;
 use crate::link::Dimension;
-use crate::style::{Colour, ColourSpec, DashStyle, LineStyle, MarkerShape, MarkerStyle};
+use crate::style::{
+    Colour, ColourSpec, DashStyle, FillStyle, LineStyle, MarkerShape, MarkerStyle, is_opaque,
+    opaque,
+};
 use crate::text::Text;
 
 /// A drawable node of an axes.
@@ -47,10 +50,9 @@ pub enum Artist {
 /// (plot, plot3, loglog, semilogx, semilogy, scatter, scatter3).
 ///
 /// The x, y and (in 3D) z arrays hold one value per point and must have the same number
-/// of elements. Non-finite positions break the line. The line is drawn unless its dash is
-/// `none` or its colour is `none`, and the markers are drawn unless their shape is
-/// `none`, so a plot is a series without markers and a scatter is a series without a
-/// line.
+/// of elements. Non-finite positions break the line. The line and the fill are drawn when
+/// they are visible, and the markers are drawn unless their shape is `none`, so a plot is
+/// a series without markers and a scatter is a series whose line is hidden.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 pub struct Series {
     /// The node identifier of the artist, unique within the figure.
@@ -66,9 +68,9 @@ pub struct Series {
     /// The z coordinates of the points, allowed only in 3D axes; when absent in 3D
     /// axes the points lie in the plane z = 0.
     pub z: Option<NodeId>,
-    /// The style of the line through the points. Its colour is the colour of the series,
-    /// which an automatic marker face or edge follows; a colourmapped colour takes the
-    /// colours of the colour data.
+    /// The line through the points. Its colour is the colour of the series, which an
+    /// automatic marker face or edge follows; a colourmapped colour takes the colours of
+    /// the colour data.
     pub line: LineStyle,
     /// The style of the markers at the points.
     pub marker: MarkerStyle,
@@ -105,36 +107,35 @@ pub struct Series {
     /// The property is omitted from JSON when it is absent.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub base: Option<f64>,
-    /// The colour of the area between the line through the points and the base, or none
-    /// (the default) for no fill. A fill other than none needs a base, and is invalid in
-    /// three-dimensional axes. An automatic fill takes the colour of the series; a
-    /// colourmapped fill is invalid, because the colour data colours points and segments
-    /// and not the area beneath them.
+    /// The area between the line through the points and the base, hidden by default. A
+    /// visible fill needs a base, and is invalid in three-dimensional axes. An automatic
+    /// fill takes the colour of the series; a colourmapped fill is invalid, because the
+    /// colour data colours points and segments and not the area beneath them.
     ///
-    /// The property is omitted from JSON when it is none, and is none when JSON omits it.
-    #[serde(default = "no_fill", skip_serializing_if = "is_no_fill")]
-    pub fill: ColourSpec,
-    /// The opacity of the fill, from 0 (transparent) to 1 (opaque), which multiplies the
-    /// alpha of its colour.
-    ///
-    /// The property is omitted from JSON when it is 1, and is 1 when JSON omits it.
-    #[serde(default = "opaque", skip_serializing_if = "is_opaque")]
-    pub fill_opacity: f64,
+    /// The property is omitted from JSON when it is a hidden, opaque fill in the
+    /// automatic colour, and is that fill when JSON omits it.
+    #[serde(
+        default = "hidden_auto_fill",
+        skip_serializing_if = "is_hidden_auto_fill"
+    )]
+    pub fill: FillStyle,
 }
 
-/// The default fill of a series, for serde: none.
-fn no_fill() -> ColourSpec {
-    ColourSpec::None
+/// Returns a hidden, opaque fill in the automatic colour: the fill of a series or of
+/// stairs by default, which a fill absent from JSON takes.
+fn hidden_auto_fill() -> FillStyle {
+    FillStyle::hidden(ColourSpec::Auto)
 }
 
-/// Whether a fill is none, so that serde leaves it out of JSON.
-fn is_no_fill(fill: &ColourSpec) -> bool {
-    *fill == ColourSpec::None
+/// Returns whether a fill is the default fill of a series, in which case JSON omits it.
+fn is_hidden_auto_fill(fill: &FillStyle) -> bool {
+    *fill == hidden_auto_fill()
 }
 
 impl Default for Series {
-    /// The series that `plot` draws: a solid automatic line without markers, size or
-    /// colour data, a colour scale or a fill, in data coordinates, clipped and visible.
+    /// The series that `plot` draws: a solid automatic line with a hidden fill, without
+    /// markers, size or colour data or a colour scale, in data coordinates, clipped and
+    /// visible.
     fn default() -> Self {
         Self {
             id: NodeId::default(),
@@ -152,17 +153,15 @@ impl Default for Series {
             y_coords: Coords::Data,
             clip: true,
             base: None,
-            fill: ColourSpec::None,
-            fill_opacity: 1.0,
+            fill: hidden_auto_fill(),
         }
     }
 }
 
 impl Series {
-    /// Returns whether the series draws a line through its points: its dash is not
-    /// `none` and its line colour is not `none`.
+    /// Returns whether the series draws a line through its points: its line is visible.
     pub fn draws_line(&self) -> bool {
-        self.line.dash != DashStyle::None && self.line.colour != ColourSpec::None
+        self.line.visible
     }
 
     /// Returns whether the series draws markers at its points: their shape is not
@@ -172,9 +171,9 @@ impl Series {
     }
 
     /// Returns the base down to which the series is filled, when it draws a fill: its
-    /// fill is not `none` and it has a base.
+    /// fill is visible and it has a base.
     pub fn fill_base(&self) -> Option<f64> {
-        self.base.filter(|_| self.fill != ColourSpec::None)
+        self.base.filter(|_| self.fill.visible)
     }
 }
 
@@ -216,29 +215,19 @@ pub struct Contour {
     /// ten automatic levels otherwise, so that a contour and the bar of its discrete scale
     /// cannot disagree.
     pub levels: Option<Levels>,
-    /// Whether the bands between levels are filled (contourf) rather than only the
-    /// isolines drawn (contour).
-    pub fill: bool,
+    /// The bands between levels, each coloured by its level through the colour scale. A
+    /// contour with a visible fill is a filled contour (contourf); one whose fill is
+    /// hidden, as it is by default, draws only its isolines (contour). Its colour is
+    /// colourmapped.
+    pub fill: FillStyle,
     /// Where the contours are placed in 3D axes.
     pub placement: ContourPlacement,
-    /// The style of the isolines; a colourmapped colour takes the colour of each
-    /// isoline's level through the colour scale.
+    /// The isolines; a colourmapped colour takes the colour of each isoline's level
+    /// through the colour scale.
     pub line: LineStyle,
     /// The colour scale through which levels and bands are coloured. A contour whose
-    /// bands are filled, or whose isolines are colourmapped or automatic, must name one.
+    /// fill is visible, or whose isolines are colourmapped or automatic, must name one.
     pub colour_scale: Option<NodeId>,
-    /// The opacity of the isolines, from 0 (transparent) to 1 (opaque), which multiplies
-    /// the alpha of their colour.
-    ///
-    /// The property is omitted from JSON when it is 1, and is 1 when JSON omits it.
-    #[serde(default = "opaque", skip_serializing_if = "is_opaque")]
-    pub line_opacity: f64,
-    /// The opacity of the filled bands, from 0 (transparent) to 1 (opaque), which
-    /// multiplies the alpha of their colour.
-    ///
-    /// The property is omitted from JSON when it is 1, and is 1 when JSON omits it.
-    #[serde(default = "opaque", skip_serializing_if = "is_opaque")]
-    pub fill_opacity: f64,
 }
 
 impl Default for Contour {
@@ -250,15 +239,13 @@ impl Default for Contour {
             grid: Grid::default(),
             z: NodeId::default(),
             levels: None,
-            fill: false,
+            fill: FillStyle::hidden(ColourSpec::Colourmapped),
             placement: ContourPlacement::default(),
             line: LineStyle {
                 colour: ColourSpec::Colourmapped,
                 ..LineStyle::default()
             },
             colour_scale: None,
-            line_opacity: 1.0,
-            fill_opacity: 1.0,
         }
     }
 }
@@ -363,7 +350,7 @@ pub struct Quiver {
     pub w: Option<NodeId>,
     /// How vector lengths are scaled into arrow lengths.
     pub scale: QuiverScale,
-    /// The style of the arrow shafts and heads.
+    /// The line of the arrow shafts and heads.
     pub line: LineStyle,
     /// The length of each arrow head as a fraction of its arrow's length.
     pub head_fraction: f64,
@@ -427,18 +414,16 @@ pub struct Surface {
     /// The colour data of every node, with the same shape as `z`; when absent the
     /// surface is coloured by `z`.
     pub colour: Option<NodeId>,
-    /// The colour of the faces.
-    pub face: ColourSpec,
-    /// The colour of the face edges.
-    pub edge: ColourSpec,
-    /// The width of the face edges in points.
-    pub edge_width_pt: f64,
-    /// The colour scale through which the colour data is mapped. A surface whose faces or
-    /// edges are colourmapped or automatic must name one.
+    /// The faces, colourmapped by default.
+    pub face: FillStyle,
+    /// The edges of the faces, a solid black line 0.5 points wide by default.
+    pub edge: LineStyle,
+    /// The colour scale through which the colour data is mapped. A surface whose visible
+    /// faces or edges are colourmapped or automatic must name one.
     pub colour_scale: Option<NodeId>,
     /// The alpha of the faces at every node, an array of 64-bit floating-point values
     /// with the same shape as `z`, or `None` for faces that are uniformly opaque before
-    /// [`face_opacity`](Surface::face_opacity) applies. A face takes the mean of the
+    /// the opacity of the [`face`](Surface::face) applies. A face takes the mean of the
     /// alpha at its four corners, as it takes the mean of their colour data. A value
     /// outside `[0, 1]` is clamped to that range, and a face with a corner whose alpha
     /// is not finite is transparent.
@@ -448,7 +433,7 @@ pub struct Surface {
     pub face_alpha: Option<NodeId>,
     /// The alpha of the face edges at every node, an array of 64-bit floating-point
     /// values with the same shape as `z`, or `None` for edges that are uniformly opaque
-    /// before [`edge_opacity`](Surface::edge_opacity) applies. The edges of a face take
+    /// before the opacity of the [`edge`](Surface::edge) applies. The edges of a face take
     /// the mean of the edge alpha at its four corners, clamped and made transparent by
     /// a non-finite value as the face alpha is. It may name the same array as
     /// `face_alpha`.
@@ -456,20 +441,6 @@ pub struct Surface {
     /// The property is omitted from JSON when it is absent.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub edge_alpha: Option<NodeId>,
-    /// The opacity of the faces, from 0 (transparent) to 1 (opaque), which multiplies
-    /// the alpha of every face: the face colour's own alpha and, when present, the
-    /// [`face_alpha`](Surface::face_alpha) of the face.
-    ///
-    /// The property is omitted from JSON when it is 1, and is 1 when JSON omits it.
-    #[serde(default = "opaque", skip_serializing_if = "is_opaque")]
-    pub face_opacity: f64,
-    /// The opacity of the face edges, from 0 (transparent) to 1 (opaque), which
-    /// multiplies the alpha of every edge: the edge colour's own alpha and, when
-    /// present, the [`edge_alpha`](Surface::edge_alpha) of the face it borders.
-    ///
-    /// The property is omitted from JSON when it is 1, and is 1 when JSON omits it.
-    #[serde(default = "opaque", skip_serializing_if = "is_opaque")]
-    pub edge_opacity: f64,
 }
 
 impl Default for Surface {
@@ -481,28 +452,28 @@ impl Default for Surface {
             grid: Grid::default(),
             z: NodeId::default(),
             colour: None,
-            face: ColourSpec::Colourmapped,
-            edge: ColourSpec::Rgba {
-                colour: Colour::BLACK,
+            face: FillStyle {
+                colour: ColourSpec::Colourmapped,
+                ..FillStyle::default()
             },
-            edge_width_pt: 0.5,
+            edge: black_edge(),
             colour_scale: None,
             face_alpha: None,
             edge_alpha: None,
-            face_opacity: 1.0,
-            edge_opacity: 1.0,
         }
     }
 }
 
-/// Returns the opacity of an opaque artist, which an opacity absent from JSON takes.
-fn opaque() -> f64 {
-    1.0
-}
-
-/// Returns whether an opacity is exactly 1, in which case JSON omits it.
-fn is_opaque(opacity: &f64) -> bool {
-    *opacity == 1.0
+/// Returns the edge of a surface and of bars by default: a visible, solid, opaque black
+/// line 0.5 points wide.
+fn black_edge() -> LineStyle {
+    LineStyle {
+        colour: ColourSpec::Rgba {
+            colour: Colour::BLACK,
+        },
+        width_pt: 0.5,
+        ..LineStyle::default()
+    }
 }
 
 /// A true-colour image: a raster of pixels, each with its own colour (image with a
@@ -793,34 +764,22 @@ pub struct Bar {
     pub width: BarWidth,
     /// How far the centre of each bar lies from its position along the category axis.
     pub offset: BarOffset,
-    /// The colour of the bars: automatic for the next colour of the colour order, which
-    /// is the colour of the series, a fixed colour, none, or colourmapped, which gives each
-    /// bar the colour of its value of the colour data through the colour scale. Without
-    /// colour data a colourmapped face has no value to map and is drawn as an automatic one.
-    pub face: ColourSpec,
+    /// The faces of the bars. Their colour is automatic for the next colour of the colour
+    /// order, which is the colour of the series, a fixed colour, or colourmapped, which
+    /// gives each bar the colour of its value of the colour data through the colour scale.
+    /// Without colour data a colourmapped face has no value to map and is drawn as an
+    /// automatic one.
+    pub face: FillStyle,
     /// The values that colour the bars through their colour scale, one per bar, or `None`
     /// for bars of fixed colours.
     pub colour: Option<NodeId>,
     /// The colour scale through which the colour data is mapped. Bars with colour data
     /// must name one; bars without colour data map nothing.
     pub colour_scale: Option<NodeId>,
-    /// The style of the outline of every bar. Its colour is none for no outline, a fixed
-    /// colour, automatic for the colour of the series (as an automatic marker edge is), or
-    /// colourmapped, which gives the outline of each bar the colour of its bar's value
-    /// through the colour scale.
+    /// The outline of every bar. Its colour is a fixed colour, automatic for the colour of
+    /// the series (as an automatic marker edge is), or colourmapped, which gives the
+    /// outline of each bar the colour of its bar's value through the colour scale.
     pub edge: LineStyle,
-    /// The opacity of the faces, from 0 (transparent) to 1 (opaque), which multiplies the
-    /// alpha of their colours.
-    ///
-    /// The property is omitted from JSON when it is 1, and is 1 when JSON omits it.
-    #[serde(default = "opaque", skip_serializing_if = "is_opaque")]
-    pub face_opacity: f64,
-    /// The opacity of the outlines, from 0 (transparent) to 1 (opaque), which multiplies
-    /// the alpha of their colours.
-    ///
-    /// The property is omitted from JSON when it is 1, and is 1 when JSON omits it.
-    #[serde(default = "opaque", skip_serializing_if = "is_opaque")]
-    pub edge_opacity: f64,
     /// The fraction of the span of the series along the value axis, from the lowest to the
     /// highest of its bases and ends, that the automatic limits of the value axis add
     /// beyond the ends of the bars, on each side where an end lies away from its base, so
@@ -853,18 +812,10 @@ impl Default for Bar {
             base: PerBar::default(),
             width: BarWidth::default(),
             offset: BarOffset::default(),
-            face: ColourSpec::Auto,
+            face: FillStyle::default(),
             colour: None,
             colour_scale: None,
-            edge: LineStyle {
-                colour: ColourSpec::Rgba {
-                    colour: Colour::BLACK,
-                },
-                width_pt: 0.5,
-                dash: DashStyle::Solid,
-            },
-            face_opacity: 1.0,
-            edge_opacity: 1.0,
+            edge: black_edge(),
             margin: DEFAULT_BAR_MARGIN,
             binning: None,
         }
@@ -874,14 +825,29 @@ impl Default for Bar {
 /// The margin of a bar series by default: a twentieth of the span of its bars.
 pub(crate) const DEFAULT_BAR_MARGIN: f64 = 0.05;
 
-/// Returns the edge of cells by default: no outline, 0.5 points wide and solid when a
-/// colour is given.
-fn no_edge() -> LineStyle {
+/// Returns the edge of cells by default: a hidden, solid, opaque line 0.5 points wide in
+/// the automatic colour, which is the colour of each cell.
+fn hidden_cell_edge() -> LineStyle {
     LineStyle {
-        colour: ColourSpec::None,
+        visible: false,
         width_pt: 0.5,
         dash: DashStyle::Solid,
+        ..LineStyle::default()
     }
+}
+
+/// Returns the face of cells by default, which a face absent from JSON takes: a visible,
+/// opaque, colourmapped fill.
+fn cells_face() -> FillStyle {
+    FillStyle {
+        colour: ColourSpec::Colourmapped,
+        ..FillStyle::default()
+    }
+}
+
+/// Returns whether a face is the default face of cells, in which case JSON omits it.
+fn is_cells_face(face: &FillStyle) -> bool {
+    *face == cells_face()
 }
 
 /// A number given once for every bar of a series or once per bar: where the bars of a
@@ -1117,25 +1083,13 @@ pub struct Stairs {
     /// The property is omitted from JSON when it is absent.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub base: Option<f64>,
-    /// The style of the outline, whose automatic colour is the next colour of the colour
-    /// order. A colourmapped colour is invalid, because stairs have no colour data and no
-    /// colour scale.
+    /// The outline, whose automatic colour is the next colour of the colour order. A
+    /// colourmapped colour is invalid, because stairs have no colour data and no colour
+    /// scale.
     pub line: LineStyle,
-    /// The colour of the area between the outline and the base, or none for no fill. A
-    /// fill other than none needs a base; a colourmapped fill is invalid.
-    pub fill: ColourSpec,
-    /// The opacity of the outline, from 0 (transparent) to 1 (opaque), which multiplies
-    /// the alpha of its colour.
-    ///
-    /// The property is omitted from JSON when it is 1, and is 1 when JSON omits it.
-    #[serde(default = "opaque", skip_serializing_if = "is_opaque")]
-    pub line_opacity: f64,
-    /// The opacity of the fill, from 0 (transparent) to 1 (opaque), which multiplies the
-    /// alpha of its colour.
-    ///
-    /// The property is omitted from JSON when it is 1, and is 1 when JSON omits it.
-    #[serde(default = "opaque", skip_serializing_if = "is_opaque")]
-    pub fill_opacity: f64,
+    /// The area between the outline and the base, hidden by default. A visible fill
+    /// needs a base; a colourmapped fill is invalid.
+    pub fill: FillStyle,
     /// How the histogram that the stairs draw was binned from its samples, or `None` for
     /// stairs that were not made from samples (ADR 0029). The record is descriptive: it is
     /// read by datatips to report the count and density of each step and is never edited.
@@ -1157,9 +1111,7 @@ impl Default for Stairs {
             data: StairsData::default(),
             base: None,
             line: LineStyle::default(),
-            fill: ColourSpec::None,
-            line_opacity: 1.0,
-            fill_opacity: 1.0,
+            fill: hidden_auto_fill(),
             binning: None,
         }
     }
@@ -1263,33 +1215,27 @@ pub struct Cells {
     pub rows: CellEdges,
     /// The fraction of each cell's extent left empty, along x and along y.
     pub gap: CellGap,
-    /// The style of the outline of every cell; a colour of none draws no outline, and an
-    /// automatic or colourmapped colour gives each outline the colour of its cell.
+    /// The faces of the cells, each coloured by its value through the colour scale, so
+    /// that its colour must be colourmapped.
+    ///
+    /// The property is omitted from JSON when it is a visible, opaque, colourmapped fill,
+    /// and is that fill when JSON omits it.
+    #[serde(default = "cells_face", skip_serializing_if = "is_cells_face")]
+    pub face: FillStyle,
+    /// The outline of every cell, hidden by default; an automatic or colourmapped colour
+    /// gives each outline the colour of its cell.
     pub edge: LineStyle,
     /// The colour scale through which the values are mapped. Cells always map their
     /// values, so a figure in which they name no scale is invalid.
     pub colour_scale: Option<NodeId>,
     /// The alpha of every cell, a two-dimensional array with the same shape as `values`,
-    /// or `None` for cells that are uniformly opaque before
-    /// [`face_opacity`](Cells::face_opacity) applies. The array may hold floating-point values from
+    /// or `None` for cells that are uniformly opaque before the opacity of the
+    /// [`face`](Cells::face) applies. The array may hold floating-point values from
     /// 0 to 1 or 8-bit values from 0 to 255, as the alpha of a scalar image may.
     ///
     /// The property is omitted from JSON when it is absent.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub alpha: Option<NodeId>,
-    /// The opacity of the cells, from 0 (transparent) to 1 (opaque), which multiplies the
-    /// alpha of every cell: the alpha of its colour and, when present, its
-    /// [`alpha`](Cells::alpha).
-    ///
-    /// The property is omitted from JSON when it is 1, and is 1 when JSON omits it.
-    #[serde(default = "opaque", skip_serializing_if = "is_opaque")]
-    pub face_opacity: f64,
-    /// The opacity of the outlines of the cells, from 0 (transparent) to 1 (opaque), which
-    /// multiplies the alpha of their colour.
-    ///
-    /// The property is omitted from JSON when it is 1, and is 1 when JSON omits it.
-    #[serde(default = "opaque", skip_serializing_if = "is_opaque")]
-    pub edge_opacity: f64,
     /// How the two-dimensional histogram that the cells draw was binned from its samples,
     /// or `None` for cells that were not made from samples (ADR 0029). The record is
     /// descriptive: it is read by datatips to report the count and density of each cell and
@@ -1301,8 +1247,8 @@ pub struct Cells {
 }
 
 impl Default for Cells {
-    /// Seamless cells centred on whole numbers, without outlines, alpha or a colour
-    /// scale, visible and opaque.
+    /// Seamless cells centred on whole numbers, with colourmapped faces and hidden
+    /// outlines, without alpha or a colour scale, visible and opaque.
     fn default() -> Self {
         Self {
             id: NodeId::default(),
@@ -1312,11 +1258,10 @@ impl Default for Cells {
             columns: CellEdges::Unit,
             rows: CellEdges::Unit,
             gap: CellGap::default(),
-            edge: no_edge(),
+            face: cells_face(),
+            edge: hidden_cell_edge(),
             colour_scale: None,
             alpha: None,
-            face_opacity: 1.0,
-            edge_opacity: 1.0,
             binning: None,
         }
     }

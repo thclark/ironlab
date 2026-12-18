@@ -108,6 +108,7 @@ fn containment_and_overlap_compare_whole_segments() {
 // a variant or optional value that is not set), must hold a value of the listed type, and
 // must accept its own value back without any change; and every listed property must be
 // readable somewhere, so the registry lists nothing that `get` and `apply` cannot reach.
+// The one exception is a fixed colour that validation refuses wherever it is set.
 #[test]
 fn every_registry_property_can_be_read_and_set_to_its_own_value_without_change() {
     let mut reached: BTreeMap<NodeKind, BTreeSet<PropertyPath>> = BTreeMap::new();
@@ -145,10 +146,17 @@ fn every_registry_property_can_be_read_and_set_to_its_own_value_without_change()
             }
         }
     }
+    // The bands of a contour and the faces of cells take their colours from the colour scale,
+    // so a fixed colour there is refused by validation and no valid figure holds one.
+    let refused = |kind: NodeKind, at: &PropertyPath| {
+        (kind == NodeKind::Contour && path("fill.colour.colour").contains(at))
+            || (kind == NodeKind::Cells && path("face.colour.colour").contains(at))
+    };
     for kind in NodeKind::ALL {
         let unreached: Vec<String> = properties(kind)
             .into_iter()
             .filter(|p| !reached.get(&kind).is_some_and(|r| r.contains(&p.path)))
+            .filter(|p| !refused(kind, &p.path))
             .map(|p| p.path.to_string())
             .collect();
         assert!(
@@ -1299,13 +1307,13 @@ fn bars_stairs_and_cells_are_edited_through_their_new_properties() {
             ),
             set(stacked, "width.constant", Value::Double(0.9)),
             set(stacked, "offset.absolute", Value::Double(-0.2)),
-            set(coloured, "face", Value::ColourSpec(ColourSpec::Auto)),
-            set(coloured, "edge_opacity", Value::Double(0.25)),
+            set(coloured, "face.colour", Value::ColourSpec(ColourSpec::Auto)),
+            set(coloured, "edge.opacity", Value::Double(0.25)),
             set(sampled, "data.step", Value::StepAt(StepAt::Mid)),
             set(sampled, "base", Value::Double(-2.0)),
-            set(sampled, "line_opacity", Value::Double(0.75)),
+            set(sampled, "line.opacity", Value::Double(0.75)),
             set(cells, "gap.x", Value::Double(0.5)),
-            set(cells, "edge_opacity", Value::Double(0.0)),
+            set(cells, "edge.opacity", Value::Double(0.0)),
         ]),
     )
     .unwrap();
@@ -1325,18 +1333,127 @@ fn bars_stairs_and_cells_are_edited_through_their_new_properties() {
             "offset",
             Value::BarOffset(BarOffset::Absolute(-0.2)),
         ),
-        (coloured, "face", Value::ColourSpec(ColourSpec::Auto)),
-        (coloured, "edge_opacity", Value::Double(0.25)),
+        (coloured, "face.colour", Value::ColourSpec(ColourSpec::Auto)),
+        (coloured, "edge.opacity", Value::Double(0.25)),
         (sampled, "data.step", Value::StepAt(StepAt::Mid)),
         (sampled, "base", Value::Double(-2.0)),
-        (sampled, "line_opacity", Value::Double(0.75)),
+        (sampled, "line.opacity", Value::Double(0.75)),
         (cells, "gap", Value::CellGap(CellGap { x: 0.5, y: 0.25 })),
-        (cells, "edge_opacity", Value::Double(0.0)),
+        (cells, "edge.opacity", Value::Double(0.0)),
     ] {
         assert_eq!(edited.get(node, &path(at)).unwrap(), expected, "{at}");
     }
     let (restored, _) = applied(&edited, &inverse).unwrap();
     assert_eq!(restored, fig);
+}
+
+// Why: the property editor shows each line and each fill of an artist as a group of its
+// own, so every such part must be settable whole and by each of its properties, and what is
+// set must survive both file formats. Hiding a part must change its visibility alone: the
+// colour, width, dash and opacity that it holds are what it is drawn with when it is shown
+// again, so an edit that reset them would lose the user's styling. The inverse of each edit
+// must restore the figure exactly.
+#[test]
+fn every_line_and_fill_of_an_artist_is_edited_whole_and_by_each_of_its_properties() {
+    let fig = kitchen_sink_figure();
+    let mut edited_parts: BTreeSet<(NodeKind, String)> = BTreeSet::new();
+    for (node, kind) in nodes(&fig) {
+        for property in properties(kind) {
+            if !matches!(
+                property.value_type,
+                ValueType::LineStyle | ValueType::FillStyle
+            ) {
+                continue;
+            }
+            let part = property.path.to_string();
+            let Ok(before) = fig.get(node, &property.path) else {
+                continue; // The part belongs to a variant that this node does not hold.
+            };
+            let at = format!("{kind:?} {node} {part}");
+            let member = |name: &str| format!("{part}.{name}");
+            let with = |visible: bool, opacity: f64| match before.clone() {
+                Value::LineStyle(line) => Value::LineStyle(LineStyle {
+                    visible,
+                    opacity,
+                    ..line
+                }),
+                Value::FillStyle(fill) => Value::FillStyle(FillStyle {
+                    visible,
+                    opacity,
+                    ..fill
+                }),
+                other => panic!("{at}: {other:?} is neither a line nor a fill"),
+            };
+            let (Value::Bool(visible), Value::Double(opacity)) = (
+                fig.get(node, &path(&member("visible"))).unwrap(),
+                fig.get(node, &path(&member("opacity"))).unwrap(),
+            ) else {
+                panic!("{at}: the visibility is a boolean and the opacity a number");
+            };
+
+            // Hiding the part changes its visibility and nothing else.
+            let (hidden, inverse) = applied(
+                &fig,
+                &tx([set(node, &member("visible"), Value::Bool(false))]),
+            )
+            .unwrap_or_else(|e| panic!("{at}: {e:?}"));
+            assert_eq!(
+                hidden.get(node, &property.path).unwrap(),
+                with(false, opacity),
+                "{at}: a hidden part keeps its style"
+            );
+            assert_eq!(applied(&hidden, &inverse).unwrap().0, fig, "{at}");
+
+            // Fading the part changes its opacity and nothing else.
+            let (faded, inverse) = applied(
+                &fig,
+                &tx([set(node, &member("opacity"), Value::Double(0.375))]),
+            )
+            .unwrap_or_else(|e| panic!("{at}: {e:?}"));
+            assert_eq!(
+                faded.get(node, &property.path).unwrap(),
+                with(visible, 0.375),
+                "{at}"
+            );
+            assert_eq!(applied(&faded, &inverse).unwrap().0, fig, "{at}");
+
+            // The whole part is set in one edit, and survives both file formats.
+            let whole = with(false, 0.125);
+            let (replaced, inverse) = applied(&fig, &tx([set(node, &part, whole.clone())]))
+                .unwrap_or_else(|e| panic!("{at}: {e:?}"));
+            assert_eq!(replaced.get(node, &property.path).unwrap(), whole, "{at}");
+            assert_eq!(
+                Figure::from_json(&replaced.to_json()).unwrap(),
+                replaced,
+                "{at}: JSON"
+            );
+            assert_eq!(
+                Figure::from_protobuf(&replaced.to_protobuf()).unwrap(),
+                replaced,
+                "{at}: Protocol Buffers"
+            );
+            assert_eq!(applied(&replaced, &inverse).unwrap().0, fig, "{at}");
+
+            edited_parts.insert((kind, part));
+        }
+    }
+    let expected = [
+        (NodeKind::Series, "line"),
+        (NodeKind::Series, "fill"),
+        (NodeKind::Contour, "line"),
+        (NodeKind::Contour, "fill"),
+        (NodeKind::Quiver, "line"),
+        (NodeKind::Surface, "face"),
+        (NodeKind::Surface, "edge"),
+        (NodeKind::Bar, "face"),
+        (NodeKind::Bar, "edge"),
+        (NodeKind::Stairs, "line"),
+        (NodeKind::Stairs, "fill"),
+        (NodeKind::Cells, "face"),
+        (NodeKind::Cells, "edge"),
+    ]
+    .map(|(kind, part)| (kind, part.to_owned()));
+    assert_eq!(edited_parts, BTreeSet::from(expected));
 }
 
 // Why: the binning record of a histogram is shown in the property editor, so the registry
@@ -1423,13 +1540,13 @@ fn an_edit_that_makes_a_width_a_margin_a_gap_or_an_opacity_invalid_is_refused() 
         (cells, "gap.x", Value::Double(-0.25), IssueKind::InvalidGap),
         (
             grouped,
-            "edge_opacity",
+            "edge.opacity",
             Value::Double(1.5),
             IssueKind::InvalidOpacity,
         ),
         (
             cells,
-            "face_opacity",
+            "face.opacity",
             Value::Double(-0.5),
             IssueKind::InvalidOpacity,
         ),

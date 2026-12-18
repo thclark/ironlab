@@ -250,6 +250,7 @@ pub fn choices(value_type: ValueType, replacing: Option<&Value>) -> Vec<Choice> 
         | ValueType::PanelColourbar
         | ValueType::InsideColourbar
         | ValueType::LineStyle
+        | ValueType::FillStyle
         | ValueType::MarkerStyle
         | ValueType::ImagePlacement
         | ValueType::PixelRange
@@ -329,8 +330,9 @@ type Rule = fn(&Figure, NodeKind, NodeId, &PropertyPath, &Value) -> Option<&'sta
 ///
 /// A new rule is a function of the type above added to this list, so marking a choice
 /// unavailable never needs the property editor, or this module's callers, to change.
-const RULES: [Rule; 5] = [
+const RULES: [Rule; 6] = [
     colourmapped_without_a_value_to_index_by,
+    fixed_colour_of_mapped_fill,
     clamp_without_a_nearest_end_of_the_colourmap,
     legend_panel_that_the_figure_lacks,
     colourbar_scale_that_the_figure_lacks,
@@ -345,10 +347,10 @@ macro_rules! colourmapped_unavailable {
         concat!(
             $why,
             " Colouring through a colour scale is available for the faces and edges of a \
-             surface and for the isolines of a contour, which take the colour of their \
-             level, for the line and markers of a series with colour data, and for the \
-             outlines of cells, which take the colour of their cell, when the artist names \
-             a colour scale."
+             surface, for the isolines of a contour and the bands between them, which take the \
+             colour of their level, for the line and markers of a series with colour data, and for the \
+             faces and outlines of cells, which take the colour of their cell, when the \
+             artist names a colour scale."
         )
     };
 }
@@ -473,6 +475,29 @@ fn colourmapped_without_a_value_to_index_by(
     })
 }
 
+/// Why a fixed colour is unavailable for the bands of a contour and the faces of cells.
+const FIXED_COLOUR_OF_MAPPED_FILL: &str = "The bands of a contour and the faces of cells show \
+     their values by colour, so they take their colours from the colour scale of the artist, and \
+     a fixed colour makes the figure invalid. Hide the fill or the face to draw the lines alone.";
+
+/// Marks a fixed colour unavailable for the bands of a contour and the faces of cells, which
+/// validation would refuse, and leaves every other choice and every other property alone.
+fn fixed_colour_of_mapped_fill(
+    _figure: &Figure,
+    kind: NodeKind,
+    _node: NodeId,
+    path: &PropertyPath,
+    value: &Value,
+) -> Option<&'static str> {
+    let mapped_fill = match kind {
+        NodeKind::Contour => path.segments() == ["fill", "colour"],
+        NodeKind::Cells => path.segments() == ["face", "colour"],
+        _ => false,
+    };
+    let fixed = matches!(value, Value::ColourSpec(ColourSpec::Rgba { .. }));
+    (mapped_fill && fixed).then_some(FIXED_COLOUR_OF_MAPPED_FILL)
+}
+
 /// Returns why a colourmapped colour is unavailable at a colour property of a series, or
 /// `None` when it is available: the fill never is, and otherwise the series must have
 /// colour data and name a colour scale of the figure, and a marker colour needs one value
@@ -483,7 +508,7 @@ fn series_colourmapped(
     path: &PropertyPath,
     names_a_scale: bool,
 ) -> Option<&'static str> {
-    if path.segments() == ["fill"] {
+    if path.segments() == ["fill", "colour"] {
         return Some(COLOURMAPPED_SERIES_FILL);
     }
     let Some(colours) = series.colour else {
@@ -620,12 +645,12 @@ fn tick_text_without_matching_values(
 fn indexes_the_colourmap(kind: NodeKind, path: &PropertyPath) -> bool {
     let segments = path.segments();
     match kind {
-        // Each isoline is coloured by its own level.
-        NodeKind::Contour => segments == ["line", "colour"],
+        // Each isoline and each band is coloured by its own level.
+        NodeKind::Contour => segments == ["line", "colour"] || segments == ["fill", "colour"],
         // Each face is coloured by its colour data, or by its height when it has none.
-        NodeKind::Surface => segments == ["face"] || segments == ["edge"],
-        // The outline of each cell takes the colour of its cell.
-        NodeKind::Cells => segments == ["edge", "colour"],
+        NodeKind::Surface => segments == ["face", "colour"] || segments == ["edge", "colour"],
+        // The face of each cell takes the colour of its value, and its outline that of its cell.
+        NodeKind::Cells => segments == ["face", "colour"] || segments == ["edge", "colour"],
         // An image holds no colour specification: a true-colour image carries its own
         // colours, and a scalar image maps its numbers through its scale rather than
         // through a colour property. The colours of a series and of bars index the
@@ -727,6 +752,7 @@ fn label_of(value: &Value) -> Option<&'static str> {
         | Value::PanelColourbar(_)
         | Value::InsideColourbar(_)
         | Value::LineStyle(_)
+        | Value::FillStyle(_)
         | Value::MarkerStyle(_)
         | Value::ImagePlacement(_)
         | Value::PixelRange(_)
@@ -1326,7 +1352,6 @@ plain_choices! {
         DashStyle::DashDot => "Dash-dot";
         DashStyle::DashDotDot => "Dash-dot-dot";
         DashStyle::LongDash => "Long dash";
-        DashStyle::None => "None";
     }
 
     PolarAngle as PolarAngle (polar_angle_choices, polar_angle_label) {

@@ -2202,7 +2202,7 @@ fn a_datatip_on_a_blended_artist_reports_its_data_coordinate_only() {
                 y_coords: Coords::AxesFraction,
                 clip: false,
                 line: ironlab_ir::LineStyle {
-                    dash: ironlab_ir::DashStyle::None,
+                    visible: false,
                     ..ironlab_ir::LineStyle::default()
                 },
                 marker: ironlab_ir::MarkerStyle {

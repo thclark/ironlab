@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::flat;
 use crate::ids::NodeId;
-use crate::style::{Colour, ColourSpec, DashStyle, LineStyle, MarkerShape, MarkerStyle};
+use crate::style::{Colour, ColourSpec, LineStyle, MarkerShape, MarkerStyle};
 use crate::text::Text;
 
 /// The legend of an axes, which lists the artists of the axes that have a label.
@@ -256,8 +256,8 @@ pub enum LegendItemContent {
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum LegendSample {
     /// A sample drawn as the sample of a series is drawn: a horizontal line with a
-    /// marker at its centre. A line whose dash is `none` draws only the marker, and a
-    /// marker whose shape is `none` draws only the line. A line colour of `auto` is the
+    /// marker at its centre. A hidden line leaves only the marker, and a marker
+    /// whose shape is `none` leaves only the line. A line colour of `auto` is the
     /// ink in which the axes and labels of the figure are drawn, because the item belongs
     /// to no axes whose colour order could supply one, and a marker colour of `auto`
     /// takes the line colour, as it does for a series.
@@ -294,8 +294,8 @@ impl LegendSample {
     pub fn marker(shape: MarkerShape, colour: Colour) -> Self {
         LegendSample::Line {
             line: LineStyle {
+                visible: false,
                 colour: ColourSpec::Rgba { colour },
-                dash: DashStyle::None,
                 ..LineStyle::default()
             },
             marker: MarkerStyle {

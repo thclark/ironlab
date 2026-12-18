@@ -159,6 +159,7 @@ fn many_kinds() -> (Figure, Kinds) {
         Some(cells_scale),
         |c, _| {
             c.edge = LineStyle {
+                visible: true,
                 colour: ColourSpec::Rgba {
                     colour: Colour::BLACK,
                 },
@@ -183,10 +184,10 @@ fn many_kinds() -> (Figure, Kinds) {
         &ring,
         |x, y| x * y,
         |s| {
-            s.edge = ColourSpec::Rgba {
+            s.edge.colour = ColourSpec::Rgba {
                 colour: Colour::BLACK,
             };
-            s.edge_width_pt = 0.4;
+            s.edge.width_pt = 0.4;
         },
     );
     fx.ax(surface_axes).x.grid = true;

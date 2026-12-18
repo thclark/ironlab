@@ -47,7 +47,7 @@ const BLUE: Colour = Colour::rgb(0.0, 0.0, 1.0);
 
 /// Returns the image item of the one leaf an image artist drew.
 #[track_caller]
-fn image_item(scene: &Scene, id: NodeId) -> ImageItem {
+pub fn image_item(scene: &Scene, id: NodeId) -> ImageItem {
     let drawn = from_source(&leaves(scene), id);
     assert_eq!(drawn.len(), 1, "an image is exactly one leaf: {drawn:?}");
     drawn[0]
@@ -85,7 +85,7 @@ fn lut_index(lut: &Lut, px: [u8; 4]) -> usize {
 }
 
 /// The table entry of a named colourmap at the normalised position `t`.
-fn entry(t: f64) -> usize {
+pub fn entry(t: f64) -> usize {
     ((t * 256.0).floor() as usize).min(255)
 }
 
@@ -135,7 +135,7 @@ fn bands(edges: &[f64]) -> ColourScaleKind {
 }
 
 /// An indexed scale of the given colours whose out-of-range indices follow `outside`.
-fn indexed(colours: Vec<Colour>, outside: OutOfRange) -> ColourScaleKind {
+pub fn indexed(colours: Vec<Colour>, outside: OutOfRange) -> ColourScaleKind {
     ColourScaleKind::Indexed(IndexedColourScale {
         colours,
         outside: out_of_range(outside),
@@ -144,7 +144,7 @@ fn indexed(colours: Vec<Colour>, outside: OutOfRange) -> ColourScaleKind {
 }
 
 /// A categorical scale of the given colours, with a label for each, whose out-of-range indices follow `outside`.
-fn categorical(colours: Vec<Colour>, outside: OutOfRange) -> ColourScaleKind {
+pub fn categorical(colours: Vec<Colour>, outside: OutOfRange) -> ColourScaleKind {
     ColourScaleKind::Categorical(CategoricalColourScale {
         categories: colours
             .into_iter()
@@ -450,7 +450,7 @@ fn a_continuous_scale_clamps_values_beyond_manual_limits_by_default_for_every_ar
         |_, _| -3.0,
         |s| {
             s.colour_scale = Some(scale);
-            s.edge = ColourSpec::None;
+            s.edge.visible = false;
         },
     );
     let scene = compile_figure(&fx.build());
@@ -545,7 +545,7 @@ fn a_smooth_surface_is_banded_by_a_discrete_scale_using_both_ends_of_the_colourm
         |x, _| x,
         |s| {
             s.colour_scale = Some(scale);
-            s.edge = ColourSpec::None;
+            s.edge.visible = false;
         },
     );
     let scene = compile_figure(&fx.build());
@@ -815,7 +815,7 @@ fn transparent_and_fixed_colour_policies_paint_an_index_outside_the_entries_as_s
 
 /// Returns the distinct data x of the stroked isolines of a contour of a field that varies with x alone, each
 /// asserted to hold one level.
-fn isoline_levels(scene: &Scene, ax: NodeId, contour: NodeId) -> Vec<f64> {
+pub fn isoline_levels(scene: &Scene, ax: NodeId, contour: NodeId) -> Vec<f64> {
     let (xmap, _) = axis_maps(scene, ax);
     let mut levels: Vec<f64> = Vec::new();
     for leaf in from_source(&leaves(scene), contour) {
@@ -888,7 +888,8 @@ fn a_filled_contour_with_no_levels_on_a_discrete_scale_fills_each_band_in_its_co
         |x, _| x,
         |c| {
             c.levels = None;
-            c.fill = true;
+            c.fill.visible = true;
+            c.line.visible = false;
             c.colour_scale = Some(scale);
         },
     );
@@ -1012,7 +1013,8 @@ fn a_filled_band_under_a_log_norm_takes_the_colour_of_its_geometric_middle() {
         c.levels = Some(Levels::Explicit {
             values: vec![1.0, 100.0],
         });
-        c.fill = true;
+        c.fill.visible = true;
+        c.line.visible = false;
     });
     let scene = compile_figure(&fx.build());
     let (xmap, _) = axis_maps(&scene, ax);
@@ -1131,7 +1133,7 @@ fn a_surface_face_through_an_index_mapped_scale_takes_the_value_of_its_first_cor
             },
             |s| {
                 s.colour_scale = Some(scale);
-                s.edge = ColourSpec::None;
+                s.edge.visible = false;
             },
         );
         let scene = compile_figure(&fx.build());
@@ -1222,7 +1224,8 @@ fn a_filled_contour_with_no_levels_through_an_index_mapped_scale_fills_one_band_
             |x, _| x,
             |c| {
                 c.levels = None;
-                c.fill = true;
+                c.fill.visible = true;
+                c.line.visible = false;
                 c.colour_scale = Some(scale);
             },
         );

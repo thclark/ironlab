@@ -112,10 +112,10 @@ fn every_required_chart_type_is_present() {
         }),
         ("contour", |_, axes, artist| {
             is_2d(axes)
-                && matches!(artist, Artist::Contour(c) if !c.fill && matches!(c.placement, ContourPlacement::Plane { .. }))
+                && matches!(artist, Artist::Contour(c) if !c.fill.visible && matches!(c.placement, ContourPlacement::Plane { .. }))
         }),
         ("contourf", |_, axes, artist| {
-            is_2d(axes) && matches!(artist, Artist::Contour(c) if c.fill)
+            is_2d(axes) && matches!(artist, Artist::Contour(c) if c.fill.visible)
         }),
         ("contour3", |_, axes, artist| {
             is_3d(axes)
@@ -129,11 +129,11 @@ fn every_required_chart_type_is_present() {
         }),
         ("surf (colourmapped faces)", |_, axes, artist| {
             is_3d(axes)
-                && matches!(artist, Artist::Surface(s) if s.face == ColourSpec::Colourmapped && s.edge != ColourSpec::Colourmapped)
+                && matches!(artist, Artist::Surface(s) if s.face.shown_colour() == Some(ColourSpec::Colourmapped) && s.edge.shown_colour() != Some(ColourSpec::Colourmapped))
         }),
         ("mesh (colourmapped edges)", |_, axes, artist| {
             is_3d(axes)
-                && matches!(artist, Artist::Surface(s) if s.edge == ColourSpec::Colourmapped && s.face != ColourSpec::Colourmapped)
+                && matches!(artist, Artist::Surface(s) if s.edge.shown_colour() == Some(ColourSpec::Colourmapped) && s.face.shown_colour() != Some(ColourSpec::Colourmapped))
         }),
         // WHY: the painter's algorithm cannot draw two surfaces that cut through each other, and a gallery that
         // showed only single height fields would hide the case the depth buffer exists for; an axes must hold two
@@ -162,7 +162,7 @@ fn every_required_chart_type_is_present() {
             "surface in a two-dimensional axes on a curvilinear grid",
             |_, axes, artist| {
                 is_2d(axes)
-                    && matches!(artist, Artist::Surface(s) if s.face == ColourSpec::Colourmapped && matches!(s.grid, Grid::Curvilinear { .. }))
+                    && matches!(artist, Artist::Surface(s) if s.face.shown_colour() == Some(ColourSpec::Colourmapped) && matches!(s.grid, Grid::Curvilinear { .. }))
             },
         ),
         ("legend with a named series", |_, axes, artist| {
@@ -204,7 +204,7 @@ fn every_required_chart_type_is_present() {
         (
             "filled contour taking its levels from a discrete scale",
             |figure, _, artist| {
-                matches!(artist, Artist::Contour(c) if c.fill && c.levels.is_none()
+                matches!(artist, Artist::Contour(c) if c.fill.visible && c.levels.is_none()
                 && c.colour_scale.and_then(|id| figure.colour_scale(id)).is_some_and(|scale| matches!(
                     &scale.kind,
                     ColourScaleKind::Discrete(d) if matches!(d.levels, ColourScaleLevels::Explicit { .. })
@@ -399,7 +399,7 @@ fn polar_axes_are_covered() {
             },
         ),
         ("filled contour in polar axes", |_, axes, artist| {
-            polar_view(axes).is_some() && matches!(artist, Artist::Contour(c) if c.fill)
+            polar_view(axes).is_some() && matches!(artist, Artist::Contour(c) if c.fill.visible)
         }),
         ("surface in polar axes", |_, axes, artist| {
             polar_view(axes).is_some() && matches!(artist, Artist::Surface(_))
@@ -438,7 +438,7 @@ fn radar_charts_polar_histograms_and_wind_roses_are_covered() {
             polar_view(axes).is_some_and(|view| matches!(view.angle_units, AngleUnits::PerTurn(_)))
                 && matches!(axes.x.tick_labels, TickLabels::Text(_))
                 && matches!(artist, Artist::Series(s)
-                    if s.base.is_some() && s.fill != ColourSpec::None && s.draws_markers())
+                    if s.base.is_some() && s.fill.visible && s.draws_markers())
         }),
         ("polar histogram drawn as bars", |_, axes, artist| {
             polar_view(axes).is_some() && matches!(artist, Artist::Bar(b) if b.binning.is_some())

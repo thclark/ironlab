@@ -761,10 +761,11 @@ impl Artist {
     /// Returns how the artist maps numbers to colours, or `None` when it maps none.
     ///
     /// A scalar image and cells always map their values. A contour maps its field when its
-    /// bands are filled or its isolines are colour-mapped, a surface maps its colour data
-    /// (or its field) when its faces or its edges are colour-mapped, and a series and bars
-    /// map their colour data whenever they have some (a series per point or per segment,
-    /// bars per bar), whatever their colours.
+    /// fill is visible or its isolines are visible and colour-mapped, a surface maps its
+    /// colour data (or its field) when its faces or its edges are visible and colour-mapped,
+    /// and a series and bars map their colour data whenever they have some (a series per point
+    /// or per segment, bars per bar), whatever their colours and whichever of their parts are
+    /// visible.
     /// On a contour's isolines, a surface's faces and edges and the outlines of cells, an
     /// automatic colour is colour-mapped as an explicit `Colourmapped` colour is, because none
     /// of these artists has a colour of its own for `Auto` to stand for. A series or bars without colour data, a
@@ -777,11 +778,17 @@ impl Artist {
     /// decide whether an artist is colour-mapped.
     #[must_use]
     pub fn colour_mapping(&self) -> Option<ColourMapping> {
-        let mapped = |spec: ColourSpec| matches!(spec, ColourSpec::Auto | ColourSpec::Colourmapped);
+        let mapped = |shown: Option<ColourSpec>| {
+            matches!(shown, Some(ColourSpec::Auto | ColourSpec::Colourmapped))
+        };
         let (colour_scale, values) = match self {
             Artist::ScalarImage(a) => (a.colour_scale, a.values),
-            Artist::Contour(a) if a.fill || mapped(a.line.colour) => (a.colour_scale, a.z),
-            Artist::Surface(a) if mapped(a.face) || mapped(a.edge) => {
+            Artist::Contour(a) if a.fill.visible || mapped(a.line.shown_colour()) => {
+                (a.colour_scale, a.z)
+            }
+            Artist::Surface(a)
+                if mapped(a.face.shown_colour()) || mapped(a.edge.shown_colour()) =>
+            {
                 (a.colour_scale, a.colour.unwrap_or(a.z))
             }
             Artist::Series(a) => (a.colour_scale, a.colour?),

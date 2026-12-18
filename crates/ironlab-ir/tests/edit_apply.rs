@@ -2005,8 +2005,15 @@ fn translucency_figure() -> (Figure, [NodeId; 5], NodeId) {
             id: ids[4],
             grid: Grid::Rectilinear { x: gx, y: gy },
             z: field,
-            fill: true,
+            fill: FillStyle {
+                visible: true,
+                ..Contour::default().fill
+            },
             colour_scale: Some(continuous),
+            line: LineStyle {
+                visible: false,
+                ..Contour::default().line
+            },
             ..Contour::default()
         }),
     );
@@ -2021,13 +2028,13 @@ fn translucency_figure() -> (Figure, [NodeId; 5], NodeId) {
 fn every_opacity_is_settable_within_zero_to_one_and_refused_outside_it() {
     let (fig, [surface, image, indexed, mapped, contour], _) = translucency_figure();
     for (node, property) in [
-        (surface, "face_opacity"),
-        (surface, "edge_opacity"),
+        (surface, "face.opacity"),
+        (surface, "edge.opacity"),
         (image, "opacity"),
         (indexed, "opacity"),
         (mapped, "opacity"),
-        (contour, "line_opacity"),
-        (contour, "fill_opacity"),
+        (contour, "line.opacity"),
+        (contour, "fill.opacity"),
     ] {
         assert_eq!(
             fig.get(node, &path(property)).unwrap(),
@@ -2096,31 +2103,37 @@ fn the_registry_describes_opacities_as_numbers_and_alpha_as_optional_data() {
     for (kind, opacities, alphas) in [
         (
             NodeKind::Surface,
-            &["face_opacity", "edge_opacity"][..],
+            &["face.opacity", "edge.opacity"][..],
             &["face_alpha", "edge_alpha"][..],
         ),
         (NodeKind::Image, &["opacity"][..], &[][..]),
         (NodeKind::ScalarImage, &["opacity"][..], &["alpha"][..]),
         (
             NodeKind::Bar,
-            &["face_opacity", "edge_opacity"][..],
+            &["face.opacity", "edge.opacity"][..],
             &[][..],
         ),
         (
             NodeKind::Stairs,
-            &["line_opacity", "fill_opacity"][..],
+            &["line.opacity", "fill.opacity"][..],
             &[][..],
         ),
         (
             NodeKind::Cells,
-            &["face_opacity", "edge_opacity"][..],
+            &["face.opacity", "edge.opacity"][..],
             &["alpha"][..],
         ),
         (
             NodeKind::Contour,
-            &["line_opacity", "fill_opacity"][..],
+            &["line.opacity", "fill.opacity"][..],
             &[][..],
         ),
+        (
+            NodeKind::Series,
+            &["line.opacity", "fill.opacity"][..],
+            &[][..],
+        ),
+        (NodeKind::Quiver, &["line.opacity"][..], &[][..]),
     ] {
         let registry = properties(kind);
         let find = |name: &str| {

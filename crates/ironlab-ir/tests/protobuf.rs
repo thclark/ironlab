@@ -192,10 +192,36 @@ fn wire_line_style(
     width_pt: f64,
     dash: wire::DashStyle,
 ) -> Option<wire::LineStyle> {
+    wire_line(true, colour, width_pt, dash, 1.0)
+}
+
+/// A wire line style with every field present.
+fn wire_line(
+    visible: bool,
+    colour: Option<wire::ColourSpec>,
+    width_pt: f64,
+    dash: wire::DashStyle,
+    opacity: f64,
+) -> Option<wire::LineStyle> {
     Some(wire::LineStyle {
+        visible: Some(visible),
         colour,
         width_pt: Some(width_pt),
         dash: dash as i32,
+        opacity: Some(opacity),
+    })
+}
+
+/// A wire fill style with every field present.
+fn wire_fill(
+    visible: bool,
+    colour: Option<wire::ColourSpec>,
+    opacity: f64,
+) -> Option<wire::FillStyle> {
+    Some(wire::FillStyle {
+        visible: Some(visible),
+        colour,
+        opacity: Some(opacity),
     })
 }
 
@@ -1012,8 +1038,7 @@ fn each_wire_field_decodes_into_the_domain_field_that_it_names() {
                         y_coords: wire::Coords::Data as i32,
                         clip: Some(false),
                         base: None,
-                        fill: wire_no_colour(),
-                        fill_opacity: Some(1.0),
+                        fill: wire_fill(false, wire_auto_colour(), 1.0),
                     })),
                     wire_artist(wire::ArtistKind::Series(wire::Series {
                         id: Some(31),
@@ -1022,7 +1047,13 @@ fn each_wire_field_decodes_into_the_domain_field_that_it_names() {
                         x: Some(B),
                         y: Some(C),
                         z: Some(A),
-                        line: wire_line_style(wire_colourmapped(), 0.75, wire::DashStyle::None),
+                        line: wire_line(
+                            false,
+                            wire_colourmapped(),
+                            0.75,
+                            wire::DashStyle::Dashed,
+                            0.625,
+                        ),
                         marker: wire_marker(
                             wire::MarkerShape::Square,
                             3.5,
@@ -1036,8 +1067,7 @@ fn each_wire_field_decodes_into_the_domain_field_that_it_names() {
                         y_coords: wire::Coords::AxesFraction as i32,
                         clip: Some(true),
                         base: None,
-                        fill: wire_no_colour(),
-                        fill_opacity: Some(1.0),
+                        fill: wire_fill(false, wire_rgba(0.75, 0.5, 0.25, 0.125), 0.875),
                     })),
                     wire_artist(wire::ArtistKind::Series(wire::Series {
                         id: Some(32),
@@ -1060,8 +1090,7 @@ fn each_wire_field_decodes_into_the_domain_field_that_it_names() {
                         y_coords: wire::Coords::AxesFraction as i32,
                         clip: Some(false),
                         base: Some(2.25),
-                        fill: wire_rgba(0.125, 0.375, 0.625, 0.8125),
-                        fill_opacity: Some(0.375),
+                        fill: wire_fill(true, wire_rgba(0.125, 0.375, 0.625, 0.8125), 0.375),
                     })),
                     wire_artist(wire::ArtistKind::Contour(wire::Contour {
                         id: Some(33),
@@ -1074,15 +1103,19 @@ fn each_wire_field_decodes_into_the_domain_field_that_it_names() {
                                 values: vec![1.0, 2.0, 3.0],
                             })),
                         }),
-                        fill: Some(true),
+                        fill: wire_fill(true, wire_colourmapped(), 0.5),
                         placement: Some(wire::ContourPlacement {
                             kind: Some(wire::ContourPlacementKind::Plane(
                                 wire::ContourPlacementPlane { z: Some(-2.0) },
                             )),
                         }),
-                        line: wire_line_style(wire_auto_colour(), 1.5, wire::DashStyle::Dotted),
-                        line_opacity: Some(0.0),
-                        fill_opacity: Some(0.5),
+                        line: wire_line(
+                            false,
+                            wire_auto_colour(),
+                            1.5,
+                            wire::DashStyle::Dotted,
+                            0.0,
+                        ),
                         colour_scale: Some(DISCRETE),
                     })),
                     wire_artist(wire::ArtistKind::Contour(wire::Contour {
@@ -1094,15 +1127,19 @@ fn each_wire_field_decodes_into_the_domain_field_that_it_names() {
                         levels: Some(wire::Levels {
                             kind: Some(wire::LevelsKind::Auto(wire::LevelsAuto { count: Some(5) })),
                         }),
-                        fill: Some(false),
+                        fill: wire_fill(false, wire_auto_colour(), 0.0),
                         placement: Some(wire::ContourPlacement {
                             kind: Some(wire::ContourPlacementKind::AtLevel(
                                 wire::ContourPlacementAtLevel {},
                             )),
                         }),
-                        line: wire_line_style(wire_no_colour(), 1.75, wire::DashStyle::Dashed),
-                        line_opacity: Some(0.875),
-                        fill_opacity: Some(0.0),
+                        line: wire_line(
+                            false,
+                            wire_colourmapped(),
+                            1.75,
+                            wire::DashStyle::Dashed,
+                            0.875,
+                        ),
                         colour_scale: Some(BANDS),
                     })),
                     wire_artist(wire::ArtistKind::Quiver(wire::Quiver {
@@ -1118,7 +1155,13 @@ fn each_wire_field_decodes_into_the_domain_field_that_it_names() {
                         scale: wire_quiver_scale(wire::QuiverScaleKind::Factor(
                             wire::QuiverScaleFactor { value: Some(0.25) },
                         )),
-                        line: wire_line_style(wire_colourmapped(), 2.25, wire::DashStyle::None),
+                        line: wire_line(
+                            false,
+                            wire_colourmapped(),
+                            2.25,
+                            wire::DashStyle::Solid,
+                            0.25,
+                        ),
                         head_fraction: Some(0.125),
                     })),
                     wire_artist(wire::ArtistKind::Quiver(wire::Quiver {
@@ -1160,13 +1203,16 @@ fn each_wire_field_decodes_into_the_domain_field_that_it_names() {
                         grid: wire_rectilinear(D, A),
                         z: Some(B),
                         colour: Some(C),
-                        face: wire_rgba(0.25, 0.5, 0.75, 1.0),
-                        edge: wire_auto_colour(),
-                        edge_width_pt: Some(0.625),
+                        face: wire_fill(true, wire_rgba(0.25, 0.5, 0.75, 1.0), 0.125),
+                        edge: wire_line(
+                            false,
+                            wire_auto_colour(),
+                            0.625,
+                            wire::DashStyle::Solid,
+                            0.375,
+                        ),
                         face_alpha: Some(D),
                         edge_alpha: Some(A),
-                        face_opacity: Some(0.125),
-                        edge_opacity: Some(0.375),
                         colour_scale: Some(CATEGORICAL),
                     })),
                     wire_artist(wire::ArtistKind::Surface(wire::Surface {
@@ -1176,13 +1222,16 @@ fn each_wire_field_decodes_into_the_domain_field_that_it_names() {
                         grid: wire_curvilinear(A, D),
                         z: Some(C),
                         colour: None,
-                        face: wire_no_colour(),
-                        edge: wire_colourmapped(),
-                        edge_width_pt: Some(0.875),
+                        face: wire_fill(false, wire_colourmapped(), 0.625),
+                        edge: wire_line(
+                            true,
+                            wire_colourmapped(),
+                            0.875,
+                            wire::DashStyle::Dotted,
+                            0.25,
+                        ),
                         face_alpha: Some(B),
                         edge_alpha: None,
-                        face_opacity: Some(0.625),
-                        edge_opacity: Some(0.25),
                         colour_scale: Some(CONTINUOUS),
                     })),
                     wire_artist(wire::ArtistKind::Image(wire::Image {
@@ -1644,11 +1693,13 @@ fn each_wire_field_decodes_into_the_domain_field_that_it_names() {
                         y: NodeId(B),
                         z: Some(NodeId(C)),
                         line: LineStyle {
+                            visible: true,
                             colour: ColourSpec::Rgba {
                                 colour: Colour::rgba(0.5, 0.625, 0.75, 0.875),
                             },
                             width_pt: 1.25,
                             dash: DashStyle::DashDot,
+                            opacity: 1.0,
                         },
                         marker: MarkerStyle {
                             shape: MarkerShape::TriangleDown,
@@ -1663,8 +1714,11 @@ fn each_wire_field_decodes_into_the_domain_field_that_it_names() {
                         y_coords: Coords::Data,
                         clip: false,
                         base: None,
-                        fill: ColourSpec::None,
-                        fill_opacity: 1.0,
+                        fill: FillStyle {
+                            visible: false,
+                            colour: ColourSpec::Auto,
+                            opacity: 1.0,
+                        },
                     }),
                     Artist::Series(Series {
                         id: NodeId(31),
@@ -1674,9 +1728,11 @@ fn each_wire_field_decodes_into_the_domain_field_that_it_names() {
                         y: NodeId(C),
                         z: Some(NodeId(A)),
                         line: LineStyle {
+                            visible: false,
                             colour: ColourSpec::Colourmapped,
                             width_pt: 0.75,
-                            dash: DashStyle::None,
+                            dash: DashStyle::Dashed,
+                            opacity: 0.625,
                         },
                         marker: MarkerStyle {
                             shape: MarkerShape::Square,
@@ -1691,8 +1747,13 @@ fn each_wire_field_decodes_into_the_domain_field_that_it_names() {
                         y_coords: Coords::AxesFraction,
                         clip: true,
                         base: None,
-                        fill: ColourSpec::None,
-                        fill_opacity: 1.0,
+                        fill: FillStyle {
+                            visible: false,
+                            colour: ColourSpec::Rgba {
+                                colour: Colour::rgba(0.75, 0.5, 0.25, 0.125),
+                            },
+                            opacity: 0.875,
+                        },
                     }),
                     Artist::Series(Series {
                         id: NodeId(32),
@@ -1702,9 +1763,11 @@ fn each_wire_field_decodes_into_the_domain_field_that_it_names() {
                         y: NodeId(A),
                         z: None,
                         line: LineStyle {
+                            visible: true,
                             colour: ColourSpec::Colourmapped,
                             width_pt: 4.5,
                             dash: DashStyle::Dotted,
+                            opacity: 1.0,
                         },
                         size_pt: None,
                         colour: None,
@@ -1721,10 +1784,13 @@ fn each_wire_field_decodes_into_the_domain_field_that_it_names() {
                         y_coords: Coords::AxesFraction,
                         clip: false,
                         base: Some(2.25),
-                        fill: ColourSpec::Rgba {
-                            colour: Colour::rgba(0.125, 0.375, 0.625, 0.8125),
+                        fill: FillStyle {
+                            visible: true,
+                            colour: ColourSpec::Rgba {
+                                colour: Colour::rgba(0.125, 0.375, 0.625, 0.8125),
+                            },
+                            opacity: 0.375,
                         },
-                        fill_opacity: 0.375,
                     }),
                     Artist::Contour(Contour {
                         id: NodeId(33),
@@ -1738,15 +1804,19 @@ fn each_wire_field_decodes_into_the_domain_field_that_it_names() {
                         levels: Some(Levels::Explicit {
                             values: vec![1.0, 2.0, 3.0],
                         }),
-                        fill: true,
+                        fill: FillStyle {
+                            visible: true,
+                            colour: ColourSpec::Colourmapped,
+                            opacity: 0.5,
+                        },
                         placement: ContourPlacement::Plane { z: Some(-2.0) },
                         line: LineStyle {
+                            visible: false,
                             colour: ColourSpec::Auto,
                             width_pt: 1.5,
                             dash: DashStyle::Dotted,
+                            opacity: 0.0,
                         },
-                        line_opacity: 0.0,
-                        fill_opacity: 0.5,
                         colour_scale: Some(NodeId(DISCRETE)),
                     }),
                     Artist::Contour(Contour {
@@ -1759,15 +1829,19 @@ fn each_wire_field_decodes_into_the_domain_field_that_it_names() {
                         },
                         z: NodeId(A),
                         levels: Some(Levels::Auto { count: 5 }),
-                        fill: false,
+                        fill: FillStyle {
+                            visible: false,
+                            colour: ColourSpec::Auto,
+                            opacity: 0.0,
+                        },
                         placement: ContourPlacement::AtLevel,
                         line: LineStyle {
-                            colour: ColourSpec::None,
+                            visible: false,
+                            colour: ColourSpec::Colourmapped,
                             width_pt: 1.75,
                             dash: DashStyle::Dashed,
+                            opacity: 0.875,
                         },
-                        line_opacity: 0.875,
-                        fill_opacity: 0.0,
                         colour_scale: Some(NodeId(BANDS)),
                     }),
                     Artist::Quiver(Quiver {
@@ -1782,9 +1856,11 @@ fn each_wire_field_decodes_into_the_domain_field_that_it_names() {
                         w: Some(NodeId(B)),
                         scale: QuiverScale::Factor { value: 0.25 },
                         line: LineStyle {
+                            visible: false,
                             colour: ColourSpec::Colourmapped,
                             width_pt: 2.25,
-                            dash: DashStyle::None,
+                            dash: DashStyle::Solid,
+                            opacity: 0.25,
                         },
                         head_fraction: 0.125,
                     }),
@@ -1800,9 +1876,11 @@ fn each_wire_field_decodes_into_the_domain_field_that_it_names() {
                         w: None,
                         scale: QuiverScale::Off,
                         line: LineStyle {
+                            visible: true,
                             colour: ColourSpec::Auto,
                             width_pt: 0.5,
                             dash: DashStyle::Solid,
+                            opacity: 1.0,
                         },
                         head_fraction: 0.375,
                     }),
@@ -1818,9 +1896,11 @@ fn each_wire_field_decodes_into_the_domain_field_that_it_names() {
                         w: None,
                         scale: QuiverScale::Auto,
                         line: LineStyle {
+                            visible: true,
                             colour: ColourSpec::Auto,
                             width_pt: 0.5,
                             dash: DashStyle::Solid,
+                            opacity: 1.0,
                         },
                         head_fraction: 0.625,
                     }),
@@ -1834,15 +1914,22 @@ fn each_wire_field_decodes_into_the_domain_field_that_it_names() {
                         },
                         z: NodeId(B),
                         colour: Some(NodeId(C)),
-                        face: ColourSpec::Rgba {
-                            colour: Colour::rgba(0.25, 0.5, 0.75, 1.0),
+                        face: FillStyle {
+                            visible: true,
+                            colour: ColourSpec::Rgba {
+                                colour: Colour::rgba(0.25, 0.5, 0.75, 1.0),
+                            },
+                            opacity: 0.125,
                         },
-                        edge: ColourSpec::Auto,
-                        edge_width_pt: 0.625,
+                        edge: LineStyle {
+                            visible: false,
+                            colour: ColourSpec::Auto,
+                            width_pt: 0.625,
+                            dash: DashStyle::Solid,
+                            opacity: 0.375,
+                        },
                         face_alpha: Some(NodeId(D)),
                         edge_alpha: Some(NodeId(A)),
-                        face_opacity: 0.125,
-                        edge_opacity: 0.375,
                         colour_scale: Some(NodeId(CATEGORICAL)),
                     }),
                     Artist::Surface(Surface {
@@ -1855,13 +1942,20 @@ fn each_wire_field_decodes_into_the_domain_field_that_it_names() {
                         },
                         z: NodeId(C),
                         colour: None,
-                        face: ColourSpec::None,
-                        edge: ColourSpec::Colourmapped,
-                        edge_width_pt: 0.875,
+                        face: FillStyle {
+                            visible: false,
+                            colour: ColourSpec::Colourmapped,
+                            opacity: 0.625,
+                        },
+                        edge: LineStyle {
+                            visible: true,
+                            colour: ColourSpec::Colourmapped,
+                            width_pt: 0.875,
+                            dash: DashStyle::Dotted,
+                            opacity: 0.25,
+                        },
                         face_alpha: Some(NodeId(B)),
                         edge_alpha: None,
-                        face_opacity: 0.625,
-                        edge_opacity: 0.25,
                         colour_scale: Some(NodeId(CONTINUOUS)),
                     }),
                     Artist::Image(Image {
@@ -1988,11 +2082,13 @@ fn each_wire_field_decodes_into_the_domain_field_that_it_names() {
                             },
                             sample: LegendSample::Line {
                                 line: LineStyle {
+                                    visible: true,
                                     colour: ColourSpec::Rgba {
                                         colour: Colour::rgba(0.25, 0.375, 0.5, 0.625),
                                     },
                                     width_pt: 0.75,
                                     dash: DashStyle::Dashed,
+                                    opacity: 1.0,
                                 },
                                 marker: MarkerStyle {
                                     shape: MarkerShape::Square,
@@ -2553,10 +2649,10 @@ fn present_values_are_kept_when_they_equal_zero_or_the_default_of_another_contex
                             wire::ContourPlacementPlane { z: Some(0.0) },
                         )),
                     }),
-                    // A contour's line is colourmapped by default.
-                    line: wire_line_style(wire_auto_colour(), 0.0, wire::DashStyle::Solid),
-                    line_opacity: Some(0.0),
-                    fill_opacity: Some(0.0),
+                    // A contour's line is visible and colourmapped by default, and its fill is
+                    // hidden and colourmapped.
+                    line: wire_line(false, wire_auto_colour(), 0.0, wire::DashStyle::Solid, 0.0),
+                    fill: wire_fill(true, wire_auto_colour(), 0.0),
                     ..wire::Contour::default()
                 })),
                 wire_artist(wire::ArtistKind::Quiver(wire::Quiver {
@@ -2575,12 +2671,10 @@ fn present_values_are_kept_when_they_equal_zero_or_the_default_of_another_contex
                     id: Some(7),
                     grid: wire_rectilinear(0, 0),
                     z: Some(0),
-                    // A surface's faces are colourmapped and its edges black by default.
-                    face: wire_auto_colour(),
-                    edge: wire_no_colour(),
-                    edge_width_pt: Some(0.0),
-                    face_opacity: Some(0.0),
-                    edge_opacity: Some(0.0),
+                    // A surface's faces are visible and colourmapped and its edges visible and
+                    // black by default.
+                    face: wire_fill(false, wire_auto_colour(), 0.0),
+                    edge: wire_line(false, wire_auto_colour(), 0.0, wire::DashStyle::Solid, 0.0),
                     ..wire::Surface::default()
                 })),
                 // A floor offset and pixel centres of zero are values, not absences: an
@@ -2708,9 +2802,11 @@ fn present_values_are_kept_when_they_equal_zero_or_the_default_of_another_contex
     };
 
     let zero_line = LineStyle {
+        visible: true,
         colour: ColourSpec::Auto,
         width_pt: 0.0,
         dash: DashStyle::Solid,
+        opacity: 1.0,
     };
     let zero_marker = MarkerStyle {
         shape: MarkerShape::None,
@@ -2776,9 +2872,16 @@ fn present_values_are_kept_when_they_equal_zero_or_the_default_of_another_contex
                     id: NodeId(5),
                     levels: Some(Levels::Auto { count: 0 }),
                     placement: ContourPlacement::Plane { z: Some(0.0) },
-                    line: zero_line,
-                    line_opacity: 0.0,
-                    fill_opacity: 0.0,
+                    line: LineStyle {
+                        visible: false,
+                        opacity: 0.0,
+                        ..zero_line
+                    },
+                    fill: FillStyle {
+                        visible: true,
+                        colour: ColourSpec::Auto,
+                        opacity: 0.0,
+                    },
                     ..Contour::default()
                 }),
                 Artist::Quiver(Quiver {
@@ -2789,11 +2892,16 @@ fn present_values_are_kept_when_they_equal_zero_or_the_default_of_another_contex
                 }),
                 Artist::Surface(Surface {
                     id: NodeId(7),
-                    face: ColourSpec::Auto,
-                    edge: ColourSpec::None,
-                    edge_width_pt: 0.0,
-                    face_opacity: 0.0,
-                    edge_opacity: 0.0,
+                    face: FillStyle {
+                        visible: false,
+                        colour: ColourSpec::Auto,
+                        opacity: 0.0,
+                    },
+                    edge: LineStyle {
+                        visible: false,
+                        opacity: 0.0,
+                        ..zero_line
+                    },
                     ..Surface::default()
                 }),
                 Artist::Image(Image {
@@ -3046,7 +3154,8 @@ fn unspecified_enums_and_absent_fields_decode_to_the_defaults_of_their_context()
                     marker: None,
                     ..wire::Series::default()
                 })),
-                // Absent opacities: isolines and bands opaque.
+                // Empty line and fill styles: opaque, visible colourmapped isolines and opaque,
+                // hidden colourmapped bands.
                 artist(wire::ArtistKind::Contour(wire::Contour {
                     id: Some(8),
                     grid: wire_rectilinear(0, 0),
@@ -3055,14 +3164,17 @@ fn unspecified_enums_and_absent_fields_decode_to_the_defaults_of_their_context()
                         kind: Some(wire::LevelsKind::Auto(wire::LevelsAuto { count: None })),
                     }),
                     line: Some(empty_line_style()),
+                    fill: Some(wire::FillStyle::default()),
                     ..wire::Contour::default()
                 })),
-                // Absent alpha and opacities: no alpha arrays, and faces and edges opaque.
+                // Absent alpha and empty face and edge styles: no alpha arrays, and opaque, visible
+                // faces, colourmapped, and edges, black and half a point wide.
                 artist(wire::ArtistKind::Surface(wire::Surface {
                     id: Some(9),
                     grid: wire_rectilinear(0, 0),
                     z: Some(0),
-                    edge: Some(wire::ColourSpec { kind: None }),
+                    face: Some(wire::FillStyle::default()),
+                    edge: Some(empty_line_style()),
                     ..wire::Surface::default()
                 })),
                 // An absent placement, an unset plane, an absent colour scale and a wall
@@ -4381,9 +4493,10 @@ fn hand_encoded_bytes() -> Vec<u8> {
     .concat();
     // A surface (Artist variant 5) on a rectilinear grid (field 4, variant 1) of data 0
     // and 7, of the field of data 7 (field 5), with the alpha of its faces from data 7
-    // (field 10) and of its edges from data 0 (field 11), a face opacity of 0.75 (field
-    // 12) and an edge opacity of 0 (field 13), which is written and kept although it is
-    // zero.
+    // (field 10) and of its edges from data 0 (field 11), a face (field 15, a FillStyle)
+    // of opacity 0.75 (field 3) and an edge (field 16, a LineStyle) of opacity 0 (field 5),
+    // which is written and kept although it is zero. Each part leaves out its visibility and
+    // its colour, which take the defaults of a surface.
     let surface = [
         varint_field(1, 7),
         length_delimited(
@@ -4393,8 +4506,8 @@ fn hand_encoded_bytes() -> Vec<u8> {
         varint_field(5, 7),
         varint_field(10, 7),
         varint_field(11, 0),
-        double_field(12, 0.75),
-        double_field(13, 0.0),
+        length_delimited(15, &double_field(3, 0.75)),
+        length_delimited(16, &double_field(5, 0.0)),
     ]
     .concat();
 
@@ -4840,11 +4953,13 @@ fn bytes_encoded_by_hand_from_the_schema_field_numbers_decode_to_the_described_f
                         y: NodeId(7),
                         z: None,
                         line: LineStyle {
+                            visible: true,
                             colour: ColourSpec::Rgba {
                                 colour: Colour::rgba(0.0, 0.5, 0.25, 0.75),
                             },
                             width_pt: 1.5,
                             dash: DashStyle::DashDot,
+                            opacity: 1.0,
                         },
                         marker: MarkerStyle {
                             shape: MarkerShape::TriangleUp,
@@ -4859,8 +4974,11 @@ fn bytes_encoded_by_hand_from_the_schema_field_numbers_decode_to_the_described_f
                         y_coords: Coords::Data,
                         clip: true,
                         base: None,
-                        fill: ColourSpec::None,
-                        fill_opacity: 1.0,
+                        fill: FillStyle {
+                            visible: false,
+                            opacity: 1.0,
+                            ..Series::default().fill
+                        },
                     }),
                     Artist::Image(Image {
                         id: NodeId(4),
@@ -4917,8 +5035,14 @@ fn bytes_encoded_by_hand_from_the_schema_field_numbers_decode_to_the_described_f
                         z: NodeId(7),
                         face_alpha: Some(NodeId(7)),
                         edge_alpha: Some(NodeId(0)),
-                        face_opacity: 0.75,
-                        edge_opacity: 0.0,
+                        face: FillStyle {
+                            opacity: 0.75,
+                            ..Surface::default().face
+                        },
+                        edge: LineStyle {
+                            opacity: 0.0,
+                            ..Surface::default().edge
+                        },
                         ..Surface::default()
                     }),
                 ],
@@ -4967,11 +5091,13 @@ fn bytes_encoded_by_hand_from_the_schema_field_numbers_decode_to_the_described_f
                     LegendItem::custom(
                         LegendSample::Line {
                             line: LineStyle {
+                                visible: true,
                                 colour: ColourSpec::Rgba {
                                     colour: Colour::rgba(0.25, 0.5, 0.75, 1.0),
                                 },
                                 width_pt: 0.5,
                                 dash: DashStyle::Dashed,
+                                opacity: 1.0,
                             },
                             marker: MarkerStyle {
                                 shape: MarkerShape::Square,

@@ -224,7 +224,7 @@ fn the_face_opacity_of_cells_carries_into_their_sample_but_their_alpha_does_not(
         kind,
         vec![0.2, 0.8],
         |c, fx| {
-            c.face_opacity = 0.5;
+            c.face.opacity = 0.5;
             c.alpha = Some(fx.matrix(1, 2, vec![0.2, 0.2]));
         },
         |i| i.opacity = 0.5,

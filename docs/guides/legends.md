@@ -230,7 +230,7 @@ Some keys explain an encoding rather than name a series: the shape of a marker m
 | `LegendSample::marker(shape, colour)` | A single filled marker of the shape and colour, without a line. |
 | `LegendSample::line(colour)` | A solid line of the colour, without a marker. |
 | `LegendSample::swatch(colour)` | A square of the colour with a thin black outline, as a category of a [categorical scale](#colour-scales-as-items) is drawn. |
-| `LegendSample::Line { line, marker }` | A line and a marker of any `LineStyle` and `MarkerStyle`, drawn as the sample of a plot is drawn. A dash of `Dash::None` draws the marker alone. An automatic line colour is the ink of the labels, and an automatic marker colour takes the line colour. |
+| `LegendSample::Line { line, marker }` | A line and a marker of any `LineStyle` and `MarkerStyle`, drawn as the sample of a plot is drawn. A line whose `visible` is `false` draws the marker alone. An automatic line colour is the ink of the labels, and an automatic marker colour takes the line colour. |
 
 A panel that no axes sends its entries to may list such items alone, as a second key beside the first:
 

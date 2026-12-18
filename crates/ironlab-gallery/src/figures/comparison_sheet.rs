@@ -42,7 +42,7 @@ fn mark_not_finite(ax: &mut AxesMut, alpha: &[f64], values: &[f64]) -> NodeId {
     ax.plot(&at, &height)
         .y_coords(Coords::AxesFraction)
         .clip(false)
-        .dash(Dash::None)
+        .dash(None)
         .marker(Marker::VLine)
         .marker_size(5.0)
         .marker_edge(NOT_FINITE)
@@ -114,7 +114,7 @@ pub fn figure() -> Figure {
     let tick = LegendSample::Line {
         line: ironlab::LineStyle {
             colour: ColourSpec::Rgba { colour: NOT_FINITE },
-            dash: Dash::None,
+            visible: false,
             ..ironlab::LineStyle::default()
         },
         marker: ironlab::MarkerStyle {

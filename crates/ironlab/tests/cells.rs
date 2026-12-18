@@ -68,9 +68,9 @@ fn cells_stores_the_values_with_the_defaults_of_a_heatmap_and_the_default_scale(
     assert_eq!(stored.as_f64(), Some(z.values()));
     assert_eq!((c.columns, c.rows), (CellEdges::Unit, CellEdges::Unit));
     assert_eq!(c.gap, CellGap { x: 0.0, y: 0.0 });
-    assert_eq!(c.edge.colour, ColourSpec::None, "no outline");
+    assert!(!c.edge.visible, "no outline");
     assert_eq!(c.alpha, None);
-    assert_eq!((c.face_opacity, c.edge_opacity), (1.0, 1.0));
+    assert_eq!((c.face.opacity, c.edge.opacity), (1.0, 1.0));
     assert_eq!(
         c.colour_scale,
         Some(default),
@@ -151,7 +151,7 @@ fn cells_setters_write_the_properties_they_name() {
     assert_eq!(c.edge.width_pt, 1.5);
     let stored_alpha = c.alpha.expect("the cells have an alpha");
     assert_eq!(data(&fig, stored_alpha).as_f64(), Some(alpha.values()));
-    assert_eq!((c.face_opacity, c.edge_opacity), (0.75, 0.5));
+    assert_eq!((c.face.opacity, c.edge.opacity), (0.75, 0.5));
     assert!(fig.validate().is_valid(), "{:?}", fig.validate());
 
     let id = fig
@@ -160,10 +160,12 @@ fn cells_setters_write_the_properties_they_name() {
         .edge_colour(ColourSpec::Colourmapped)
         .edge_colour(None)
         .id();
+    let edge = cells(&fig, id).edge;
+    assert!(!edge.visible, "`None` hides the outline");
     assert_eq!(
-        cells(&fig, id).edge.colour,
-        ColourSpec::None,
-        "`None` hides the outline"
+        edge.colour,
+        ColourSpec::Colourmapped,
+        "a hidden outline keeps its colour"
     );
 }
 

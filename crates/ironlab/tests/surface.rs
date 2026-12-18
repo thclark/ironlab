@@ -14,9 +14,9 @@ fn surf_defaults_to_colourmapped_faces_and_black_edges() {
     let mut fig = Figure::new();
     let id = fig.axes(0, 0).surf(&x, &y, &z).id();
     let s = surface(&fig, id);
-    assert_eq!(s.face, ColourSpec::Colourmapped);
+    assert_eq!(s.face.colour, ColourSpec::Colourmapped);
     assert_eq!(
-        s.edge,
+        s.edge.colour,
         ColourSpec::Rgba {
             colour: Colour::BLACK
         }
@@ -38,12 +38,12 @@ fn mesh_has_background_faces_and_colourmapped_edges() {
     let id = fig.axes(0, 0).mesh(&x, &y, &z).id();
     let s = surface(&fig, id);
     assert_eq!(
-        s.face,
+        s.face.colour,
         ColourSpec::Rgba {
             colour: Colour::WHITE
         }
     );
-    assert_eq!(s.edge, ColourSpec::Colourmapped);
+    assert_eq!(s.edge.colour, ColourSpec::Colourmapped);
 }
 
 // WHY: see mesh_has_background_faces_and_colourmapped_edges; a non-white background
@@ -55,7 +55,10 @@ fn mesh_faces_follow_a_non_default_background() {
     let mut fig = Figure::new();
     fig.ir_mut().background = dark;
     let id = fig.axes(0, 0).mesh(&x, &y, &z).id();
-    assert_eq!(surface(&fig, id).face, ColourSpec::Rgba { colour: dark });
+    assert_eq!(
+        surface(&fig, id).face.colour,
+        ColourSpec::Rgba { colour: dark }
+    );
 }
 
 // WHY: surf and mesh are the 3D plots of MATLAB; like MATLAB they must convert a 2D
@@ -89,14 +92,14 @@ fn surface_setters_map_to_ir_fields() {
         .label("field")
         .id();
     let s = surface(&fig, id);
-    assert_eq!(s.edge, ColourSpec::None);
+    assert!(!s.edge.visible);
     assert_eq!(
-        s.face,
+        s.face.colour,
         ColourSpec::Rgba {
             colour: Colour::rgb(0.5, 0.5, 0.5)
         }
     );
-    assert_eq!(s.edge_width_pt, 1.25);
+    assert_eq!(s.edge.width_pt, 1.25);
     let stored = data(&fig, s.colour.expect("colour_data stores the colours"));
     assert_eq!(
         stored,
@@ -133,7 +136,7 @@ fn surface_has_the_defaults_of_surf_and_leaves_a_2d_axes_two_dimensional() {
     let (s, reference) = (surface(&fig, flat), surface(&fig, raised));
     assert_eq!(s.face, reference.face);
     assert_eq!(s.edge, reference.edge);
-    assert_eq!(s.edge_width_pt, reference.edge_width_pt);
+    assert_eq!(s.edge.width_pt, reference.edge.width_pt);
     assert_eq!(s.colour, None);
     assert!(matches!(s.grid, Grid::Rectilinear { .. }));
     let stored = data(&fig, s.z);
@@ -211,8 +214,8 @@ fn surface_with_coordinate_matrices_and_flat_shading_stays_two_dimensional() {
     assert_eq!(data(&fig, x).shape, vec![3, 4]);
     assert_eq!(data(&fig, x).as_f64(), Some(xs.values()));
     assert_eq!(data(&fig, y).as_f64(), Some(ys.values()));
-    assert_eq!(s.edge, ColourSpec::None);
-    assert_eq!(s.face, ColourSpec::Colourmapped);
+    assert!(!s.edge.visible);
+    assert_eq!(s.face.colour, ColourSpec::Colourmapped);
     assert!(s.colour.is_some());
     assert!(!is_3d(parent(&fig, id)));
     let report = fig.validate();

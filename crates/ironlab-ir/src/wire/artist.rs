@@ -70,10 +70,12 @@ proto_file! {
         /// The value of y down to which the area under the line is filled; absent for no
         /// base.
         optional double base = 15;
-        /// The colour of the area between the line and the base; absent means none.
-        message ColourSpec fill = 16;
-        /// The opacity of the fill, from 0 to 1; absent means 1.
-        optional double fill_opacity = 17;
+        /// The numbers and name of the colour and the opacity of the fill, which the
+        /// fill as a part replaced.
+        reserved 16, 17, fill_opacity;
+        /// The area between the line and the base; absent means a hidden fill in the
+        /// automatic colour.
+        message FillStyle fill = 18;
     }
 
     /// How the values of one dimension of a series are placed in a 2D axes.
@@ -100,17 +102,15 @@ proto_file! {
         /// The field values at which isolines are drawn or between which bands are
         /// filled; absent for the levels of the colour scale.
         message Levels levels = 6;
-        /// Whether the bands between levels are filled rather than only the isolines
-        /// drawn.
-        optional bool fill = 7;
+        /// The bands between levels; absent means a hidden, colourmapped fill.
+        message FillStyle fill = 13;
         /// Where the contours are placed in 3D axes.
         message ContourPlacement placement = 8;
-        /// The style of the isolines.
+        /// The isolines; absent means a solid, colourmapped line.
         message LineStyle line = 9;
-        /// The opacity of the isolines, from 0 to 1; absent means 1.
-        optional double line_opacity = 10;
-        /// The opacity of the filled bands, from 0 to 1; absent means 1.
-        optional double fill_opacity = 11;
+        /// The numbers and names of the flag that filled the bands and of the opacities
+        /// of the isolines and the bands, which the fill and the line replaced.
+        reserved 7, 10, 11, line_opacity, fill_opacity;
         /// The node identifier of the colour scale through which levels and bands are
         /// coloured; absent when the contour names none.
         optional uint64 colour_scale = 12;
@@ -258,22 +258,19 @@ proto_file! {
         /// The data identifier of the colour data of every node; absent when the
         /// surface is coloured by its field.
         optional uint64 colour = 6;
-        /// The colour of the faces.
-        message ColourSpec face = 7;
-        /// The colour of the face edges.
-        message ColourSpec edge = 8;
-        /// The width of the face edges in points.
-        optional double edge_width_pt = 9;
+        /// The numbers and names of the colours, the edge width and the opacities of the
+        /// faces and edges, which the face and the edge as parts replaced.
+        reserved 7, 8, 9, 12, 13, edge_width_pt, face_opacity, edge_opacity;
+        /// The faces; absent means visible, colourmapped faces.
+        message FillStyle face = 15;
+        /// The edges of the faces; absent means a solid black line 0.5 points wide.
+        message LineStyle edge = 16;
         /// The data identifier of the alpha of the faces at every node, of shape
         /// `[ny, nx]`; absent when the faces are uniformly opaque before their opacity.
         optional uint64 face_alpha = 10;
         /// The data identifier of the alpha of the face edges at every node, of shape
         /// `[ny, nx]`; absent when the edges are uniformly opaque before their opacity.
         optional uint64 edge_alpha = 11;
-        /// The opacity of the faces, from 0 to 1; absent means 1.
-        optional double face_opacity = 12;
-        /// The opacity of the face edges, from 0 to 1; absent means 1.
-        optional double edge_opacity = 13;
         /// The node identifier of the colour scale through which the colour data is
         /// mapped; absent when the surface names none.
         optional uint64 colour_scale = 14;
@@ -410,24 +407,24 @@ proto_file! {
         /// The numbers and names of the slot, the gap and the group of bars, which the
         /// width and the offset replaced when grouping became a helper of the facade.
         reserved 8, 9, 10, slot, gap, group;
-        /// The colour of the bars; absent means the next colour of the colour order.
-        message ColourSpec face = 11;
+        /// The numbers and names of the colour and the opacities of the faces and the
+        /// outlines, which the face and the edge as parts replaced.
+        reserved 11, 14, 17, face_opacity, edge_opacity;
+        /// The faces of the bars; absent means visible faces in the next colour of the
+        /// colour order.
+        message FillStyle face = 22;
         /// The number and name of the fixed colour of each bar, which colour data
         /// replaced.
         reserved 12, colours;
         /// The style of the outline of every bar; absent means a solid black line 0.5
         /// points wide.
         message LineStyle edge = 13;
-        /// The opacity of the faces, from 0 to 1; absent means 1.
-        optional double face_opacity = 14;
         /// The data identifier of the values that colour the bars, one per bar; absent
         /// for bars of fixed colours.
         optional uint64 colour = 15;
         /// The node identifier of the colour scale through which the colour data is
         /// mapped; absent when the bars name none.
         optional uint64 colour_scale = 16;
-        /// The opacity of the outlines, from 0 to 1; absent means 1.
-        optional double edge_opacity = 17;
         /// How wide each bar is along the category axis; absent means 0.55 of the pitch
         /// of the positions.
         message BarWidth width = 18;
@@ -666,12 +663,12 @@ proto_file! {
         /// The style of the outline; absent means a solid line in the next colour of the
         /// colour order.
         message LineStyle line = 7;
-        /// The colour of the area between the outline and the base; absent means none.
-        message ColourSpec fill = 8;
-        /// The opacity of the fill, from 0 to 1; absent means 1.
-        optional double fill_opacity = 9;
-        /// The opacity of the outline, from 0 to 1; absent means 1.
-        optional double line_opacity = 10;
+        /// The numbers and names of the colour and opacity of the fill and the opacity of
+        /// the outline, which the fill and the line as parts replaced.
+        reserved 8, 9, 10, fill_opacity, line_opacity;
+        /// The area between the outline and the base; absent means a hidden fill in the
+        /// automatic colour.
+        message FillStyle fill = 12;
         /// How the histogram that the stairs draw was binned from its samples; absent for
         /// stairs that were not made from samples.
         message Binning binning = 11;
@@ -735,7 +732,9 @@ proto_file! {
         message CellEdges rows = 6;
         /// The fractions of the extent of each cell left empty; absent means none.
         message CellGap gap = 7;
-        /// The style of the outline of every cell; absent means no outline.
+        /// The faces of the cells; absent means visible, colourmapped faces.
+        message FillStyle face = 15;
+        /// The outline of every cell; absent means a hidden line 0.5 points wide.
         message LineStyle edge = 8;
         /// The node identifier of the colour scale through which the values are mapped;
         /// absent when the cells name none.
@@ -744,13 +743,9 @@ proto_file! {
         /// floating-point values from 0 to 1 or 8-bit values from 0 to 255; absent when
         /// the cells are uniformly opaque before the opacity.
         optional uint64 alpha = 10;
-        /// The number and name of the single opacity of the cells, which the face and
-        /// edge opacities replaced.
-        reserved 11, opacity;
-        /// The opacity of the cells, from 0 to 1; absent means 1.
-        optional double face_opacity = 12;
-        /// The opacity of the outlines of the cells, from 0 to 1; absent means 1.
-        optional double edge_opacity = 13;
+        /// The numbers and names of the single opacity of the cells, and of the face and
+        /// edge opacities that replaced it, which the face and the edge as parts replaced.
+        reserved 11, 12, 13, opacity, face_opacity, edge_opacity;
         /// How the two-dimensional histogram that the cells draw was binned from its
         /// samples; absent for cells that were not made from samples.
         message Binning2d binning = 14;

@@ -11,7 +11,7 @@ use ironlab_ir::{
 };
 
 use crate::axes::AxesMut;
-use crate::colour::IntoColourSpec;
+use crate::colour::{IntoColourSpec, paint, set_dash};
 use crate::colour_scale;
 use crate::data::DataSource;
 
@@ -287,8 +287,23 @@ impl SeriesMut<'_> {
     /// coloured by data, given by
     /// [`marker_face`](Self::marker_face)`(ColourSpec::Colourmapped)` or
     /// [`marker_edge`](Self::marker_edge)`(ColourSpec::Colourmapped)`.
+    ///
+    /// A colour never shows a line that is hidden, such as that of a scatter;
+    /// [`dash`](Self::dash) does. `None` hides the line and the marker faces and edges that
+    /// follow its colour.
     pub fn colour(&mut self, colour: impl IntoColourSpec) -> &mut Self {
-        self.artist().line.colour = colour.into_colour_spec();
+        let series = self.artist();
+        match colour.into_colour_spec() {
+            Some(colour) => series.line.colour = colour,
+            None => {
+                series.line.visible = false;
+                for part in [&mut series.marker.face, &mut series.marker.edge] {
+                    if *part == ColourSpec::Auto {
+                        *part = ColourSpec::None;
+                    }
+                }
+            }
+        }
         self
     }
 
@@ -298,10 +313,10 @@ impl SeriesMut<'_> {
         self
     }
 
-    /// Sets the dash pattern of the line; [`Dash::None`](crate::Dash::None) draws only
-    /// the markers, and any other pattern joins the markers of a scatter by a line.
-    pub fn dash(&mut self, dash: DashStyle) -> &mut Self {
-        self.artist().line.dash = dash;
+    /// Sets the dash pattern of the line and shows the line, which joins the markers of a
+    /// scatter; `None` hides it, so that only the markers are drawn.
+    pub fn dash(&mut self, dash: impl Into<Option<DashStyle>>) -> &mut Self {
+        set_dash(&mut self.artist().line, dash.into());
         self
     }
 
@@ -324,14 +339,14 @@ impl SeriesMut<'_> {
     /// Sets the colour of the marker interiors, which are unfilled by default; an
     /// automatic face takes the colour of the series.
     pub fn marker_face(&mut self, colour: impl IntoColourSpec) -> &mut Self {
-        self.artist().marker.face = colour.into_colour_spec();
+        self.artist().marker.face = colour.into_colour_spec().unwrap_or(ColourSpec::None);
         self
     }
 
     /// Sets the colour of the marker outlines, which follow the colour of the series by
     /// default.
     pub fn marker_edge(&mut self, colour: impl IntoColourSpec) -> &mut Self {
-        self.artist().marker.edge = colour.into_colour_spec();
+        self.artist().marker.edge = colour.into_colour_spec().unwrap_or(ColourSpec::None);
         self
     }
 
@@ -339,7 +354,7 @@ impl SeriesMut<'_> {
     /// `scatter(..., 'filled')`), which is the colour of each point's colour data when
     /// the series has some.
     pub fn filled(&mut self) -> &mut Self {
-        self.artist().marker.face = ironlab_ir::ColourSpec::Auto;
+        self.artist().marker.face = ColourSpec::Auto;
         self
     }
 
@@ -396,7 +411,7 @@ impl SeriesMut<'_> {
     pub fn colour_data(&mut self, values: impl Into<DataSource>) -> &mut Self {
         let data = values.into().store(self.fig);
         let series = self.artist();
-        series.line.colour = ironlab_ir::ColourSpec::Colourmapped;
+        series.line.colour = ColourSpec::Colourmapped;
         if let Some(previous) = series.colour.replace(data) {
             release_data(self.fig, previous);
         }
@@ -461,18 +476,23 @@ impl SeriesMut<'_> {
     /// Fills the area between the line and the base with the given colour; an automatic
     /// colour is the colour of the series. The area of each unbroken run of points is the
     /// polygon of its points closed straight down to the base at its first and last points,
-    /// drawn beneath the line and the markers. A fill needs a [`base`](Self::base), without
+    /// drawn beneath the line and the markers; `None` removes the fill. A fill needs a [`base`](Self::base), without
     /// which [`Figure::validate`](crate::Figure::validate) reports an error, and is drawn
     /// only in two-dimensional axes, Cartesian or polar.
     pub fn fill(&mut self, colour: impl IntoColourSpec) -> &mut Self {
-        self.artist().fill = colour.into_colour_spec();
+        let artist = self.artist();
+        paint(
+            &mut artist.fill.visible,
+            &mut artist.fill.colour,
+            colour.into_colour_spec(),
+        );
         self
     }
 
     /// Sets the opacity of the fill, from 0 (transparent) to 1 (opaque, the default), which
     /// multiplies the alpha of its colour and leaves the line and the markers as they are.
     pub fn fill_opacity(&mut self, opacity: f64) -> &mut Self {
-        self.artist().fill_opacity = opacity;
+        self.artist().fill.opacity = opacity;
         self
     }
 }
@@ -536,9 +556,18 @@ impl ContourMut<'_> {
     }
 
     /// Sets the colour of the isolines, which are coloured through the colour scale by
-    /// level by default.
+    /// level by default; `None` hides them.
+    ///
+    /// Filled contours draw no isolines by default. A fixed colour draws them over the
+    /// bands, and an automatic or colourmapped colour, which would repeat the colours of
+    /// the bands, hides them.
     pub fn colour(&mut self, colour: impl IntoColourSpec) -> &mut Self {
-        self.artist().line.colour = colour.into_colour_spec();
+        let contour = self.artist();
+        let colour = colour.into_colour_spec();
+        paint(&mut contour.line.visible, &mut contour.line.colour, colour);
+        if contour.fill.visible && !matches!(colour, Some(ColourSpec::Rgba { .. })) {
+            contour.line.visible = false;
+        }
         self
     }
 
@@ -548,7 +577,7 @@ impl ContourMut<'_> {
     /// An opacity outside that range, or one that is not finite, is reported by
     /// [`Figure::validate`](crate::Figure::validate).
     pub fn line_opacity(&mut self, opacity: f64) -> &mut Self {
-        self.artist().line_opacity = opacity;
+        self.artist().line.opacity = opacity;
         self
     }
 
@@ -559,7 +588,7 @@ impl ContourMut<'_> {
     /// An opacity outside that range, or one that is not finite, is reported by
     /// [`Figure::validate`](crate::Figure::validate).
     pub fn fill_opacity(&mut self, opacity: f64) -> &mut Self {
-        self.artist().fill_opacity = opacity;
+        self.artist().fill.opacity = opacity;
         self
     }
 }
@@ -599,9 +628,14 @@ impl QuiverMut<'_> {
         self
     }
 
-    /// Sets the colour of the arrows.
+    /// Sets the colour of the arrows; `None` hides them.
     pub fn colour(&mut self, colour: impl IntoColourSpec) -> &mut Self {
-        self.artist().line.colour = colour.into_colour_spec();
+        let artist = self.artist();
+        paint(
+            &mut artist.line.visible,
+            &mut artist.line.colour,
+            colour.into_colour_spec(),
+        );
         self
     }
 
@@ -664,19 +698,29 @@ impl SurfaceMut<'_> {
 
     /// Sets the colour of the faces; `None` leaves them unfilled.
     pub fn face_colour(&mut self, colour: impl IntoColourSpec) -> &mut Self {
-        self.artist().face = colour.into_colour_spec();
+        let artist = self.artist();
+        paint(
+            &mut artist.face.visible,
+            &mut artist.face.colour,
+            colour.into_colour_spec(),
+        );
         self
     }
 
     /// Sets the colour of the face edges; `None` hides them.
     pub fn edge_colour(&mut self, colour: impl IntoColourSpec) -> &mut Self {
-        self.artist().edge = colour.into_colour_spec();
+        let artist = self.artist();
+        paint(
+            &mut artist.edge.visible,
+            &mut artist.edge.colour,
+            colour.into_colour_spec(),
+        );
         self
     }
 
     /// Sets the width of the face edges in points.
     pub fn edge_width(&mut self, width_pt: f64) -> &mut Self {
-        self.artist().edge_width_pt = width_pt;
+        self.artist().edge.width_pt = width_pt;
         self
     }
 
@@ -724,7 +768,7 @@ impl SurfaceMut<'_> {
     /// An opacity outside that range, or one that is not finite, is reported by
     /// [`Figure::validate`](crate::Figure::validate).
     pub fn face_opacity(&mut self, opacity: f64) -> &mut Self {
-        self.artist().face_opacity = opacity;
+        self.artist().face.opacity = opacity;
         self
     }
 
@@ -732,7 +776,7 @@ impl SurfaceMut<'_> {
     /// (transparent) to 1 (opaque, the default), which multiplies the alpha of every
     /// edge, as [`face_opacity`](Self::face_opacity) does for the faces.
     pub fn edge_opacity(&mut self, opacity: f64) -> &mut Self {
-        self.artist().edge_opacity = opacity;
+        self.artist().edge.opacity = opacity;
         self
     }
 }
@@ -848,14 +892,24 @@ impl BarMut<'_> {
     /// Sets the colour of the bars; `None` leaves them unfilled, and an automatic colour
     /// is the next colour of the colour order.
     pub fn face_colour(&mut self, colour: impl IntoColourSpec) -> &mut Self {
-        self.artist().face = colour.into_colour_spec();
+        let artist = self.artist();
+        paint(
+            &mut artist.face.visible,
+            &mut artist.face.colour,
+            colour.into_colour_spec(),
+        );
         self
     }
 
     /// Sets the colour of the outlines of the bars, which are black by default; `None`
     /// hides them, and an automatic colour is the colour of the series.
     pub fn edge_colour(&mut self, colour: impl IntoColourSpec) -> &mut Self {
-        self.artist().edge.colour = colour.into_colour_spec();
+        let artist = self.artist();
+        paint(
+            &mut artist.edge.visible,
+            &mut artist.edge.colour,
+            colour.into_colour_spec(),
+        );
         self
     }
 
@@ -865,23 +919,23 @@ impl BarMut<'_> {
         self
     }
 
-    /// Sets the dash pattern of the outlines of the bars.
-    pub fn edge_dash(&mut self, dash: DashStyle) -> &mut Self {
-        self.artist().edge.dash = dash;
+    /// Sets the dash pattern of the outlines of the bars and shows them; `None` hides them.
+    pub fn edge_dash(&mut self, dash: impl Into<Option<DashStyle>>) -> &mut Self {
+        set_dash(&mut self.artist().edge, dash.into());
         self
     }
 
     /// Sets the opacity of the faces, from 0 (transparent) to 1 (opaque, the default),
     /// which multiplies the alpha of their colours.
     pub fn face_opacity(&mut self, opacity: f64) -> &mut Self {
-        self.artist().face_opacity = opacity;
+        self.artist().face.opacity = opacity;
         self
     }
 
     /// Sets the opacity of the outlines, from 0 (transparent) to 1 (opaque, the
     /// default), which multiplies the alpha of their colours.
     pub fn edge_opacity(&mut self, opacity: f64) -> &mut Self {
-        self.artist().edge_opacity = opacity;
+        self.artist().edge.opacity = opacity;
         self
     }
 
@@ -965,7 +1019,11 @@ impl BarMut<'_> {
     /// Stores colour data and makes the face colourmapped, releasing the data it replaces.
     fn replace_colour_data(&mut self, data: NodeId) {
         let bar = self.artist();
-        bar.face = ColourSpec::Colourmapped;
+        paint(
+            &mut bar.face.visible,
+            &mut bar.face.colour,
+            Some(ColourSpec::Colourmapped),
+        );
         if let Some(previous) = bar.colour.replace(data) {
             release_data(self.fig, previous);
         }
@@ -1372,9 +1430,14 @@ impl StairsMut<'_> {
     }
 
     /// Sets the colour of the outline, which is the next colour of the colour order by
-    /// default.
+    /// default; `None` hides it.
     pub fn colour(&mut self, colour: impl IntoColourSpec) -> &mut Self {
-        self.artist().line.colour = colour.into_colour_spec();
+        let artist = self.artist();
+        paint(
+            &mut artist.line.visible,
+            &mut artist.line.colour,
+            colour.into_colour_spec(),
+        );
         self
     }
 
@@ -1384,30 +1447,35 @@ impl StairsMut<'_> {
         self
     }
 
-    /// Sets the dash pattern of the outline; [`Dash::None`](crate::Dash::None) draws no
-    /// outline, leaving only the fill.
-    pub fn dash(&mut self, dash: DashStyle) -> &mut Self {
-        self.artist().line.dash = dash;
+    /// Sets the dash pattern of the outline and shows it; `None` hides the outline, leaving
+    /// only the fill.
+    pub fn dash(&mut self, dash: impl Into<Option<DashStyle>>) -> &mut Self {
+        set_dash(&mut self.artist().line, dash.into());
         self
     }
 
     /// Fills the area between the outline and the base with the given colour; an
-    /// automatic colour is the colour of the outline. A fill needs a [`base`](Self::base),
+    /// automatic colour is the colour of the outline, and `None` removes the fill. A fill needs a [`base`](Self::base),
     /// without which [`Figure::validate`](crate::Figure::validate) reports an error.
     pub fn fill(&mut self, colour: impl IntoColourSpec) -> &mut Self {
-        self.artist().fill = colour.into_colour_spec();
+        let artist = self.artist();
+        paint(
+            &mut artist.fill.visible,
+            &mut artist.fill.colour,
+            colour.into_colour_spec(),
+        );
         self
     }
 
     /// Sets the opacity of the outline, from 0 (transparent) to 1 (opaque, the default).
     pub fn line_opacity(&mut self, opacity: f64) -> &mut Self {
-        self.artist().line_opacity = opacity;
+        self.artist().line.opacity = opacity;
         self
     }
 
     /// Sets the opacity of the fill, from 0 (transparent) to 1 (opaque, the default).
     pub fn fill_opacity(&mut self, opacity: f64) -> &mut Self {
-        self.artist().fill_opacity = opacity;
+        self.artist().fill.opacity = opacity;
         self
     }
 
@@ -1606,7 +1674,12 @@ impl CellsMut<'_> {
     /// hides them, and an automatic or colourmapped colour gives each outline the colour of
     /// its cell.
     pub fn edge_colour(&mut self, colour: impl IntoColourSpec) -> &mut Self {
-        self.artist().edge.colour = colour.into_colour_spec();
+        let artist = self.artist();
+        paint(
+            &mut artist.edge.visible,
+            &mut artist.edge.colour,
+            colour.into_colour_spec(),
+        );
         self
     }
 
@@ -1635,14 +1708,14 @@ impl CellsMut<'_> {
     /// Sets the opacity of the cells, from 0 (transparent) to 1 (opaque, the default),
     /// which multiplies the alpha of every cell.
     pub fn face_opacity(&mut self, opacity: f64) -> &mut Self {
-        self.artist().face_opacity = opacity;
+        self.artist().face.opacity = opacity;
         self
     }
 
     /// Sets the opacity of the outlines of the cells, from 0 (transparent) to 1 (opaque,
     /// the default), which multiplies the alpha of their colour.
     pub fn edge_opacity(&mut self, opacity: f64) -> &mut Self {
-        self.artist().edge_opacity = opacity;
+        self.artist().edge.opacity = opacity;
         self
     }
 

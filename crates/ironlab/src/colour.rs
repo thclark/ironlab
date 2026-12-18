@@ -1,13 +1,14 @@
-//! Conversion of colour arguments into colour specifications.
+//! Conversion of colour arguments into colour specifications, and how the setters of a part show and hide it.
 
-use ironlab_ir::{Colour, ColourSpec};
+use ironlab_ir::{Colour, ColourSpec, DashStyle, LineStyle};
 
 /// A value that can be passed wherever a colour is set.
 ///
-/// A [`Colour`] sets a fixed colour, `None` (an `Option<Colour>`) draws nothing, like
-/// MATLAB's `'none'`, and a [`ColourSpec`] is used as given, which allows the
-/// automatic colour ([`ColourSpec::Auto`]) or a colour taken from the colourmap
-/// ([`ColourSpec::Colourmapped`]) to be chosen.
+/// A [`Colour`] sets a fixed colour, and a [`ColourSpec`] is used as given, which allows
+/// the automatic colour ([`ColourSpec::Auto`]) or a colour mapped through the colour scale
+/// ([`ColourSpec::Colourmapped`]) to be chosen. `None` (an `Option<Colour>`) hides the part
+/// whose colour is set, like MATLAB's `'none'`; the part keeps the rest of its style, and a
+/// colour set later shows it again.
 ///
 /// ```
 /// use ironlab::prelude::*;
@@ -20,24 +21,40 @@ use ironlab_ir::{Colour, ColourSpec};
 /// ax.surf(x, x, &z).edge_colour(None).face_colour(ColourSpec::Colourmapped);
 /// ```
 pub trait IntoColourSpec {
-    /// Converts the value into a colour specification.
-    fn into_colour_spec(self) -> ColourSpec;
+    /// Converts the value into a colour specification, or `None` to hide the part.
+    fn into_colour_spec(self) -> Option<ColourSpec>;
 }
 
 impl IntoColourSpec for ColourSpec {
-    fn into_colour_spec(self) -> ColourSpec {
-        self
+    fn into_colour_spec(self) -> Option<ColourSpec> {
+        (self != ColourSpec::None).then_some(self)
     }
 }
 
 impl IntoColourSpec for Colour {
-    fn into_colour_spec(self) -> ColourSpec {
-        ColourSpec::Rgba { colour: self }
+    fn into_colour_spec(self) -> Option<ColourSpec> {
+        Some(ColourSpec::Rgba { colour: self })
     }
 }
 
 impl IntoColourSpec for Option<Colour> {
-    fn into_colour_spec(self) -> ColourSpec {
-        self.map_or(ColourSpec::None, Colour::into_colour_spec)
+    fn into_colour_spec(self) -> Option<ColourSpec> {
+        self.and_then(Colour::into_colour_spec)
+    }
+}
+
+/// Sets the colour of a line or a fill and shows it, or hides it and keeps its colour when there is none.
+pub(crate) fn paint(visible: &mut bool, part: &mut ColourSpec, colour: Option<ColourSpec>) {
+    *visible = colour.is_some();
+    if let Some(colour) = colour {
+        *part = colour;
+    }
+}
+
+/// Sets the dash pattern of a line and shows it, or hides it and keeps its pattern when there is none.
+pub(crate) fn set_dash(line: &mut LineStyle, dash: Option<DashStyle>) {
+    line.visible = dash.is_some();
+    if let Some(dash) = dash {
+        line.dash = dash;
     }
 }

@@ -553,20 +553,16 @@ fn the_binning_record_is_described_but_not_required_and_bar_groups_are_gone() {
     }
 }
 
-// Why: an opacity of 1 is left out of a written file, so the schema must not require any
-// opacity of bars, stairs or cells, or every file that keeps them opaque would fail
-// validation against the schema while IronLAB still reads it; nor may it still describe the
-// per-bar colours or the single opacity of cells, which colour data and the face and edge
-// opacities replaced, since a hand-written file that follows the schema would then be
-// refused by the reader.
+// Why: a visible part and an opacity of 1 are left out of a written file, so the schema must
+// not require the visibility or the opacity of a line or a fill, or every file that keeps its
+// parts drawn and opaque would fail validation against the schema while IronLAB still reads
+// it; nor may an artist still describe the opacities that its parts replaced, the per-bar
+// colours or the single opacity of cells, since a hand-written file that follows the schema
+// would then be refused by the reader.
 #[test]
-fn the_opacities_of_bars_stairs_and_cells_are_described_but_not_required() {
+fn the_visibility_and_opacity_of_a_part_are_described_but_not_required() {
     let schema = ironlab_ir::json_schema();
-    for (name, opacities, gone) in [
-        ("Bar", &["face_opacity", "edge_opacity"][..], "colours"),
-        ("Stairs", &["line_opacity", "fill_opacity"][..], "opacity"),
-        ("Cells", &["face_opacity", "edge_opacity"][..], "opacity"),
-    ] {
+    for name in ["LineStyle", "FillStyle"] {
         let definition = schema
             .pointer(&format!("/$defs/{name}"))
             .unwrap_or_else(|| panic!("the schema defines {name}"));
@@ -575,21 +571,65 @@ fn the_opacities_of_bars_stairs_and_cells_are_described_but_not_required() {
             .and_then(Value::as_array)
             .map(|items| items.iter().filter_map(Value::as_str).collect())
             .unwrap_or_default();
-        for opacity in opacities {
+        for property in ["visible", "opacity"] {
             assert!(
                 definition
-                    .pointer(&format!("/properties/{opacity}"))
+                    .pointer(&format!("/properties/{property}"))
                     .is_some(),
-                "{name} has no {opacity} property"
+                "{name} has no {property} property"
             );
             assert!(
-                !required.contains(opacity),
-                "{name} requires {opacity}: {required:?}"
+                !required.contains(&property),
+                "{name} requires {property}: {required:?}"
             );
         }
         assert!(
-            definition.pointer(&format!("/properties/{gone}")).is_none(),
-            "{name} still has a {gone} property"
+            required.contains(&"colour"),
+            "{name} does not require its colour: {required:?}"
+        );
+    }
+    for (name, gone) in [
+        ("Series", &["fill_opacity"][..]),
+        ("Contour", &["line_opacity", "fill_opacity"][..]),
+        (
+            "Surface",
+            &["face_opacity", "edge_opacity", "edge_width_pt"][..],
+        ),
+        ("Bar", &["face_opacity", "edge_opacity", "colours"][..]),
+        ("Stairs", &["line_opacity", "fill_opacity", "opacity"][..]),
+        ("Cells", &["face_opacity", "edge_opacity", "opacity"][..]),
+    ] {
+        let definition = schema
+            .pointer(&format!("/$defs/{name}"))
+            .unwrap_or_else(|| panic!("the schema defines {name}"));
+        for property in gone {
+            assert!(
+                definition
+                    .pointer(&format!("/properties/{property}"))
+                    .is_none(),
+                "{name} still has a {property} property"
+            );
+        }
+    }
+    // Only the fill of a series and the face of cells are left out whole at their defaults.
+    for (name, part, omitted) in [
+        ("Series", "fill", true),
+        ("Cells", "face", true),
+        ("Series", "line", false),
+        ("Contour", "fill", false),
+        ("Surface", "face", false),
+        ("Bar", "face", false),
+        ("Stairs", "fill", false),
+        ("Cells", "edge", false),
+    ] {
+        let required = schema
+            .pointer(&format!("/$defs/{name}/required"))
+            .and_then(Value::as_array)
+            .unwrap_or_else(|| panic!("{name} lists its required properties"));
+        assert_eq!(
+            !required.iter().any(|property| property == part),
+            omitted,
+            "{name}.{part}"
         );
     }
 }

@@ -1,4 +1,4 @@
-//! Colours, line styles and marker styles.
+//! Colours and the styles of lines, fills and markers.
 
 use std::borrow::Cow;
 
@@ -124,15 +124,15 @@ impl JsonSchema for Colour {
     }
 }
 
-/// How a colour is chosen for a stroke, fill or marker.
+/// How the colour of a line, fill or marker is chosen.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum ColourSpec {
     /// The renderer chooses the colour: for series this is the next colour of the
     /// axes colour order (Okabe–Ito), inside a marker of a series it is the colour of
-    /// the series' line, and on the isolines of a contour, the faces and edges of a surface
-    /// and the outlines of cells, which have no colour of their own, it is the colour mapped
-    /// through the artist's colour scale, as for `colourmapped`.
+    /// the series' line, and on the isolines and bands of a contour, the faces and edges of a
+    /// surface and the faces and outlines of cells, which have no colour of their own, it is
+    /// the colour mapped through the artist's colour scale, as for `colourmapped`.
     #[default]
     Auto,
     /// A fixed colour.
@@ -140,31 +140,74 @@ pub enum ColourSpec {
         /// The colour to use.
         colour: Colour,
     },
-    /// Nothing is drawn.
+    /// Nothing is drawn, which is how a marker has no face or no edge.
     None,
     /// The colour is mapped from the data value through the colour scale that the
     /// artist names.
     Colourmapped,
 }
 
-/// The style of a stroked line.
+/// Returns true, the value that a `visible` property absent from JSON takes.
+pub(crate) fn shown() -> bool {
+    true
+}
+
+/// Returns whether a part is visible, in which case JSON omits its `visible` property.
+pub(crate) fn is_shown(visible: &bool) -> bool {
+    *visible
+}
+
+/// Returns 1, the opacity that an opacity absent from JSON takes.
+pub(crate) fn opaque() -> f64 {
+    1.0
+}
+
+/// Returns whether an opacity is exactly 1, in which case JSON omits it.
+pub(crate) fn is_opaque(opacity: &f64) -> bool {
+    *opacity == 1.0
+}
+
+/// A stroked line: a line through data, an outline or an edge.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize, JsonSchema)]
 pub struct LineStyle {
-    /// The line colour.
+    /// Whether the line is drawn. A hidden line keeps its style, so that showing it
+    /// again restores it.
+    ///
+    /// The property is omitted from JSON when it is true, and is true when JSON omits it.
+    #[serde(default = "shown", skip_serializing_if = "is_shown")]
+    pub visible: bool,
+    /// The colour of the line.
     pub colour: ColourSpec,
-    /// The line width in points.
+    /// The width of the line in points.
     pub width_pt: f64,
     /// The dash pattern of the line.
     pub dash: DashStyle,
+    /// The opacity of the line, from 0 (transparent) to 1 (opaque), which multiplies the
+    /// alpha of its colour.
+    ///
+    /// The property is omitted from JSON when it is 1, and is 1 when JSON omits it.
+    #[serde(default = "opaque", skip_serializing_if = "is_opaque")]
+    pub opacity: f64,
 }
 
 impl Default for LineStyle {
+    /// A visible, solid, opaque line 0.75 points wide in the automatic colour.
     fn default() -> Self {
         Self {
+            visible: true,
             colour: ColourSpec::Auto,
             width_pt: 0.75,
             dash: DashStyle::Solid,
+            opacity: 1.0,
         }
+    }
+}
+
+impl LineStyle {
+    /// Returns how the colour of the line is chosen, or `None` when the line is hidden.
+    #[must_use]
+    pub fn shown_colour(&self) -> Option<ColourSpec> {
+        self.visible.then_some(self.colour)
     }
 }
 
@@ -185,8 +228,54 @@ pub enum DashStyle {
     DashDotDot,
     /// A line of long dashes.
     LongDash,
-    /// No line is drawn.
-    None,
+}
+
+/// A filled area: the face of a bar, cell or surface, the bands of a contour, or the area
+/// beneath a series or stairs.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize, JsonSchema)]
+pub struct FillStyle {
+    /// Whether the fill is drawn. A hidden fill keeps its style, so that showing it again
+    /// restores it.
+    ///
+    /// The property is omitted from JSON when it is true, and is true when JSON omits it.
+    #[serde(default = "shown", skip_serializing_if = "is_shown")]
+    pub visible: bool,
+    /// The colour of the fill.
+    pub colour: ColourSpec,
+    /// The opacity of the fill, from 0 (transparent) to 1 (opaque), which multiplies the
+    /// alpha of its colour.
+    ///
+    /// The property is omitted from JSON when it is 1, and is 1 when JSON omits it.
+    #[serde(default = "opaque", skip_serializing_if = "is_opaque")]
+    pub opacity: f64,
+}
+
+impl Default for FillStyle {
+    /// A visible, opaque fill in the automatic colour.
+    fn default() -> Self {
+        Self {
+            visible: true,
+            colour: ColourSpec::Auto,
+            opacity: 1.0,
+        }
+    }
+}
+
+impl FillStyle {
+    /// Returns a hidden, opaque fill in the given colour.
+    pub const fn hidden(colour: ColourSpec) -> Self {
+        Self {
+            visible: false,
+            colour,
+            opacity: 1.0,
+        }
+    }
+
+    /// Returns how the colour of the fill is chosen, or `None` when the fill is hidden.
+    #[must_use]
+    pub fn shown_colour(&self) -> Option<ColourSpec> {
+        self.visible.then_some(self.colour)
+    }
 }
 
 /// The style of the markers drawn at data points.

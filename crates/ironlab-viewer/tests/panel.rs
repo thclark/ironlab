@@ -1213,7 +1213,7 @@ struct PanelHarnessState {
 /// The size of the window the panel is driven in, which is that of a window a user would
 /// work in rather than one just big enough for the panel. It is tall enough to show every
 /// row of the inspector of a series, the node with the most rows, without scrolling.
-const WINDOW: egui::Vec2 = egui::vec2(520.0, 800.0);
+const WINDOW: egui::Vec2 = egui::vec2(520.0, 960.0);
 
 fn panel_harness(figure: Figure, selected: Option<NodeId>) -> Harness<'static, PanelHarnessState> {
     let mut state = FigureState::new(figure);
@@ -1239,14 +1239,23 @@ fn sized_panel_harness(
     )
 }
 
-/// The checkbox of the boolean property named `name`. The name is drawn beside the
-/// checkbox, in the left column of the row, so the accessibility tree holds it twice: as
-/// the label that is read and as the name of the control it names.
+/// The checkbox of the boolean property named `name` of the selected node itself. The name
+/// is drawn beside the checkbox, in the left column of the row, so the accessibility tree
+/// holds it twice: as the label that is read and as the name of the control it names. A
+/// part of the node, such as its line, may hold a property of the same name, so the
+/// checkbox is the one that stands in the row of the node's own property.
 fn checkbox<'t>(
     harness: &'t Harness<'_, PanelHarnessState>,
     name: &'t str,
 ) -> egui_kittest::Node<'t> {
-    harness.get_by_role_and_label(egui::accesskit::Role::CheckBox, name)
+    let row = name_rect(harness, name).center().y;
+    harness
+        .get_all_by_role_and_label(egui::accesskit::Role::CheckBox, name)
+        .min_by(|a, b| {
+            let distance = |node: &egui_kittest::Node<'_>| (node.rect().center().y - row).abs();
+            distance(a).total_cmp(&distance(b))
+        })
+        .expect("a checkbox of that name is drawn")
 }
 
 fn app_harness(figure: Figure) -> Harness<'static, ironlab_viewer::ViewerApp> {
@@ -1682,7 +1691,7 @@ fn a_colourmapped_colour_is_listed_everywhere_and_available_only_where_it_colour
         (line, "marker", "edge"),
         (quiver, "line", "colour"),
         (stairs, "line", "colour"),
-        (stairs, "fill", ""),
+        (stairs, "fill", "colour"),
     ] {
         let labels = offered(&groups_of(&state, node), group_name, label);
         assert!(
@@ -1709,12 +1718,13 @@ fn a_colourmapped_colour_is_listed_everywhere_and_available_only_where_it_colour
     // colour data their faces and outlines.
     for (node, group_name, label) in [
         (contour, "line", "colour"),
-        (surface, "face", ""),
-        (surface, "edge", ""),
+        (contour, "fill", "colour"),
+        (surface, "face", "colour"),
+        (surface, "edge", "colour"),
         (markers, "line", "colour"),
         (markers, "marker", "face"),
         (markers, "marker", "edge"),
-        (bars, "face", ""),
+        (bars, "face", "colour"),
         (bars, "edge", "colour"),
     ] {
         assert!(
@@ -1722,6 +1732,32 @@ fn a_colourmapped_colour_is_listed_everywhere_and_available_only_where_it_colour
             "{group_name}.{label} of node {node} cannot be coloured by its data"
         );
     }
+
+    // The bands of a contour take their colours from the colour scale alone, so a fixed
+    // colour is listed there with the reason it cannot be taken, while the isolines, which
+    // may be drawn in one colour, keep it.
+    let reason = choice(
+        &groups_of(&state, contour),
+        "fill",
+        "colour",
+        "Fixed colour",
+    )
+    .unavailable
+    .expect("the bands of a contour offer a fixed colour they cannot use");
+    assert!(
+        reason.contains("colour scale") && reason.ends_with('.'),
+        "the fixed colour of the bands of a contour gives no usable reason: {reason}"
+    );
+    assert!(
+        choice(
+            &groups_of(&state, contour),
+            "line",
+            "colour",
+            "Fixed colour"
+        )
+        .available(),
+        "the isolines of a contour cannot be drawn in one colour"
+    );
 }
 
 // Why: a series coloured by data names the arrays of its colours and sizes, which are data
@@ -2140,7 +2176,7 @@ fn painted_words(figure: Figure, node: NodeId) -> Vec<String> {
 }
 
 // Why: a value that is only a container of other values — the cell an axes occupies, the
-// size of a figure, the style of a line or of a marker — has nothing of its own to show,
+// size of a figure, the style of a line, of a fill or of a marker — has nothing of its own to show,
 // because what it holds is the rows beneath it. Writing the value beside the heading puts
 // the field names of the IR on screen, which is what the reader saw as "Cell(Cell { row"
 // where the panel should say "cell". The rule is asked of a container that is read-only
@@ -2151,7 +2187,12 @@ fn a_composite_property_is_a_heading_that_carries_its_name_alone() {
     for (node, name, members) in [
         (FLAT, "cell", &["col", "col_span", "row", "row_span"][..]),
         (FIGURE, "size", &["height_mm", "width_mm"][..]),
-        (LINE, "line", &["colour", "dash", "width_pt"][..]),
+        (
+            LINE,
+            "line",
+            &["colour", "dash", "opacity", "visible", "width_pt"][..],
+        ),
+        (LINE, "fill", &["colour", "opacity", "visible"][..]),
         (LINE, "marker", &["edge", "face", "shape", "size_pt"][..]),
     ] {
         let groups = groups_of(&FigureState::new(figure_with_artists()), node);
@@ -2736,12 +2777,16 @@ fn labelled_rects(harness: &Harness<'_, PanelHarnessState>, label: &str) -> Vec<
         .collect()
 }
 
-/// The rectangle of the name drawn in the left column of a property row, told apart by
-/// its role from the control of the same name that may stand beside it.
+/// The rectangle of the name drawn in the left column of the row of a property of the
+/// selected node itself, told apart by its role from the control of the same name that may
+/// stand beside it, and by its indent from a property of the same name that a part of the
+/// node holds, whose row is indented beneath the heading of the part.
 fn name_rect(harness: &Harness<'_, PanelHarnessState>, label: &str) -> egui::Rect {
     harness
-        .get_by_role_and_label(egui::accesskit::Role::Label, label)
-        .rect()
+        .get_all_by_role_and_label(egui::accesskit::Role::Label, label)
+        .map(|node| node.rect())
+        .min_by(|a, b| a.min.x.total_cmp(&b.min.x))
+        .expect("a name of that label is drawn")
 }
 
 // Why: a property row is read across three columns — what the property is called, what it
@@ -3093,8 +3138,8 @@ fn coordinates_are_read_only_and_clipping_is_editable() {
     }
 }
 
-// Why: the issue asks for the opacity of every image, surface and contour to be adjusted
-// in the property editor without regenerating data, so each opacity must be a number field held
+// Why: the opacity of every image and of every line and fill of an artist is adjusted in the
+// property editor without regenerating data, so each opacity must be a number field held
 // to the range the IR allows, 0 to 1 (so that a drag cannot leave the range and be
 // refused), and the alpha arrays, which are data, must be listed like every other data
 // reference rather than offered for typing.
@@ -3106,7 +3151,7 @@ fn every_opacity_is_a_number_from_zero_to_one_and_every_alpha_a_data_reference()
     let images = [NodeId(8), NodeId(9), NodeId(10)];
     let number_from_zero_to_one = |node: NodeId, name: &str| {
         let groups = groups_of(&state, node);
-        match &row(&groups, name, "").editor {
+        match &row(&groups, name, "opacity").editor {
             Editor::Number { range, .. } => assert_eq!(
                 *range,
                 Some((0.0, 1.0)),
@@ -3115,12 +3160,25 @@ fn every_opacity_is_a_number_from_zero_to_one_and_every_alpha_a_data_reference()
             other => panic!("the {name} of {node} is a number field, not {other:?}"),
         }
     };
-    number_from_zero_to_one(surface, "face_opacity");
-    number_from_zero_to_one(surface, "edge_opacity");
-    number_from_zero_to_one(contour, "line_opacity");
-    number_from_zero_to_one(contour, "fill_opacity");
+    number_from_zero_to_one(surface, "face");
+    number_from_zero_to_one(surface, "edge");
+    number_from_zero_to_one(contour, "line");
+    number_from_zero_to_one(contour, "fill");
+    for series in [NodeId(3), NodeId(4)] {
+        number_from_zero_to_one(series, "line");
+        number_from_zero_to_one(series, "fill");
+    }
+    number_from_zero_to_one(NodeId(6), "line");
     for image in images {
-        number_from_zero_to_one(image, "opacity");
+        let groups = groups_of(&state, image);
+        match &row(&groups, "opacity", "").editor {
+            Editor::Number { range, .. } => assert_eq!(
+                *range,
+                Some((0.0, 1.0)),
+                "the opacity of {image} is held to [0, 1]"
+            ),
+            other => panic!("the opacity of {image} is a number field, not {other:?}"),
+        }
     }
 
     let groups = groups_of(&state, surface);
@@ -3141,31 +3199,34 @@ fn every_opacity_is_a_number_from_zero_to_one_and_every_alpha_a_data_reference()
 }
 
 // Why: a row that the inspector lists but the panel does not draw is a property the user
-// cannot reach; with a surface selected the panel must show both of its opacities.
+// cannot reach; with a surface selected the panel must show the opacity of its face and that
+// of its edge.
 #[test]
 fn the_panel_shows_the_opacities_of_a_selected_surface() {
     let mut harness = panel_harness(figure_with_every_artist(), Some(NodeId(7)));
     harness.run();
-    for name in ["face_opacity", "edge_opacity"] {
-        assert!(
-            harness.query_by_label(name).is_some(),
-            "the panel shows a row named {name}"
-        );
-    }
+    assert_eq!(
+        harness
+            .get_all_by_role_and_label(egui::accesskit::Role::Label, "opacity")
+            .count(),
+        2,
+        "the panel shows an opacity beneath each of the two parts"
+    );
 }
 
 // Why: as for a surface, a contour's opacities are reachable only if the panel draws
-// them; with a contour selected the panel must show both of them.
+// them; with a contour selected the panel must show that of its line and that of its fill.
 #[test]
 fn the_panel_shows_the_opacities_of_a_selected_contour() {
     let mut harness = panel_harness(figure_with_every_artist(), Some(NodeId(5)));
     harness.run();
-    for name in ["line_opacity", "fill_opacity"] {
-        assert!(
-            harness.query_by_label(name).is_some(),
-            "the panel shows a row named {name}"
-        );
-    }
+    assert_eq!(
+        harness
+            .get_all_by_role_and_label(egui::accesskit::Role::Label, "opacity")
+            .count(),
+        2,
+        "the panel shows an opacity beneath each of the two parts"
+    );
 }
 
 // ---------------------------------------------------------------------------------

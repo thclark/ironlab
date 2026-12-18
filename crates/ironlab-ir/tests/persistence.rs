@@ -108,11 +108,13 @@ fn decay_figure() -> Figure {
                 y: NodeId(7),
                 z: None,
                 line: LineStyle {
+                    visible: true,
                     colour: ColourSpec::Rgba {
                         colour: Colour::rgba(0.0, 114.0 / 255.0, 178.0 / 255.0, 204.0 / 255.0),
                     },
                     width_pt: 0.75,
                     dash: DashStyle::DashDot,
+                    opacity: 1.0,
                 },
                 marker: MarkerStyle {
                     shape: MarkerShape::TriangleUp,
@@ -128,8 +130,11 @@ fn decay_figure() -> Figure {
                 clip: true,
                 // The fixture predates the fill of a series, so it reads as unfilled.
                 base: None,
-                fill: ColourSpec::None,
-                fill_opacity: 1.0,
+                fill: FillStyle {
+                    visible: false,
+                    opacity: 1.0,
+                    ..Series::default().fill
+                },
             })],
         }],
         panels: vec![],
@@ -874,9 +879,11 @@ fn explicit_legend_entries_are_written_in_the_documented_json_form() {
         LegendItem::custom(
             LegendSample::Line {
                 line: LineStyle {
+                    visible: true,
                     colour: ColourSpec::Rgba { colour: orange },
                     width_pt: 1.5,
                     dash: DashStyle::Dashed,
+                    opacity: 1.0,
                 },
                 marker: MarkerStyle {
                     shape: MarkerShape::Square,
@@ -996,19 +1003,19 @@ fn surfaces_images_and_contours_without_alpha_or_opacity_load_as_opaque_and_save
     let text = fig.to_json();
     let value: Value = serde_json::from_str(&text).unwrap();
     for artist in value["axes"][0]["artists"].as_array().unwrap() {
-        for key in [
-            "alpha",
-            "opacity",
-            "face_alpha",
-            "edge_alpha",
-            "face_opacity",
-            "edge_opacity",
-            "line_opacity",
-            "fill_opacity",
-        ] {
+        for key in ["alpha", "opacity", "face_alpha", "edge_alpha"] {
             assert!(
                 artist.get(key).is_none(),
                 "{key} is written for {}",
+                artist["type"]
+            );
+        }
+        for part in ["line", "fill", "face", "edge"] {
+            assert!(
+                artist
+                    .get(part)
+                    .is_none_or(|part| part.get("opacity").is_none()),
+                "the opacity of the {part} is written for {}",
                 artist["type"]
             );
         }
@@ -1022,8 +1029,8 @@ fn surfaces_images_and_contours_without_alpha_or_opacity_load_as_opaque_and_save
         (
             surface.face_alpha,
             surface.edge_alpha,
-            surface.face_opacity,
-            surface.edge_opacity
+            surface.face.opacity,
+            surface.edge.opacity
         ),
         (None, None, 1.0, 1.0)
     );
@@ -1038,7 +1045,7 @@ fn surfaces_images_and_contours_without_alpha_or_opacity_load_as_opaque_and_save
     let Artist::Contour(contour) = &artists[4] else {
         panic!("expected a contour, found {:?}", artists[4]);
     };
-    assert_eq!((contour.line_opacity, contour.fill_opacity), (1.0, 1.0));
+    assert_eq!((contour.line.opacity, contour.fill.opacity), (1.0, 1.0));
     assert_eq!(restored, fig);
 }
 
@@ -1053,8 +1060,14 @@ fn surface_alpha_and_opacities_are_written_in_the_documented_json_form() {
         id: NodeId(5),
         face_alpha: Some(NodeId(9)),
         edge_alpha: Some(NodeId(9)),
-        face_opacity: 0.0,
-        edge_opacity: 0.25,
+        face: FillStyle {
+            opacity: 0.0,
+            ..Surface::default().face
+        },
+        edge: LineStyle {
+            opacity: 0.25,
+            ..Surface::default().edge
+        },
         ..Surface::default()
     }));
     let text = fig.to_json();
@@ -1062,12 +1075,119 @@ fn surface_alpha_and_opacities_are_written_in_the_documented_json_form() {
     let surface = &value["axes"][0]["artists"][1];
     assert_eq!(surface["face_alpha"], json!(9));
     assert_eq!(surface["edge_alpha"], json!(9));
-    assert_eq!(surface["face_opacity"], json!(0.0));
-    assert_eq!(surface["edge_opacity"], json!(0.25));
+    assert_eq!(surface["face"]["opacity"], json!(0.0));
+    assert_eq!(surface["edge"]["opacity"], json!(0.25));
     assert_eq!(Figure::from_json(&text).expect("own output parses"), fig);
 }
 
-// Why: the isoline and band opacities of a contour are written under their own names, and
+// Why: almost every line and fill is drawn and opaque, so a written part leaves out its
+// visibility when it is true and its opacity when it is 1, and a file written by hand that
+// leaves them out reads as a part that is drawn and opaque. A hidden part and a faded one
+// write the property that differs, and a hidden part writes its colour, width and dash all
+// the same, so that showing it again draws what was styled.
+#[test]
+fn the_visibility_and_opacity_of_a_part_are_left_out_at_their_defaults_and_read_when_absent() {
+    let line = LineStyle {
+        colour: ColourSpec::Colourmapped,
+        width_pt: 2.0,
+        dash: DashStyle::Dotted,
+        ..LineStyle::default()
+    };
+    let written =
+        json!({ "colour": { "type": "colourmapped" }, "width_pt": 2.0, "dash": "dotted" });
+    assert_eq!(serde_json::to_value(line).unwrap(), written);
+    assert_eq!(
+        serde_json::from_value::<LineStyle>(written).unwrap(),
+        LineStyle {
+            visible: true,
+            opacity: 1.0,
+            ..line
+        }
+    );
+    let hidden_line = LineStyle {
+        visible: false,
+        opacity: 0.25,
+        ..line
+    };
+    let written = json!({
+        "visible": false,
+        "colour": { "type": "colourmapped" },
+        "width_pt": 2.0,
+        "dash": "dotted",
+        "opacity": 0.25
+    });
+    assert_eq!(serde_json::to_value(hidden_line).unwrap(), written);
+    assert_eq!(
+        serde_json::from_value::<LineStyle>(written).unwrap(),
+        hidden_line
+    );
+
+    let fill = FillStyle {
+        visible: true,
+        colour: ColourSpec::Auto,
+        opacity: 1.0,
+    };
+    let written = json!({ "colour": { "type": "auto" } });
+    assert_eq!(serde_json::to_value(fill).unwrap(), written);
+    assert_eq!(serde_json::from_value::<FillStyle>(written).unwrap(), fill);
+    let hidden = FillStyle {
+        visible: false,
+        colour: ColourSpec::Rgba {
+            colour: Colour::rgb(1.0, 0.0, 0.0),
+        },
+        opacity: 0.0,
+    };
+    let written = json!({
+        "visible": false,
+        "colour": { "type": "rgba", "colour": "#ff0000" },
+        "opacity": 0.0
+    });
+    assert_eq!(serde_json::to_value(hidden).unwrap(), written);
+    assert_eq!(
+        serde_json::from_value::<FillStyle>(written).unwrap(),
+        hidden
+    );
+
+    // Protocol Buffers keep the same parts, with a hidden part and an opacity of 0 told
+    // apart from properties that are absent.
+    for style in [line, hidden_line] {
+        let value = ironlab_ir::Value::LineStyle(style);
+        let transaction = Transaction {
+            edits: vec![Edit::Set {
+                node: NodeId(3),
+                path: "line".parse().unwrap(),
+                value,
+            }],
+        };
+        assert_eq!(
+            Transaction::from_protobuf(&transaction.to_protobuf()).unwrap(),
+            transaction
+        );
+        assert_eq!(
+            Transaction::from_json(&transaction.to_json()).unwrap(),
+            transaction
+        );
+    }
+    for style in [fill, hidden] {
+        let transaction = Transaction {
+            edits: vec![Edit::Set {
+                node: NodeId(3),
+                path: "fill".parse().unwrap(),
+                value: ironlab_ir::Value::FillStyle(style),
+            }],
+        };
+        assert_eq!(
+            Transaction::from_protobuf(&transaction.to_protobuf()).unwrap(),
+            transaction
+        );
+        assert_eq!(
+            Transaction::from_json(&transaction.to_json()).unwrap(),
+            transaction
+        );
+    }
+}
+
+// Why: the isoline and band opacities of a contour are each written in their own part, and
 // an opacity of 0 (hidden bands, not a default) is written although it is falsy; a reader
 // that confused the lines with the bands, or dropped a zero, would draw a different
 // contour.
@@ -1076,15 +1196,22 @@ fn contour_opacities_are_written_in_the_documented_json_form() {
     let (mut fig, _, _) = single_line_figure();
     fig.axes[0].artists.push(Artist::Contour(Contour {
         id: NodeId(5),
-        fill: true,
-        line_opacity: 0.25,
-        fill_opacity: 0.0,
+        fill: FillStyle {
+            visible: true,
+            opacity: 0.0,
+            ..Contour::default().fill
+        },
+        line: LineStyle {
+            visible: false,
+            opacity: 0.25,
+            ..Contour::default().line
+        },
         ..Contour::default()
     }));
     let text = fig.to_json();
     let value: Value = serde_json::from_str(&text).unwrap();
     let contour = &value["axes"][0]["artists"][1];
-    assert_eq!(contour["line_opacity"], json!(0.25));
-    assert_eq!(contour["fill_opacity"], json!(0.0));
+    assert_eq!(contour["line"]["opacity"], json!(0.25));
+    assert_eq!(contour["fill"]["opacity"], json!(0.0));
     assert_eq!(Figure::from_json(&text).expect("own output parses"), fig);
 }

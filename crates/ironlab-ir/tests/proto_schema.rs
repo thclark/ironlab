@@ -729,13 +729,15 @@ fn the_image_messages_declare_the_agreed_fields_at_the_agreed_numbers() {
     }
 }
 
-// Why: the alpha arrays and opacities of a surface were added to a message that clients
-// in other languages already read, so they must continue its numbering after its last
-// field, leaving every existing number with its meaning, and each must have presence
-// (`optional`), because an absent opacity means 1 and an absent alpha means none, which
-// a reader cannot tell from 0 without it.
+// Why: clients in other languages read a surface by its field numbers, so the face and the
+// edge, which replaced the colours, the edge width and the opacities, must take new numbers
+// after the last field, leaving every remaining number with its meaning, and the numbers and
+// names they replaced must be reserved so that no later field reuses them. Each alpha and
+// each opacity must have presence (`optional`), because an absent opacity means 1 and an
+// absent alpha means none, which a reader cannot tell from 0 without it; so must the
+// visibility of a line or a fill, whose absence means the default of the part.
 #[test]
-fn the_surface_message_declares_its_alpha_and_opacities_after_its_existing_fields() {
+fn the_surface_message_declares_its_alpha_and_its_face_and_edge_parts() {
     let pool = compile();
     assert_eq!(
         declared_fields(&pool, "Surface"),
@@ -746,22 +748,21 @@ fn the_surface_message_declares_its_alpha_and_opacities_after_its_existing_field
             (4, "grid", "Grid"),
             (5, "z", "uint64"),
             (6, "colour", "uint64"),
-            (7, "face", "ColourSpec"),
-            (8, "edge", "ColourSpec"),
-            (9, "edge_width_pt", "double"),
             (10, "face_alpha", "uint64"),
             (11, "edge_alpha", "uint64"),
-            (12, "face_opacity", "double"),
-            (13, "edge_opacity", "double"),
             (14, "colour_scale", "uint64"),
+            (15, "face", "FillStyle"),
+            (16, "edge", "LineStyle"),
         ]
         .map(|(number, field, kind)| (number, field.to_owned(), kind.to_owned()))
     );
     for (message, field) in [
         ("Surface", "face_alpha"),
         ("Surface", "edge_alpha"),
-        ("Surface", "face_opacity"),
-        ("Surface", "edge_opacity"),
+        ("LineStyle", "visible"),
+        ("LineStyle", "opacity"),
+        ("FillStyle", "visible"),
+        ("FillStyle", "opacity"),
         ("Image", "opacity"),
         ("ScalarImage", "alpha"),
         ("ScalarImage", "opacity"),
@@ -774,15 +775,64 @@ fn the_surface_message_declares_its_alpha_and_opacities_after_its_existing_field
             .unwrap_or_else(|| panic!("{message} declares {field}"));
         assert!(field.supports_presence(), "{message}.{}", field.name());
     }
+    assert_reserved(
+        &pool,
+        "Surface",
+        &[7, 8, 9, 12, 13],
+        &["edge_width_pt", "face_opacity", "edge_opacity"],
+    );
+    assert_eq!(
+        declared_fields(&pool, "FillStyle"),
+        [
+            (1, "visible", "bool"),
+            (2, "colour", "ColourSpec"),
+            (3, "opacity", "double"),
+        ]
+        .map(|(number, field, kind)| (number, field.to_owned(), kind.to_owned()))
+    );
+    assert_eq!(
+        declared_fields(&pool, "LineStyle"),
+        [
+            (1, "colour", "ColourSpec"),
+            (2, "width_pt", "double"),
+            (3, "dash", "DashStyle"),
+            (4, "visible", "bool"),
+            (5, "opacity", "double"),
+        ]
+        .map(|(number, field, kind)| (number, field.to_owned(), kind.to_owned()))
+    );
 }
 
-// Why: the opacities of a contour were added to a message that clients in other
-// languages already read, so they must continue its numbering after its last field,
-// leaving every existing number with its meaning, and each must have presence
-// (`optional`), because an absent opacity means 1, which a reader cannot tell from 0
-// without it.
+/// Asserts that a message reserves the given field numbers and names.
+fn assert_reserved(pool: &DescriptorPool, message: &str, numbers: &[u32], names: &[&str]) {
+    let descriptor = pool
+        .get_message_by_name(&format!("ironlab.ir.v0.{message}"))
+        .expect("the package declares the message");
+    for number in numbers {
+        assert!(
+            descriptor
+                .reserved_ranges()
+                .any(|range| range.contains(number)),
+            "{message} does not reserve {number}"
+        );
+    }
+    for name in names {
+        assert!(
+            descriptor
+                .reserved_names()
+                .any(|reserved| reserved == *name),
+            "{message} does not reserve {name}"
+        );
+    }
+}
+
+// Why: clients in other languages read a contour by its field numbers, so its fill, which
+// replaced the boolean and the two opacities, must take a new number after the last field,
+// leaving every remaining number with its meaning, and the numbers and names it replaced
+// must be reserved so that no later field reuses them. A series, stairs, bars and cells keep
+// the same rule for the parts that replaced their fills, faces and opacities.
 #[test]
-fn the_contour_message_declares_its_opacities_after_its_existing_fields() {
+fn the_contour_message_declares_its_fill_part_and_reserves_what_it_replaced() {
     let pool = compile();
     assert_eq!(
         declared_fields(&pool, "Contour"),
@@ -793,24 +843,66 @@ fn the_contour_message_declares_its_opacities_after_its_existing_fields() {
             (4, "grid", "Grid"),
             (5, "z", "uint64"),
             (6, "levels", "Levels"),
-            (7, "fill", "bool"),
             (8, "placement", "ContourPlacement"),
             (9, "line", "LineStyle"),
-            (10, "line_opacity", "double"),
-            (11, "fill_opacity", "double"),
             (12, "colour_scale", "uint64"),
+            (13, "fill", "FillStyle"),
         ]
         .map(|(number, field, kind)| (number, field.to_owned(), kind.to_owned()))
     );
-    let descriptor = pool
-        .get_message_by_name("ironlab.ir.v0.Contour")
-        .expect("the package declares the message");
-    for field in ["line_opacity", "fill_opacity"] {
-        let field = descriptor
-            .get_field_by_name(field)
-            .unwrap_or_else(|| panic!("Contour declares {field}"));
-        assert!(field.supports_presence(), "Contour.{}", field.name());
+    assert_reserved(
+        &pool,
+        "Contour",
+        &[7, 10, 11],
+        &["line_opacity", "fill_opacity"],
+    );
+    for (message, number, field, kind, reserved, names) in [
+        (
+            "Series",
+            18,
+            "fill",
+            "FillStyle",
+            &[16, 17][..],
+            &["fill_opacity"][..],
+        ),
+        (
+            "Stairs",
+            12,
+            "fill",
+            "FillStyle",
+            &[8, 9, 10][..],
+            &["fill_opacity", "line_opacity"][..],
+        ),
+        (
+            "Bar",
+            22,
+            "face",
+            "FillStyle",
+            &[11, 14, 17][..],
+            &["face_opacity", "edge_opacity"][..],
+        ),
+        (
+            "Cells",
+            15,
+            "face",
+            "FillStyle",
+            &[11, 12, 13][..],
+            &["opacity", "face_opacity", "edge_opacity"][..],
+        ),
+    ] {
+        assert!(
+            declared_fields(&pool, message).contains(&(number, field.to_owned(), kind.to_owned())),
+            "{message} lacks {field} = {number} of {kind}"
+        );
+        assert_reserved(&pool, message, reserved, names);
     }
+    let dash = pool
+        .get_enum_by_name("ironlab.ir.v0.DashStyle")
+        .expect("the package declares the enum");
+    assert!(
+        dash.values().all(|value| value.number() != 5),
+        "the dash pattern that drew no line is still declared"
+    );
 }
 
 // Why: clients in other languages read colour scales and scalar images from the schema, so the figure, node and artist oneofs must carry them, every scale reference must have presence (absent means none), and the replaced image kinds and axes colourmap must be gone.
@@ -910,10 +1002,10 @@ fn the_colour_scale_and_scalar_image_messages_are_declared_where_clients_read_th
 // colour scale, alpha and binning record of cells, the colour data, colour scale and
 // binning record of bars, and the ranges and minimum count of a binning record) must have
 // presence, because absent means none and a zero would be a different value. The margin
-// and every opacity must have presence too, because their absence decodes to defaults (a
-// margin of 0.05, full opacity) that differ from proto3's zero. The per-bar colours, the
-// single opacity of cells, and the slot, gap and group of bars, which colour data, the face
-// and edge opacities, and the width and offset replaced, must be gone, with their numbers
+// must have presence too, because its absence decodes to a default, 0.05, that differs from
+// proto3's zero. The per-bar colours, the single opacity of cells, and the slot, gap and
+// group of bars, which colour data, the opacity of the face, and the width and offset
+// replaced, must be gone, with their numbers
 // and names reserved so that no later field reuses them with another meaning, and the
 // messages of the bar group and its layout must be gone with them. The tagged values must
 // be read through a oneof named `kind`, as every other tagged value is.
@@ -954,8 +1046,6 @@ fn the_bar_stairs_and_cells_messages_are_declared_where_clients_read_them() {
                 "colour",
                 "colour_scale",
                 "edge",
-                "face_opacity",
-                "edge_opacity",
                 "margin",
                 "binning",
             ][..],
@@ -971,8 +1061,6 @@ fn the_bar_stairs_and_cells_messages_are_declared_where_clients_read_them() {
                 "base",
                 "line",
                 "fill",
-                "line_opacity",
-                "fill_opacity",
                 "binning",
             ][..],
         ),
@@ -989,8 +1077,7 @@ fn the_bar_stairs_and_cells_messages_are_declared_where_clients_read_them() {
                 "edge",
                 "colour_scale",
                 "alpha",
-                "face_opacity",
-                "edge_opacity",
+                "face",
                 "binning",
             ][..],
         ),
@@ -1038,15 +1125,9 @@ fn the_bar_stairs_and_cells_messages_are_declared_where_clients_read_them() {
         ("Bar", "binning"),
         ("Bar", "colour"),
         ("Bar", "colour_scale"),
-        ("Bar", "face_opacity"),
-        ("Bar", "edge_opacity"),
         ("Stairs", "base"),
-        ("Stairs", "line_opacity"),
-        ("Stairs", "fill_opacity"),
         ("Cells", "colour_scale"),
         ("Cells", "alpha"),
-        ("Cells", "face_opacity"),
-        ("Cells", "edge_opacity"),
         ("Stairs", "binning"),
         ("Cells", "binning"),
         ("Binning", "range"),

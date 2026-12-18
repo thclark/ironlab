@@ -378,6 +378,7 @@ fn nothing_is_read_in_the_gap_between_cells_or_over_the_padding_of_a_ragged_row(
             cells.gap = CellGap { x: 0.4, y: 0.4 };
             // Outlined, so that a hit recorded for every cell of the grid, rather than for every cell drawn, would
             // show here: the padding has neither face nor outline.
+            cells.edge.visible = true;
             cells.edge.colour = ColourSpec::Rgba {
                 colour: Colour::rgb(0.0, 0.0, 0.0),
             };
